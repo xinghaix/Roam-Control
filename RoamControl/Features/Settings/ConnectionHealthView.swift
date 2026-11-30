@@ -129,6 +129,28 @@ struct ConnectionHealthView: View {
 
                 Divider()
 
+                // Live Network Environment
+                let scenario = appModel.deviceSession.networkScenario
+                let scenarioColor: Color = switch scenario {
+                case .wifiOnly, .wifiAndCellular: .teal
+                case .cellularOnly: .blue
+                case .offlineNoNetwork: .orange
+                case .checking: .secondary
+                }
+                healthRow(
+                    title: AppLocalization.string("Current Network"),
+                    value: scenario.localizedTitle,
+                    symbol: scenario.symbolName,
+                    color: scenarioColor
+                )
+
+                Text(scenario.localizedSuggestion)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Divider()
+
                 // Location Session
                 healthRow(
                     title: AppLocalization.string("Location Session"),
@@ -950,6 +972,7 @@ struct ConnectionHealthView: View {
         Pairing scheduler reason (this launch): \(appModel.onDevicePairing.schedulerFailureReason?.rawValue ?? "None")
         Pairing task configuration: \(appModel.onDevicePairing.taskConfigurationStatus.rawValue)
         Pairing task registration: \(appModel.onDevicePairing.taskRegistrationStatus.rawValue)
+        Network scenario: \(appModel.deviceSession.networkScenario.rawValue)
         Tunnel mode: \(appModel.deviceSession.tunnelSelection.selectedProvider.rawValue)
         Tunnel verification: \(appModel.deviceSession.tunnelSelection.verificationState.statusLabel)
         Built-in VPN: \(canonicalBuiltInVPNValue)

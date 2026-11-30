@@ -25,6 +25,7 @@ struct BuiltInTunnelSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                currentNetworkEnvironmentCard
                 vpnModeVerificationCard
                 tunnelStatusCard
                 networkConfigurationCard
@@ -46,6 +47,58 @@ struct BuiltInTunnelSettingsView: View {
     }
 
     // MARK: - Cards
+
+    private var currentNetworkEnvironmentCard: some View {
+        let scenario = appModel.deviceSession.networkScenario
+        let accent: Color = switch scenario {
+        case .wifiOnly, .wifiAndCellular: .teal
+        case .cellularOnly: .blue
+        case .offlineNoNetwork: .orange
+        case .checking: .secondary
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: scenario.symbolName)
+                    .font(.headline)
+                    .foregroundStyle(accent)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Current Network")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(scenario.localizedTitle)
+                        .font(.headline)
+                }
+
+                Spacer()
+            }
+
+            Text(scenario.localizedSummary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "lightbulb.fill")
+                    .font(.caption)
+                    .foregroundStyle(accent)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+                Text(scenario.localizedSuggestion)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 12, tint: accent)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.cardCornerRadius)
+    }
 
     private var vpnModeVerificationCard: some View {
         VStack(alignment: .leading, spacing: 14) {

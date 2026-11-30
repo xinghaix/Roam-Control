@@ -27,13 +27,24 @@ tun_inbounds = [item for item in singbox.get("inbounds", []) if item.get("type")
 assert len(tun_inbounds) == 1
 assert tun_inbounds[0]["loopback_address"] == ["10.7.0.1"]
 
-# 2. Verify two-stage verification & stop policy wiring in production Swift coordinators.
+# 2. Verify two-stage verification, stop policy, serverAddress non-IP guard, and mobile-data loop safety.
 session_src = (ROOT / "RoamControl/Services/Tunnel/LocalDeviceSessionCoordinator.swift").read_text()
 assert "case verifyingTunnel" in session_src
 assert "TunnelPeerProber.doubleCheckReachable(" in session_src
 assert "TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(" in session_src
 assert "closeBuiltInVPNIfUsedBySession()" in session_src
 assert "activeSessionUsesBuiltInVPN = chosenProvider.isBuiltIn" in session_src
+assert "if self.phase == .verifyingTunnel || self.serviceProbeTask != nil" in session_src
+assert "NWPathMonitor(requiredInterfaceType: .cellular)" in session_src
+assert "BuiltInCellularStartupPolicy.decide(" in session_src
+assert "startFreshBuiltInTunnelAfterCellularOff()" in session_src
+
+provider_src_check = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()
+assert "excludedRoutes = [.default()]" not in provider_src_check
+
+manager_src_check = (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").read_text()
+assert 'static let tunnelServerAddress = "Roam Control local device"' in manager_src_check
+assert "configuration.serverAddress = BuiltInTunnelAddressValidator.peerAddress" not in manager_src_check
 
 diag_src = (ROOT / "RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator.swift").read_text()
 assert "func verifyProvider(" in diag_src
@@ -51,6 +62,13 @@ validator_src = manager_src[
 tunnel_mode_pure = tunnel_mode_src[
     tunnel_mode_src.index("enum TunnelProviderChoice") : tunnel_mode_src.index("/// Runs the interface-bound")
 ]
+# Stub AppLocalization for offline Swift harness tests.
+app_loc_stub = """
+enum AppLocalization {
+    static func string(_ key: String) -> String { key }
+    static func format(_ key: String, _ args: CVarArg...) -> String { String(format: key, arguments: args) }
+}
+"""
 
 def extract_func(source: str, marker: str) -> str:
     start = source.index(marker)
@@ -76,6 +94,8 @@ enum TunnelProviderHelpers {{
 }}
 
 {validator_src}
+
+{app_loc_stub}
 
 {tunnel_mode_pure}
 
@@ -165,6 +185,77 @@ struct BuiltInTunnelTests {{
         // 3. Stop policy: close ONLY built-in VPN; NEVER close third-party VPN
         precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: true) == true)
         precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: false) == false)
+
+        // 3b. Cellular startup ordering policy: require cellular OFF before starting built-in VPN when Wi-Fi is off
+        precondition(
+            BuiltInCellularStartupPolicy.decide(
+                isWiFiSatisfied: true,
+                isCellularSatisfied: true,
+                tunnelStartedWhileCellularActive: false,
+                tunnelCurrentlyConnected: false
+            ) == .startTunnelImmediately
+        )
+        precondition(
+            BuiltInCellularStartupPolicy.decide(
+                isWiFiSatisfied: false,
+                isCellularSatisfied: true,
+                tunnelStartedWhileCellularActive: false,
+                tunnelCurrentlyConnected: false
+            ) == .requireCellularOffBeforeStartingTunnel
+        )
+        precondition(
+            BuiltInCellularStartupPolicy.decide(
+                isWiFiSatisfied: false,
+                isCellularSatisfied: false,
+                tunnelStartedWhileCellularActive: true,
+                tunnelCurrentlyConnected: true
+            ) == .restartStaleTunnelNow
+        )
+        precondition(
+            BuiltInCellularStartupPolicy.decide(
+                isWiFiSatisfied: false,
+                isCellularSatisfied: false,
+                tunnelStartedWhileCellularActive: false,
+                tunnelCurrentlyConnected: false
+            ) == .startTunnelImmediately
+        )
+
+        // 3c. NetworkOperatingScenario classification for Wi-Fi Only, Offline, Cellular Only, Wi-Fi + Cellular
+        precondition(
+            NetworkOperatingScenario.classify(
+                wifiKnown: false, isWiFiSatisfied: false,
+                cellularKnown: false, isCellularSatisfied: false
+            ) == .checking
+        )
+        precondition(
+            NetworkOperatingScenario.classify(
+                wifiKnown: true, isWiFiSatisfied: true,
+                cellularKnown: true, isCellularSatisfied: false
+            ) == .wifiOnly
+        )
+        precondition(
+            NetworkOperatingScenario.classify(
+                wifiKnown: true, isWiFiSatisfied: true,
+                cellularKnown: true, isCellularSatisfied: true
+            ) == .wifiAndCellular
+        )
+        precondition(
+            NetworkOperatingScenario.classify(
+                wifiKnown: true, isWiFiSatisfied: false,
+                cellularKnown: true, isCellularSatisfied: true
+            ) == .cellularOnly
+        )
+        precondition(
+            NetworkOperatingScenario.classify(
+                wifiKnown: true, isWiFiSatisfied: false,
+                cellularKnown: true, isCellularSatisfied: false
+            ) == .offlineNoNetwork
+        )
+        precondition(NetworkOperatingScenario.wifiOnly.localizedHomeBannerTitle != nil)
+        precondition(NetworkOperatingScenario.offlineNoNetwork.localizedHomeBannerTitle != nil)
+        precondition(NetworkOperatingScenario.wifiAndCellular.localizedHomeBannerTitle == nil)
+        precondition(NetworkOperatingScenario.offlineNoNetwork.isOffline == true)
+        precondition(NetworkOperatingScenario.wifiOnly.isOffline == false)
 
         // 4. TunnelSelectionStore: built-in priority default, solidification, verification & persistence
         let suite = "com.roamcontrol.tunneltest.\\(UUID().uuidString)"
