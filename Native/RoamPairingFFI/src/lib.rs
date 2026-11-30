@@ -1,5 +1,6 @@
 use std::ffi::{CStr, CString, c_char, c_void};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::num::NonZeroU32;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,7 +16,10 @@ use idevice::remote_pairing::{
 };
 use idevice::rsd::RsdHandshake;
 use idevice::{RsdService, tcp};
+#[cfg(target_vendor = "apple")]
+use tokio::net::TcpSocket;
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Notify;
 use tokio::time::{Instant, sleep, timeout};
 
 const DEFAULT_HOST_NAME: &str = "Roam Control";
@@ -23,6 +27,9 @@ const DEFAULT_HOST_MODEL: &str = "Mac17,7";
 const CANCELLED_ERROR: &str = "Pairing was cancelled.";
 const LOCATION_CANCELLED_ERROR: &str = "The location session was stopped.";
 const SESSION_TIMEOUT: Duration = Duration::from_secs(15);
+const LOCATION_POLL_INTERVAL: Duration = Duration::from_millis(200);
+const LOCATION_REFRESH_INTERVAL: Duration = Duration::from_secs(4);
+const DEFAULT_PROBE_TIMEOUT_MS: u32 = 3_000;
 
 pub type ReadyCallback = Option<
     extern "C" fn(
@@ -46,9 +53,10 @@ pub struct RemotePairingSession {
 pub struct LocationSession {
     cancelled: Arc<AtomicBool>,
     coordinates: Arc<Mutex<LocationCoordinates>>,
+    coordinate_notify: Arc<Notify>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct LocationCoordinates {
     latitude: f64,
     longitude: f64,
@@ -128,6 +136,10 @@ pub extern "C" fn rc_remote_pairing_session_create() -> *mut RemotePairingSessio
     }))
 }
 
+/// Cancels an active remote pairing session.
+///
+/// # Safety
+/// `session` must be null or a valid pointer returned by `rc_remote_pairing_session_create`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_remote_pairing_session_cancel(session: *mut RemotePairingSession) {
     if let Some(session) = unsafe { session.as_ref() } {
@@ -135,6 +147,11 @@ pub unsafe extern "C" fn rc_remote_pairing_session_cancel(session: *mut RemotePa
     }
 }
 
+/// Runs a remote pairing session synchronously until completion, failure, or cancellation.
+///
+/// # Safety
+/// `session` and `result` must be valid non-null pointers, and any non-null C string pointers
+/// must be valid null-terminated UTF-8 strings for the duration of the call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_remote_pairing_session_run(
     session: *mut RemotePairingSession,
@@ -192,6 +209,10 @@ pub unsafe extern "C" fn rc_remote_pairing_session_run(
     }
 }
 
+/// Frees buffers owned by a `RemotePairingResult`.
+///
+/// # Safety
+/// `result` must be null or a valid pointer populated by `rc_remote_pairing_session_run`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_remote_pairing_result_destroy(result: *mut RemotePairingResult) {
     let Some(result) = (unsafe { result.as_mut() }) else {
@@ -216,6 +237,11 @@ pub unsafe extern "C" fn rc_remote_pairing_result_destroy(result: *mut RemotePai
     *result = RemotePairingResult::empty();
 }
 
+/// Destroys a `RemotePairingSession`.
+///
+/// # Safety
+/// `session` must be null or a valid pointer returned by `rc_remote_pairing_session_create`
+/// that is no longer in use.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_remote_pairing_session_destroy(session: *mut RemotePairingSession) {
     if !session.is_null() {
@@ -226,6 +252,10 @@ pub unsafe extern "C" fn rc_remote_pairing_session_destroy(session: *mut RemoteP
 /// Returns 1 when an mDNS remote-pairing announcement belongs to the device
 /// represented by this pairing record, and 0 for a non-match or malformed data.
 /// The full pair-verify handshake remains the final identity check.
+///
+/// # Safety
+/// `pairing_record` must point to `pairing_record_length` readable bytes, and
+/// `service_identifier` and `auth_tag` must be valid null-terminated C strings.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_pairing_record_matches_service(
     pairing_record: *const u8,
@@ -264,6 +294,58 @@ pub unsafe extern "C" fn rc_pairing_record_matches_service(
     matches!(execution, Ok(true)) as i32
 }
 
+/// Probes whether `peer_address:port` is reachable over TCP using the same
+/// LocalDevVPN interface-bound socket logic as active location sessions.
+/// Returns 1 if reachable within `timeout_ms`, or 0 otherwise.
+///
+/// # Safety
+/// `peer_address` must be null or a valid null-terminated C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rc_probe_peer_tcp(
+    peer_address: *const c_char,
+    port: u16,
+    timeout_ms: u32,
+) -> i32 {
+    if peer_address.is_null() || port == 0 {
+        return 0;
+    }
+
+    let execution = catch_unwind(AssertUnwindSafe(|| {
+        let Ok(raw_address) = (unsafe { CStr::from_ptr(peer_address) }).to_str() else {
+            return false;
+        };
+        let Ok(peer_ip) = raw_address.trim().parse::<IpAddr>() else {
+            return false;
+        };
+
+        let effective_timeout = Duration::from_millis(if timeout_ms == 0 {
+            DEFAULT_PROBE_TIMEOUT_MS as u64
+        } else {
+            timeout_ms as u64
+        });
+
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return false;
+        };
+
+        runtime.block_on(async {
+            matches!(
+                timeout(
+                    effective_timeout,
+                    connect_peer_tcp(SocketAddr::new(peer_ip, port))
+                )
+                .await,
+                Ok(Ok(_stream))
+            )
+        })
+    }));
+
+    matches!(execution, Ok(true)) as i32
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn rc_location_session_create() -> *mut LocationSession {
     Box::into_raw(Box::new(LocationSession {
@@ -272,16 +354,26 @@ pub extern "C" fn rc_location_session_create() -> *mut LocationSession {
             latitude: 0.0,
             longitude: 0.0,
         })),
+        coordinate_notify: Arc::new(Notify::new()),
     }))
 }
 
+/// Requests cancellation of an active location simulation session.
+///
+/// # Safety
+/// `session` must be null or a valid pointer returned by `rc_location_session_create`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_location_session_cancel(session: *mut LocationSession) {
     if let Some(session) = unsafe { session.as_ref() } {
         session.cancelled.store(true, Ordering::Release);
+        session.coordinate_notify.notify_one();
     }
 }
 
+/// Updates the target coordinates of an active location simulation session and wakes the loop.
+///
+/// # Safety
+/// `session` must be null or a valid pointer returned by `rc_location_session_create`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_location_session_update(
     session: *mut LocationSession,
@@ -294,13 +386,21 @@ pub unsafe extern "C" fn rc_location_session_update(
     let Ok(coordinates) = LocationCoordinates::validated(latitude, longitude) else {
         return 1;
     };
-    let Ok(mut current) = session.coordinates.lock() else {
-        return 2;
-    };
-    *current = coordinates;
+    {
+        let Ok(mut current) = session.coordinates.lock() else {
+            return 2;
+        };
+        *current = coordinates;
+    }
+    session.coordinate_notify.notify_one();
     0
 }
 
+/// Runs a location simulation session synchronously until stopped or an error occurs.
+///
+/// # Safety
+/// `session`, `pairing_record`, and `result` must be valid non-null pointers (`pairing_record`
+/// pointing to `pairing_record_length` readable bytes), and any non-null C strings must be valid.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_location_session_run(
     session: *mut LocationSession,
@@ -337,6 +437,7 @@ pub unsafe extern "C" fn rc_location_session_run(
     let auth_tag = unsafe { optional_c_string(auth_tag, "") };
     let cancellation = Arc::clone(&session.cancelled);
     let coordinates = Arc::clone(&session.coordinates);
+    let coordinate_notify = Arc::clone(&session.coordinate_notify);
     if let Ok(mut current) = coordinates.lock() {
         *current = LocationCoordinates {
             latitude,
@@ -359,6 +460,7 @@ pub unsafe extern "C" fn rc_location_session_run(
             service_identifier,
             auth_tag,
             coordinates,
+            coordinate_notify,
             started_callback,
             callback_context,
             cancellation,
@@ -381,6 +483,10 @@ pub unsafe extern "C" fn rc_location_session_run(
     }
 }
 
+/// Frees buffers owned by a `LocationResult`.
+///
+/// # Safety
+/// `result` must be null or a valid pointer populated by `rc_location_session_run`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_location_result_destroy(result: *mut LocationResult) {
     let Some(result) = (unsafe { result.as_mut() }) else {
@@ -392,6 +498,11 @@ pub unsafe extern "C" fn rc_location_result_destroy(result: *mut LocationResult)
     result.error_message = ptr::null_mut();
 }
 
+/// Destroys a `LocationSession`.
+///
+/// # Safety
+/// `session` must be null or a valid pointer returned by `rc_location_session_create`
+/// that is no longer in use.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rc_location_session_destroy(session: *mut LocationSession) {
     if !session.is_null() {
@@ -470,11 +581,12 @@ async fn run_location_session(
     service_identifier: String,
     auth_tag: String,
     coordinates: Arc<Mutex<LocationCoordinates>>,
+    coordinate_notify: Arc<Notify>,
     started_callback: LocationStartedCallback,
     callback_context: usize,
     cancellation: Arc<AtomicBool>,
 ) -> Result<(), String> {
-    let mut applied_coordinates = current_coordinates(&coordinates)?;
+    let applied_coordinates = current_coordinates(&coordinates)?;
     if remote_pairing_port == 0 || service_identifier.is_empty() || auth_tag.is_empty() {
         return Err("Roam Control could not identify this iPhone's pairing service.".to_string());
     }
@@ -493,7 +605,7 @@ async fn run_location_session(
         .parse()
         .map_err(|_| "LocalDevVPN returned an invalid device address.".to_string())?;
     let pairing_address = SocketAddr::new(peer_ip, remote_pairing_port);
-    let stream = timeout(SESSION_TIMEOUT, TcpStream::connect(pairing_address))
+    let stream = timeout(SESSION_TIMEOUT, connect_peer_tcp(pairing_address))
         .await
         .map_err(|_| {
             "LocalDevVPN did not make the iPhone connection available in time.".to_string()
@@ -523,7 +635,7 @@ async fn run_location_session(
         .map_err(|_| "The iPhone could not create its secure tunnel.".to_string())?;
     let tunnel_stream = timeout(
         SESSION_TIMEOUT,
-        TcpStream::connect(SocketAddr::new(peer_ip, tunnel_port)),
+        connect_peer_tcp(SocketAddr::new(peer_ip, tunnel_port)),
     )
     .await
     .map_err(|_| "LocalDevVPN did not open the secure tunnel in time.".to_string())?
@@ -574,34 +686,38 @@ async fn run_location_session(
         .map_err(|_| "The location controls took too long to open.".to_string())?
         .map_err(|_| "Roam Control could not open the iPhone's location controls.".to_string())?;
 
-    location
-        .set(applied_coordinates.latitude, applied_coordinates.longitude)
-        .await
-        .map_err(|_| "The iPhone did not accept the selected location.".to_string())?;
+    check_location_cancellation(&cancellation)?;
+    timeout(
+        SESSION_TIMEOUT,
+        location.set(applied_coordinates.latitude, applied_coordinates.longitude),
+    )
+    .await
+    .map_err(|_| "The iPhone did not accept the selected location.".to_string())?
+    .map_err(|_| "The iPhone did not accept the selected location.".to_string())?;
     if let Some(callback) = started_callback {
         callback(callback_context as *mut c_void);
     }
 
-    let mut last_refresh = Instant::now();
-    while !cancellation.load(Ordering::Acquire) {
-        sleep(Duration::from_millis(200)).await;
-        if cancellation.load(Ordering::Acquire) {
-            break;
+    match drive_location_updates(
+        applied_coordinates,
+        &coordinates,
+        &coordinate_notify,
+        &cancellation,
+        LOCATION_POLL_INTERVAL,
+        LOCATION_REFRESH_INTERVAL,
+        &mut location,
+    )
+    .await
+    {
+        Ok(()) => await_location_clear(location.clear(), SESSION_TIMEOUT).await,
+        Err(LocationUpdateError::InvalidCoordinates(message)) => {
+            let _ = await_location_clear(location.clear(), SESSION_TIMEOUT).await;
+            Err(message)
         }
-        let latest_coordinates = current_coordinates(&coordinates)?;
-        if latest_coordinates != applied_coordinates
-            || last_refresh.elapsed() >= Duration::from_secs(4)
-        {
-            location
-                .set(latest_coordinates.latitude, latest_coordinates.longitude)
-                .await
-                .map_err(|_| "The iPhone ended the active location session.".to_string())?;
-            applied_coordinates = latest_coordinates;
-            last_refresh = Instant::now();
+        Err(LocationUpdateError::ApplyFailed) => {
+            Err("The iPhone ended the active location session.".to_string())
         }
     }
-
-    await_location_clear(location.clear(), SESSION_TIMEOUT).await
 }
 
 async fn await_location_clear<E>(
@@ -610,7 +726,9 @@ async fn await_location_clear<E>(
 ) -> Result<(), String> {
     timeout(deadline, operation)
         .await
-        .map_err(|_| "The iPhone did not confirm stopping location simulation in time.".to_string())?
+        .map_err(|_| {
+            "The iPhone did not confirm stopping location simulation in time.".to_string()
+        })?
         .map_err(|_| "Roam Control could not confirm stopping location simulation.".to_string())
 }
 
@@ -621,6 +739,362 @@ fn current_coordinates(
         .lock()
         .map_err(|_| "Roam Control could not update the active location.".to_string())?;
     LocationCoordinates::validated(current.latitude, current.longitude)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum LocationUpdateError {
+    InvalidCoordinates(String),
+    ApplyFailed,
+}
+
+trait LocationSink {
+    fn set_location(
+        &mut self,
+        coordinates: LocationCoordinates,
+    ) -> impl std::future::Future<Output = Result<(), ()>>;
+}
+
+impl<R: idevice::ReadWrite> LocationSink for LocationSimulationClient<'_, R> {
+    async fn set_location(&mut self, coordinates: LocationCoordinates) -> Result<(), ()> {
+        timeout(
+            SESSION_TIMEOUT,
+            self.set(coordinates.latitude, coordinates.longitude),
+        )
+        .await
+        .map_err(|_| ())?
+        .map_err(|_| ())
+    }
+}
+
+async fn drive_location_updates<S: LocationSink>(
+    mut applied_coordinates: LocationCoordinates,
+    coordinates: &Arc<Mutex<LocationCoordinates>>,
+    coordinate_notify: &Notify,
+    cancellation: &AtomicBool,
+    poll_interval: Duration,
+    refresh_interval: Duration,
+    sink: &mut S,
+) -> Result<(), LocationUpdateError> {
+    let mut last_refresh = Instant::now();
+    while !cancellation.load(Ordering::Acquire) {
+        let latest_coordinates =
+            current_coordinates(coordinates).map_err(LocationUpdateError::InvalidCoordinates)?;
+        if latest_coordinates != applied_coordinates || last_refresh.elapsed() >= refresh_interval {
+            sink.set_location(latest_coordinates)
+                .await
+                .map_err(|_| LocationUpdateError::ApplyFailed)?;
+            applied_coordinates = latest_coordinates;
+            last_refresh = Instant::now();
+            continue;
+        }
+
+        tokio::select! {
+            _ = coordinate_notify.notified() => {}
+            _ = sleep(poll_interval) => {}
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct InterfaceAddressEntry {
+    name: String,
+    index: u32,
+    is_up: bool,
+    is_point_to_point: bool,
+    addr: Option<IpAddr>,
+    netmask: Option<IpAddr>,
+    dst_addr: Option<IpAddr>,
+}
+
+fn is_tunnel_interface_name(name: &str) -> bool {
+    name.starts_with("utun")
+}
+
+fn is_ipv6_link_local(addr: Ipv6Addr) -> bool {
+    let segments = addr.segments();
+    (segments[0] & 0xffc0) == 0xfe80
+}
+
+fn ipv4_prefix_len(mask: Ipv4Addr) -> Option<u8> {
+    let bits = u32::from(mask);
+    let leading = bits.leading_ones() as u8;
+    if leading == 0 || bits.trailing_zeros() + bits.leading_ones() != 32 {
+        return None;
+    }
+    Some(leading)
+}
+
+fn ipv6_prefix_len(mask: Ipv6Addr) -> Option<u8> {
+    let bits = u128::from(mask);
+    let leading = bits.leading_ones() as u8;
+    if leading == 0 || bits.trailing_zeros() + bits.leading_ones() != 128 {
+        return None;
+    }
+    Some(leading)
+}
+
+fn ipv4_in_subnet(addr: Ipv4Addr, netmask: Ipv4Addr, peer: Ipv4Addr) -> Option<u8> {
+    let prefix_len = ipv4_prefix_len(netmask)?;
+    if prefix_len < 8 {
+        return None;
+    }
+    let mask = u32::from(netmask);
+    if (u32::from(addr) & mask) == (u32::from(peer) & mask) {
+        Some(prefix_len)
+    } else {
+        None
+    }
+}
+
+fn ipv6_in_subnet(addr: Ipv6Addr, netmask: Ipv6Addr, peer: Ipv6Addr) -> Option<u8> {
+    let prefix_len = ipv6_prefix_len(netmask)?;
+    if prefix_len < 16 {
+        return None;
+    }
+    let mask = u128::from(netmask);
+    if (u128::from(addr) & mask) == (u128::from(peer) & mask) {
+        Some(prefix_len)
+    } else {
+        None
+    }
+}
+
+fn tunnel_match_score(entry: &InterfaceAddressEntry, peer_ip: IpAddr) -> Option<(u8, u8, u8)> {
+    if !entry.is_up || entry.index == 0 || !is_tunnel_interface_name(&entry.name) {
+        return None;
+    }
+
+    let addr = entry.addr.filter(|ip| !ip.is_unspecified());
+    let dst_addr = entry.dst_addr.filter(|ip| !ip.is_unspecified());
+
+    if entry.is_point_to_point && dst_addr == Some(peer_ip) && addr != Some(peer_ip) {
+        return Some((4, 128, 1));
+    }
+
+    if addr == Some(peer_ip) || (entry.is_point_to_point && dst_addr == Some(peer_ip)) {
+        return Some((3, 128, 1));
+    }
+
+    match (addr, peer_ip) {
+        (Some(IpAddr::V4(local)), IpAddr::V4(peer)) => {
+            if let Some(IpAddr::V4(mask)) = entry.netmask {
+                if let Some(prefix_len) = ipv4_in_subnet(local, mask, peer) {
+                    return Some((2, prefix_len, 1));
+                }
+                if entry.is_point_to_point
+                    && mask == Ipv4Addr::BROADCAST
+                    && local.octets()[..3] == peer.octets()[..3]
+                {
+                    return Some((2, 24, 0));
+                }
+            } else if entry.is_point_to_point && local.octets()[..3] == peer.octets()[..3] {
+                return Some((2, 24, 0));
+            }
+            None
+        }
+        (Some(IpAddr::V6(local)), IpAddr::V6(peer)) => {
+            if is_ipv6_link_local(local) && !is_ipv6_link_local(peer) {
+                return None;
+            }
+            if let Some(IpAddr::V6(mask)) = entry.netmask {
+                if let Some(prefix_len) = ipv6_in_subnet(local, mask, peer) {
+                    return Some((2, prefix_len, 1));
+                }
+                if entry.is_point_to_point
+                    && mask == Ipv6Addr::from(u128::MAX)
+                    && local.segments()[..4] == peer.segments()[..4]
+                {
+                    return Some((2, 64, 0));
+                }
+            } else if entry.is_point_to_point && local.segments()[..4] == peer.segments()[..4] {
+                return Some((2, 64, 0));
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+fn select_tunnel_interface_index(
+    entries: &[InterfaceAddressEntry],
+    peer_ip: IpAddr,
+) -> Option<NonZeroU32> {
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let index = NonZeroU32::new(entry.index)?;
+            let score = tunnel_match_score(entry, peer_ip)?;
+            Some((score, index))
+        })
+        .max_by_key(|(score, _)| *score)
+        .map(|(_, index)| index)
+}
+
+#[cfg(target_vendor = "apple")]
+struct IfAddrsGuard(*mut libc::ifaddrs);
+
+#[cfg(target_vendor = "apple")]
+impl Drop for IfAddrsGuard {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { libc::freeifaddrs(self.0) };
+        }
+    }
+}
+
+#[cfg(target_vendor = "apple")]
+unsafe fn sockaddr_to_ip(sa: *const libc::sockaddr) -> Option<IpAddr> {
+    if sa.is_null() {
+        return None;
+    }
+    let family = unsafe { (*sa).sa_family } as i32;
+    let sa_len = unsafe { (*sa).sa_len } as usize;
+    match family {
+        libc::AF_INET => {
+            if sa_len != 0 && sa_len < std::mem::size_of::<libc::sockaddr_in>() {
+                return None;
+            }
+            let sin = unsafe { ptr::read_unaligned(sa.cast::<libc::sockaddr_in>()) };
+            Some(IpAddr::V4(Ipv4Addr::from(
+                sin.sin_addr.s_addr.to_ne_bytes(),
+            )))
+        }
+        libc::AF_INET6 => {
+            if sa_len != 0 && sa_len < std::mem::size_of::<libc::sockaddr_in6>() {
+                return None;
+            }
+            let sin6 = unsafe { ptr::read_unaligned(sa.cast::<libc::sockaddr_in6>()) };
+            let mut octets = sin6.sin6_addr.s6_addr;
+            if octets[0] == 0xfe && (octets[1] & 0xc0) == 0x80 {
+                octets[2] = 0;
+                octets[3] = 0;
+            }
+            Some(IpAddr::V6(Ipv6Addr::from(octets)))
+        }
+        _ => None,
+    }
+}
+
+#[cfg(target_vendor = "apple")]
+unsafe fn netmask_to_ip(sa: *const libc::sockaddr, addr: Option<IpAddr>) -> Option<IpAddr> {
+    if sa.is_null() {
+        return None;
+    }
+    let family = unsafe { (*sa).sa_family } as i32;
+    let sa_len = unsafe { (*sa).sa_len } as usize;
+    match addr {
+        Some(IpAddr::V4(_)) if family == libc::AF_INET || family == libc::AF_UNSPEC => {
+            let offset = std::mem::offset_of!(libc::sockaddr_in, sin_addr);
+            let total = offset + 4;
+            let copy_len = if sa_len == 0 {
+                total
+            } else {
+                sa_len.min(total)
+            };
+            if copy_len <= offset {
+                return None;
+            }
+            let mut buf = [0u8; 8];
+            unsafe {
+                ptr::copy_nonoverlapping(sa.cast::<u8>(), buf.as_mut_ptr(), copy_len);
+            }
+            Some(IpAddr::V4(Ipv4Addr::new(
+                buf[offset],
+                buf[offset + 1],
+                buf[offset + 2],
+                buf[offset + 3],
+            )))
+        }
+        Some(IpAddr::V6(_)) if family == libc::AF_INET6 || family == libc::AF_UNSPEC => {
+            let offset = std::mem::offset_of!(libc::sockaddr_in6, sin6_addr);
+            let total = offset + 16;
+            let copy_len = if sa_len == 0 {
+                total
+            } else {
+                sa_len.min(total)
+            };
+            if copy_len <= offset {
+                return None;
+            }
+            let mut buf = [0u8; 24];
+            unsafe {
+                ptr::copy_nonoverlapping(sa.cast::<u8>(), buf.as_mut_ptr(), copy_len);
+            }
+            let mut octets = [0u8; 16];
+            octets.copy_from_slice(&buf[offset..total]);
+            Some(IpAddr::V6(Ipv6Addr::from(octets)))
+        }
+        _ => None,
+    }
+}
+
+#[cfg(target_vendor = "apple")]
+fn enumerate_darwin_interfaces() -> Vec<InterfaceAddressEntry> {
+    let mut addrs: *mut libc::ifaddrs = ptr::null_mut();
+    if unsafe { libc::getifaddrs(&mut addrs) } != 0 || addrs.is_null() {
+        return Vec::new();
+    }
+    let guard = IfAddrsGuard(addrs);
+    let mut entries = Vec::new();
+    let mut cursor = guard.0;
+    while !cursor.is_null() {
+        let ifa = unsafe { &*cursor };
+        if !ifa.ifa_name.is_null()
+            && let Ok(name) = unsafe { CStr::from_ptr(ifa.ifa_name) }.to_str()
+        {
+            let index = unsafe { libc::if_nametoindex(ifa.ifa_name) };
+            let is_up = (ifa.ifa_flags as i32 & libc::IFF_UP) != 0;
+            let is_point_to_point = (ifa.ifa_flags as i32 & libc::IFF_POINTOPOINT) != 0;
+            let addr = unsafe { sockaddr_to_ip(ifa.ifa_addr) };
+            let netmask = unsafe { netmask_to_ip(ifa.ifa_netmask, addr) };
+            let dst_addr = if is_point_to_point {
+                unsafe { sockaddr_to_ip(ifa.ifa_dstaddr) }
+            } else {
+                None
+            };
+            entries.push(InterfaceAddressEntry {
+                name: name.to_string(),
+                index,
+                is_up,
+                is_point_to_point,
+                addr,
+                netmask,
+                dst_addr,
+            });
+        }
+        cursor = ifa.ifa_next;
+    }
+    entries
+}
+
+#[cfg(target_vendor = "apple")]
+fn find_tunnel_interface_index(peer_ip: IpAddr) -> Option<NonZeroU32> {
+    let entries = enumerate_darwin_interfaces();
+    select_tunnel_interface_index(&entries, peer_ip)
+}
+
+async fn connect_peer_tcp(address: SocketAddr) -> std::io::Result<TcpStream> {
+    #[cfg(target_vendor = "apple")]
+    if let Some(interface_index) = find_tunnel_interface_index(address.ip()) {
+        let socket = match address {
+            SocketAddr::V4(_) => TcpSocket::new_v4()?,
+            SocketAddr::V6(_) => TcpSocket::new_v6()?,
+        };
+        let bind_result = match address {
+            SocketAddr::V4(_) => {
+                socket2::SockRef::from(&socket).bind_device_by_index_v4(Some(interface_index))
+            }
+            SocketAddr::V6(_) => {
+                socket2::SockRef::from(&socket).bind_device_by_index_v6(Some(interface_index))
+            }
+        };
+        if bind_result.is_ok() {
+            return socket.connect(address).await;
+        }
+    }
+
+    TcpStream::connect(address).await
 }
 
 fn check_location_cancellation(cancelled: &Arc<AtomicBool>) -> Result<(), String> {
@@ -746,18 +1220,698 @@ mod restoration_tests {
 
     #[tokio::test]
     async fn clear_success_is_acknowledged() {
-        assert!(await_location_clear(std::future::ready(Ok::<(), ()>(())), Duration::from_millis(10)).await.is_ok());
+        assert!(
+            await_location_clear(
+                std::future::ready(Ok::<(), ()>(())),
+                Duration::from_millis(10)
+            )
+            .await
+            .is_ok()
+        );
     }
 
     #[tokio::test]
     async fn clear_error_is_not_success() {
-        assert_eq!(await_location_clear(std::future::ready(Err::<(), ()>(())), Duration::from_millis(10)).await.unwrap_err(),
-            "Roam Control could not confirm stopping location simulation.");
+        assert_eq!(
+            await_location_clear(
+                std::future::ready(Err::<(), ()>(())),
+                Duration::from_millis(10)
+            )
+            .await
+            .unwrap_err(),
+            "Roam Control could not confirm stopping location simulation."
+        );
     }
 
     #[tokio::test]
     async fn clear_has_a_deadline() {
-        assert_eq!(await_location_clear(std::future::pending::<Result<(), ()>>(), Duration::from_millis(1)).await.unwrap_err(),
-            "The iPhone did not confirm stopping location simulation in time.");
+        assert_eq!(
+            await_location_clear(
+                std::future::pending::<Result<(), ()>>(),
+                Duration::from_millis(1)
+            )
+            .await
+            .unwrap_err(),
+            "The iPhone did not confirm stopping location simulation in time."
+        );
+    }
+}
+
+#[cfg(test)]
+mod interface_binding_tests {
+    use super::*;
+    use std::net::TcpListener as StdTcpListener;
+
+    fn make_entry(
+        name: &str,
+        index: u32,
+        is_up: bool,
+        is_point_to_point: bool,
+        addr: Option<&str>,
+        netmask: Option<&str>,
+        dst_addr: Option<&str>,
+    ) -> InterfaceAddressEntry {
+        InterfaceAddressEntry {
+            name: name.to_string(),
+            index,
+            is_up,
+            is_point_to_point,
+            addr: addr.map(|s| s.parse().unwrap()),
+            netmask: netmask.map(|s| s.parse().unwrap()),
+            dst_addr: dst_addr.map(|s| s.parse().unwrap()),
+        }
+    }
+
+    #[test]
+    fn selects_exact_point_to_point_destination_over_subnet_match() {
+        let peer: IpAddr = "10.7.0.1".parse().unwrap();
+        let entries = vec![
+            make_entry(
+                "utun3",
+                12,
+                true,
+                true,
+                Some("10.7.0.2"),
+                Some("255.255.255.0"),
+                Some("10.7.0.2"),
+            ),
+            make_entry(
+                "utun4",
+                15,
+                true,
+                true,
+                Some("10.7.0.2"),
+                Some("255.255.255.0"),
+                Some("10.7.0.1"),
+            ),
+        ];
+
+        assert_eq!(
+            select_tunnel_interface_index(&entries, peer),
+            NonZeroU32::new(15)
+        );
+    }
+
+    #[test]
+    fn selects_self_peer_utun_address_match() {
+        let peer: IpAddr = "10.7.0.1".parse().unwrap();
+        let entries = vec![
+            make_entry(
+                "utun2",
+                10,
+                true,
+                true,
+                Some("198.18.0.1"),
+                Some("255.254.0.0"),
+                Some("198.18.0.1"),
+            ),
+            make_entry(
+                "utun4",
+                14,
+                true,
+                true,
+                Some("10.7.0.1"),
+                Some("255.255.255.255"),
+                Some("10.7.0.1"),
+            ),
+        ];
+
+        assert_eq!(
+            select_tunnel_interface_index(&entries, peer),
+            NonZeroU32::new(14)
+        );
+    }
+
+    #[test]
+    fn prefers_localdevvpn_slash24_over_personal_vpn_slash8() {
+        let peer: IpAddr = "10.7.0.1".parse().unwrap();
+        let entries = vec![
+            make_entry(
+                "utun5",
+                20,
+                true,
+                true,
+                Some("10.0.0.2"),
+                Some("255.0.0.0"),
+                Some("10.0.0.2"),
+            ),
+            make_entry(
+                "utun4",
+                14,
+                true,
+                true,
+                Some("10.7.0.0"),
+                Some("255.255.255.0"),
+                Some("10.7.0.0"),
+            ),
+        ];
+
+        assert_eq!(
+            select_tunnel_interface_index(&entries, peer),
+            NonZeroU32::new(14)
+        );
+    }
+
+    #[test]
+    fn matches_darwin_slash32_or_maskless_utun_in_same_slash24() {
+        let peer: IpAddr = "10.7.0.1".parse().unwrap();
+        let entries_slash32 = vec![
+            make_entry(
+                "utun5",
+                20,
+                true,
+                true,
+                Some("10.0.0.2"),
+                Some("255.0.0.0"),
+                Some("10.0.0.2"),
+            ),
+            make_entry(
+                "utun4",
+                14,
+                true,
+                true,
+                Some("10.7.0.0"),
+                Some("255.255.255.255"),
+                Some("10.7.0.0"),
+            ),
+        ];
+        assert_eq!(
+            select_tunnel_interface_index(&entries_slash32, peer),
+            NonZeroU32::new(14)
+        );
+
+        let entries_maskless = vec![make_entry(
+            "utun6",
+            18,
+            true,
+            true,
+            Some("10.7.0.2"),
+            None,
+            None,
+        )];
+        assert_eq!(
+            select_tunnel_interface_index(&entries_maskless, peer),
+            NonZeroU32::new(18)
+        );
+    }
+
+    #[test]
+    fn ignores_non_utun_down_catchall_and_unrelated_vpns() {
+        let peer: IpAddr = "10.7.0.1".parse().unwrap();
+        let entries = vec![
+            make_entry(
+                "en0",
+                4,
+                true,
+                false,
+                Some("10.7.0.1"),
+                Some("255.255.255.0"),
+                None,
+            ),
+            make_entry(
+                "lo0",
+                1,
+                true,
+                false,
+                Some("127.0.0.1"),
+                Some("255.0.0.0"),
+                None,
+            ),
+            make_entry(
+                "utun4",
+                14,
+                false,
+                true,
+                Some("10.7.0.1"),
+                Some("255.255.255.0"),
+                Some("10.7.0.1"),
+            ),
+            make_entry(
+                "utun5",
+                15,
+                true,
+                true,
+                Some("10.7.0.2"),
+                Some("0.0.0.0"),
+                None,
+            ),
+            make_entry(
+                "utun6",
+                16,
+                true,
+                true,
+                Some("10.7.0.2"),
+                Some("128.0.0.0"),
+                None,
+            ),
+            make_entry(
+                "utun7",
+                17,
+                true,
+                true,
+                Some("100.87.90.78"),
+                Some("255.255.255.255"),
+                Some("100.87.90.78"),
+            ),
+            make_entry(
+                "utun8",
+                18,
+                true,
+                true,
+                Some("198.18.0.1"),
+                Some("255.254.0.0"),
+                Some("198.18.0.1"),
+            ),
+            make_entry(
+                "utun9",
+                0,
+                true,
+                true,
+                Some("10.7.0.1"),
+                Some("255.255.255.0"),
+                Some("10.7.0.1"),
+            ),
+        ];
+
+        assert_eq!(select_tunnel_interface_index(&entries, peer), None);
+    }
+
+    #[test]
+    fn supports_ipv6_utun_longest_prefix_and_skips_link_local_for_global_peer() {
+        let peer: IpAddr = "fd00:10:7::1".parse().unwrap();
+        let entries = vec![
+            make_entry(
+                "utun1",
+                11,
+                true,
+                true,
+                Some("fe80::1"),
+                Some("ffff:ffff:ffff:ffff::"),
+                None,
+            ),
+            make_entry(
+                "utun2",
+                12,
+                true,
+                true,
+                Some("fd00:10:7:1::2"),
+                Some("ffff:ffff:ffff::"),
+                None,
+            ),
+            make_entry(
+                "utun3",
+                13,
+                true,
+                true,
+                Some("fd00:10:7::2"),
+                Some("ffff:ffff:ffff:ffff::"),
+                None,
+            ),
+        ];
+
+        assert_eq!(
+            select_tunnel_interface_index(&entries, peer),
+            NonZeroU32::new(13)
+        );
+    }
+
+    #[test]
+    fn prefix_len_rejects_non_contiguous_and_zero_masks() {
+        assert_eq!(ipv4_prefix_len(Ipv4Addr::new(0, 0, 0, 0)), None);
+        assert_eq!(ipv4_prefix_len(Ipv4Addr::new(255, 0, 255, 0)), None);
+        assert_eq!(ipv4_prefix_len(Ipv4Addr::new(255, 255, 255, 0)), Some(24));
+        assert_eq!(ipv4_prefix_len(Ipv4Addr::new(255, 255, 255, 255)), Some(32));
+        assert_eq!(
+            ipv6_prefix_len("ffff:ffff:ffff:ffff::".parse().unwrap()),
+            Some(64)
+        );
+        assert_eq!(ipv6_prefix_len("::".parse().unwrap()), None);
+    }
+
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn darwin_enumeration_succeeds_and_does_not_bind_loopback() {
+        let entries = enumerate_darwin_interfaces();
+        assert!(!entries.is_empty());
+        assert_eq!(
+            select_tunnel_interface_index(&entries, IpAddr::V4(Ipv4Addr::LOCALHOST)),
+            None
+        );
+    }
+
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn darwin_truncated_netmask_sockaddr_parses_safely() {
+        // BSD/Darwin getifaddrs may return truncated 7-byte sockaddr masks for 255.255.255.0
+        // with sa_family == AF_UNSPEC (0) or AF_INET.
+        let raw_unspec: [u8; 7] = [7, libc::AF_UNSPEC as u8, 0, 0, 255, 255, 255];
+        let parsed_unspec = unsafe {
+            netmask_to_ip(
+                raw_unspec.as_ptr().cast::<libc::sockaddr>(),
+                Some(IpAddr::V4(Ipv4Addr::new(10, 7, 0, 0))),
+            )
+        };
+        assert_eq!(
+            parsed_unspec,
+            Some(IpAddr::V4(Ipv4Addr::new(255, 255, 255, 0)))
+        );
+
+        let raw_inet: [u8; 7] = [7, libc::AF_INET as u8, 0, 0, 255, 255, 255];
+        let parsed_inet = unsafe {
+            netmask_to_ip(
+                raw_inet.as_ptr().cast::<libc::sockaddr>(),
+                Some(IpAddr::V4(Ipv4Addr::new(10, 7, 0, 0))),
+            )
+        };
+        assert_eq!(
+            parsed_inet,
+            Some(IpAddr::V4(Ipv4Addr::new(255, 255, 255, 0)))
+        );
+    }
+
+    #[test]
+    fn probe_peer_tcp_detects_reachable_and_unreachable_endpoints() {
+        let listener = StdTcpListener::bind("127.0.0.1:0").expect("bind loopback listener");
+        let port = listener.local_addr().unwrap().port();
+        let host = CString::new("127.0.0.1").unwrap();
+
+        let reachable = unsafe { rc_probe_peer_tcp(host.as_ptr(), port, 1_000) };
+        assert_eq!(reachable, 1);
+
+        drop(listener);
+        let unreachable = unsafe { rc_probe_peer_tcp(host.as_ptr(), port, 500) };
+        assert_eq!(unreachable, 0);
+    }
+
+    #[test]
+    fn probe_peer_tcp_rejects_invalid_inputs() {
+        let valid_host = CString::new("127.0.0.1").unwrap();
+        let invalid_host = CString::new("not-an-ip").unwrap();
+        let empty_host = CString::new("").unwrap();
+
+        assert_eq!(unsafe { rc_probe_peer_tcp(ptr::null(), 80, 100) }, 0);
+        assert_eq!(unsafe { rc_probe_peer_tcp(valid_host.as_ptr(), 0, 100) }, 0);
+        assert_eq!(
+            unsafe { rc_probe_peer_tcp(invalid_host.as_ptr(), 80, 100) },
+            0
+        );
+        assert_eq!(
+            unsafe { rc_probe_peer_tcp(empty_host.as_ptr(), 80, 100) },
+            0
+        );
+    }
+}
+
+#[cfg(test)]
+mod coordinate_session_tests {
+    use super::*;
+
+    struct RecordingSink {
+        updates: Arc<Mutex<Vec<LocationCoordinates>>>,
+        fail_after: Option<usize>,
+    }
+
+    impl LocationSink for RecordingSink {
+        async fn set_location(&mut self, coordinates: LocationCoordinates) -> Result<(), ()> {
+            let mut updates = self.updates.lock().unwrap();
+            if let Some(limit) = self.fail_after
+                && updates.len() >= limit
+            {
+                return Err(());
+            }
+            updates.push(coordinates);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn coordinate_validation_checks_bounds_and_finiteness() {
+        assert!(LocationCoordinates::validated(0.0, 0.0).is_ok());
+        assert!(LocationCoordinates::validated(-90.0, -180.0).is_ok());
+        assert!(LocationCoordinates::validated(90.0, 180.0).is_ok());
+        assert!(LocationCoordinates::validated(90.0001, 0.0).is_err());
+        assert!(LocationCoordinates::validated(-90.0001, 0.0).is_err());
+        assert!(LocationCoordinates::validated(0.0, 180.0001).is_err());
+        assert!(LocationCoordinates::validated(0.0, -180.0001).is_err());
+        assert!(LocationCoordinates::validated(f64::NAN, 0.0).is_err());
+        assert!(LocationCoordinates::validated(0.0, f64::INFINITY).is_err());
+        assert!(LocationCoordinates::validated(f64::NEG_INFINITY, 0.0).is_err());
+    }
+
+    #[test]
+    fn ffi_location_session_update_validates_and_handles_null() {
+        assert_eq!(
+            unsafe { rc_location_session_update(ptr::null_mut(), 37.0, -122.0) },
+            2
+        );
+
+        let session = rc_location_session_create();
+        assert!(!session.is_null());
+        assert_eq!(unsafe { rc_location_session_update(session, 95.0, 0.0) }, 1);
+        assert_eq!(
+            unsafe { rc_location_session_update(session, f64::NAN, 0.0) },
+            1
+        );
+        assert_eq!(
+            unsafe { rc_location_session_update(session, 37.3346, -122.0090) },
+            0
+        );
+        unsafe { rc_location_session_destroy(session) };
+    }
+
+    #[tokio::test]
+    async fn notify_wakes_coordinate_loop_immediately_without_waiting_for_poll() {
+        let initial = LocationCoordinates {
+            latitude: 37.3346,
+            longitude: -122.0090,
+        };
+        let next = LocationCoordinates {
+            latitude: 37.3350,
+            longitude: -122.0085,
+        };
+
+        let session = rc_location_session_create();
+        {
+            let session_ref = unsafe { &*session };
+            *session_ref.coordinates.lock().unwrap() = initial;
+        }
+        let coordinates = Arc::clone(unsafe { &(*session).coordinates });
+        let notify = Arc::clone(unsafe { &(*session).coordinate_notify });
+        let cancellation = Arc::clone(unsafe { &(*session).cancelled });
+
+        let recorded = Arc::new(Mutex::new(Vec::new()));
+        let mut sink = RecordingSink {
+            updates: Arc::clone(&recorded),
+            fail_after: None,
+        };
+
+        let loop_task = tokio::spawn(async move {
+            drive_location_updates(
+                initial,
+                &coordinates,
+                &notify,
+                &cancellation,
+                Duration::from_secs(5),
+                Duration::from_secs(10),
+                &mut sink,
+            )
+            .await
+        });
+
+        sleep(Duration::from_millis(15)).await;
+        let started = Instant::now();
+        assert_eq!(
+            unsafe { rc_location_session_update(session, next.latitude, next.longitude) },
+            0
+        );
+
+        // Wait briefly for the immediate Notify-driven write.
+        let mut delivered = false;
+        for _ in 0..50 {
+            if recorded.lock().unwrap().as_slice() == [next] {
+                delivered = true;
+                break;
+            }
+            sleep(Duration::from_millis(5)).await;
+        }
+        assert!(delivered, "coordinate update was not applied promptly");
+        assert!(
+            started.elapsed() < Duration::from_millis(250),
+            "Notify wakeup took {:?}, expected immediate wakeup well under 5s poll interval",
+            started.elapsed()
+        );
+
+        let cancel_started = Instant::now();
+        unsafe { rc_location_session_cancel(session) };
+        let result = timeout(Duration::from_millis(250), loop_task)
+            .await
+            .expect("cancellation should wake loop promptly via Notify")
+            .expect("loop task panicked");
+        assert_eq!(result, Ok(()));
+        assert!(cancel_started.elapsed() < Duration::from_millis(250));
+
+        unsafe { rc_location_session_destroy(session) };
+    }
+
+    #[tokio::test]
+    async fn keep_alive_refresh_reapplies_unchanged_coordinates_on_interval() {
+        let initial = LocationCoordinates {
+            latitude: 51.5074,
+            longitude: -0.1278,
+        };
+        let coordinates = Arc::new(Mutex::new(initial));
+        let notify = Arc::new(Notify::new());
+        let cancellation = Arc::new(AtomicBool::new(false));
+        let recorded = Arc::new(Mutex::new(Vec::new()));
+        let mut sink = RecordingSink {
+            updates: Arc::clone(&recorded),
+            fail_after: None,
+        };
+
+        let coords_clone = Arc::clone(&coordinates);
+        let notify_clone = Arc::clone(&notify);
+        let cancel_clone = Arc::clone(&cancellation);
+        let loop_task = tokio::spawn(async move {
+            drive_location_updates(
+                initial,
+                &coords_clone,
+                &notify_clone,
+                &cancel_clone,
+                Duration::from_millis(10),
+                Duration::from_millis(35),
+                &mut sink,
+            )
+            .await
+        });
+
+        sleep(Duration::from_millis(95)).await;
+        cancellation.store(true, Ordering::Release);
+        notify.notify_one();
+
+        let result = timeout(Duration::from_millis(250), loop_task)
+            .await
+            .expect("loop should terminate after cancellation")
+            .expect("loop task panicked");
+        assert_eq!(result, Ok(()));
+
+        let applied = recorded.lock().unwrap();
+        assert!(
+            applied.len() >= 2,
+            "expected at least 2 keep-alive refreshes, got {}",
+            applied.len()
+        );
+        assert!(applied.iter().all(|c| *c == initial));
+    }
+
+    #[tokio::test]
+    async fn apply_failure_stops_coordinate_loop_with_error() {
+        let initial = LocationCoordinates {
+            latitude: 35.6762,
+            longitude: 139.6503,
+        };
+        let next = LocationCoordinates {
+            latitude: 35.6800,
+            longitude: 139.6510,
+        };
+        let coordinates = Arc::new(Mutex::new(next));
+        let notify = Arc::new(Notify::new());
+        let cancellation = Arc::new(AtomicBool::new(false));
+        let mut sink = RecordingSink {
+            updates: Arc::new(Mutex::new(Vec::new())),
+            fail_after: Some(0),
+        };
+
+        let result = drive_location_updates(
+            initial,
+            &coordinates,
+            &notify,
+            &cancellation,
+            Duration::from_millis(50),
+            Duration::from_secs(4),
+            &mut sink,
+        )
+        .await;
+        assert_eq!(result, Err(LocationUpdateError::ApplyFailed));
+    }
+
+    #[tokio::test]
+    async fn rapid_five_hz_coordinate_updates_are_delivered_in_order() {
+        let initial = LocationCoordinates {
+            latitude: 37.3300,
+            longitude: -122.0100,
+        };
+        let steps = [
+            LocationCoordinates {
+                latitude: 37.3302,
+                longitude: -122.0098,
+            },
+            LocationCoordinates {
+                latitude: 37.3304,
+                longitude: -122.0096,
+            },
+            LocationCoordinates {
+                latitude: 37.3306,
+                longitude: -122.0094,
+            },
+        ];
+
+        let session = rc_location_session_create();
+        {
+            let session_ref = unsafe { &*session };
+            *session_ref.coordinates.lock().unwrap() = initial;
+        }
+        let coordinates = Arc::clone(unsafe { &(*session).coordinates });
+        let notify = Arc::clone(unsafe { &(*session).coordinate_notify });
+        let cancellation = Arc::clone(unsafe { &(*session).cancelled });
+        let recorded = Arc::new(Mutex::new(Vec::new()));
+        let mut sink = RecordingSink {
+            updates: Arc::clone(&recorded),
+            fail_after: None,
+        };
+
+        let loop_task = tokio::spawn(async move {
+            drive_location_updates(
+                initial,
+                &coordinates,
+                &notify,
+                &cancellation,
+                Duration::from_secs(2),
+                Duration::from_secs(10),
+                &mut sink,
+            )
+            .await
+        });
+
+        sleep(Duration::from_millis(10)).await;
+        let started = Instant::now();
+        for step in steps {
+            assert_eq!(
+                unsafe { rc_location_session_update(session, step.latitude, step.longitude) },
+                0
+            );
+            sleep(Duration::from_millis(20)).await;
+        }
+
+        for _ in 0..40 {
+            if recorded.lock().unwrap().len() >= steps.len() {
+                break;
+            }
+            sleep(Duration::from_millis(5)).await;
+        }
+
+        unsafe { rc_location_session_cancel(session) };
+        let result = timeout(Duration::from_millis(250), loop_task)
+            .await
+            .expect("loop should exit promptly after cancel")
+            .expect("loop task panicked");
+        assert_eq!(result, Ok(()));
+        assert_eq!(recorded.lock().unwrap().as_slice(), &steps);
+        assert!(
+            started.elapsed() < Duration::from_millis(400),
+            "5 Hz update sequence took {:?}",
+            started.elapsed()
+        );
+
+        unsafe { rc_location_session_destroy(session) };
     }
 }

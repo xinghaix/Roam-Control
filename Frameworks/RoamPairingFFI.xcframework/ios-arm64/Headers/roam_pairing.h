@@ -67,6 +67,12 @@ int32_t rc_pairing_record_matches_service(
     const char *auth_tag
 );
 
+int32_t rc_probe_peer_tcp(
+    const char *peer_address,
+    uint16_t port,
+    uint32_t timeout_ms
+);
+
 RCLocationSession *rc_location_session_create(void);
 
 void rc_location_session_cancel(RCLocationSession *session);
