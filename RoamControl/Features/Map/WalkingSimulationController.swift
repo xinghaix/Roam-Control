@@ -205,7 +205,7 @@ final class WalkingSimulationController {
             currentCoordinate = nil
             phase = .failed(message)
 
-        case .startingTunnel, .discovering, .connecting:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting:
             break
         }
     }

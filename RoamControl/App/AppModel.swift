@@ -407,7 +407,7 @@ final class AppModel {
             } else {
                 connectionState = .notConfigured
             }
-        case .startingTunnel, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
             connectionState = .connecting
         case .active(let target):
             connectionState = .active

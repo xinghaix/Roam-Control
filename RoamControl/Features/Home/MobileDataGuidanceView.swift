@@ -4,7 +4,9 @@ struct MobileDataGuidanceView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let guidance: MobileDataGuidance
-    let onRestartTunnel: () -> Void
+    let tunnelProvider: TunnelProviderChoice
+    let onRestartOrOpenTunnel: () -> Void
+    let onSwitchToBuiltInVPN: () -> Void
     let onRetry: () -> Void
     let onUseMobileData: () -> Void
     let onMobileDataOff: () -> Void
@@ -72,7 +74,7 @@ struct MobileDataGuidanceView: View {
 
             if guidance == .connectionHelp {
                 Label(
-                    "Roam Control has not found this iPhone through the built-in VPN tunnel yet.",
+                    connectionHelpCaption,
                     systemImage: "lock.shield"
                 )
                 .font(.caption)
@@ -85,11 +87,21 @@ struct MobileDataGuidanceView: View {
                     .controlSize(.large)
                     .frame(maxWidth: .infinity)
 
-                Button("Restart Built-in VPN", action: onRestartTunnel)
-                    .buttonStyle(.bordered)
+                if tunnelProvider.isBuiltIn {
+                    Button("Restart Built-in VPN", action: onRestartOrOpenTunnel)
+                        .buttonStyle(.bordered)
 
-                Button("I'm Using Mobile Data", action: onUseMobileData)
-                    .buttonStyle(.bordered)
+                    Button("I'm Using Mobile Data", action: onUseMobileData)
+                        .buttonStyle(.bordered)
+                } else {
+                    if tunnelProvider.startURL != nil {
+                        Button("Open \(tunnelProvider.shortTitle)", action: onRestartOrOpenTunnel)
+                            .buttonStyle(.bordered)
+                    }
+
+                    Button("Use Built-in VPN Instead", action: onSwitchToBuiltInVPN)
+                        .buttonStyle(.bordered)
+                }
 
                 Button("Cancel", role: .cancel, action: onCancel)
                     .foregroundStyle(.secondary)
@@ -117,7 +129,7 @@ struct MobileDataGuidanceView: View {
                     .controlSize(.large)
                     .frame(maxWidth: .infinity)
 
-                Button("Restart Built-in VPN", action: onRestartTunnel)
+                Button("Restart Built-in VPN", action: onRestartOrOpenTunnel)
                     .buttonStyle(.bordered)
 
                 Button("Cancel", role: .cancel, action: onCancel)
@@ -135,10 +147,17 @@ struct MobileDataGuidanceView: View {
         }
     }
 
+    private var connectionHelpCaption: String {
+        if tunnelProvider.isBuiltIn {
+            return "Roam Control has not verified the built-in VPN tunnel yet."
+        }
+        return "Roam Control has not verified 10.7.0.1 reflection through \(tunnelProvider.shortTitle) yet."
+    }
+
     private var title: String {
         switch guidance {
         case .connectionHelp:
-            "Still Connecting"
+            "Still Verifying VPN"
         case .turnOff:
             "Turn Mobile Data Off"
         case .turnBackOn:
@@ -149,11 +168,14 @@ struct MobileDataGuidanceView: View {
     private var message: String {
         switch guidance {
         case .connectionHelp:
-            "If you're on Wi‑Fi, try restarting the built-in VPN tunnel and retry. Choose mobile data only when you're actually using 4G or 5G."
+            if tunnelProvider.isBuiltIn {
+                return "If you're on Wi‑Fi, try restarting the built-in VPN tunnel and retry. Choose mobile data only when you're actually using 4G or 5G."
+            }
+            return "Confirm \(tunnelProvider.shortTitle) is connected with 10.7.0.1 reflection enabled, then try again over Wi‑Fi, or switch back to Built-in VPN."
         case .turnOff:
-            "With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control."
+            return "With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control."
         case .turnBackOn:
-            "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G."
+            return "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G."
         }
     }
 

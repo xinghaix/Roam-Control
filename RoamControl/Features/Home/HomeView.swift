@@ -321,7 +321,9 @@ struct HomeView: View {
                     Spacer()
                     MobileDataGuidanceView(
                         guidance: guidance,
-                        onRestartTunnel: appModel.deviceSession.restartBuiltInTunnel,
+                        tunnelProvider: appModel.deviceSession.currentTunnelProvider,
+                        onRestartOrOpenTunnel: appModel.deviceSession.restartOrOpenTunnel,
+                        onSwitchToBuiltInVPN: appModel.deviceSession.switchToBuiltInVPNAndRetry,
                         onRetry: appModel.deviceSession.retryConnection,
                         onUseMobileData: appModel.deviceSession.useMobileDataGuidance,
                         onMobileDataOff: appModel.deviceSession.confirmMobileDataIsOff,
@@ -400,7 +402,7 @@ struct HomeView: View {
             )
 
             switch newPhase {
-            case .startingTunnel, .discovering, .connecting, .active, .stopping:
+            case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .active, .stopping:
                 shouldRefreshRealLocationWhenActive = false
                 mapModel.invalidateRealLocationCache()
             case .idle:
@@ -503,7 +505,7 @@ struct HomeView: View {
         switch appModel.deviceSession.phase {
         case .active, .stopping:
             false
-        case .idle, .startingTunnel, .discovering, .connecting, .failed:
+        case .idle, .startingTunnel, .discovering, .verifyingTunnel, .connecting, .failed:
             true
         }
     }
@@ -512,7 +514,7 @@ struct HomeView: View {
         switch appModel.deviceSession.phase {
         case .idle, .failed:
             true
-        case .startingTunnel, .discovering, .connecting, .active, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .active, .stopping:
             false
         }
     }

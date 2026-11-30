@@ -10,6 +10,11 @@ enum ConnectionCheckState: Equatable {
     case failed(String)
 }
 
+enum TunnelVerificationOutcome: Equatable, Sendable {
+    case passed(String)
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class ConnectionDiagnosticsCoordinator: NSObject {
@@ -17,9 +22,13 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     private var pairingRecord: Data?
     private var discoveredServices: [NetService] = []
     private var timeoutTask: Task<Void, Never>?
+    private var probeTask: Task<Void, Never>?
     private var sawNonMatchingService = false
-    private var probeConnection: NWConnection?
-    private let probeQueue = DispatchQueue(label: "com.sean.roamcontrol.diagnostics-probe")
+    private var activeProvider: TunnelProviderChoice = .builtIn
+    private var builtInTunnelForCheck: BuiltInTunnelManager?
+    private var startedBuiltInTemporarily = false
+    @ObservationIgnored
+    private var completionContinuation: CheckedContinuation<TunnelVerificationOutcome, Never>?
 
     private(set) var state: ConnectionCheckState = .notRun
     private(set) var lastChecked: Date?
@@ -30,12 +39,118 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         browser.includesPeerToPeer = true
     }
 
+    /// Runs a two-stage verification for the currently selected (solidified) VPN provider:
+    /// Stage 1: Confirm VPN readiness (start built-in VPN if needed, or ensure built-in VPN
+    ///          is off when verifying a third-party VPN so results are never false-positive).
+    /// Stage 2: Discover this iPhone's `_remotepairing._tcp.` service, verify its pairing tag,
+    ///          and double-check `10.7.0.1:<port>` reachability via `rc_probe_peer_tcp`.
+    func verifyProvider(
+        _ provider: TunnelProviderChoice,
+        pairingRecord: Data?,
+        sessionPhase: DeviceSessionPhase,
+        builtInTunnel: BuiltInTunnelManager,
+        selectionStore: TunnelSelectionStore
+    ) async -> TunnelVerificationOutcome {
+        cancel(resetState: false)
+        activeProvider = provider
+        builtInTunnelForCheck = builtInTunnel
+        startedBuiltInTemporarily = false
+
+        guard let pairingRecord else {
+            let reason = "This iPhone is not paired yet. Pair this iPhone first, then verify the VPN tunnel."
+            selectionStore.markFailed(provider, reason: reason)
+            finish(.failed(reason))
+            return .failed(reason)
+        }
+
+        switch sessionPhase {
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
+            let reason = "A location session is currently changing connection state. Wait for it to finish, then verify again."
+            finish(.failed(reason))
+            return .failed(reason)
+        case .active:
+            let message = "The active location session is connected and responding through \(provider.shortTitle)."
+            selectionStore.markVerified(provider)
+            finish(.passed(message))
+            return .passed(message)
+        case .idle, .failed:
+            break
+        }
+
+#if targetEnvironment(simulator)
+        let reason = "VPN tunnel verification requires a physical iPhone."
+        selectionStore.markFailed(provider, reason: reason)
+        finish(.failed(reason))
+        return .failed(reason)
+#else
+        state = .running
+
+        if provider.isBuiltIn {
+            selectionStore.markVerifying("Step 1/2: Checking and starting Built-in VPN…")
+            await builtInTunnel.refresh()
+            let wasAlreadyConnected = builtInTunnel.isConnected
+            if !wasAlreadyConnected {
+                startedBuiltInTemporarily = true
+                let connected = await builtInTunnel.ensureConnectedForSession()
+                guard connected, builtInTunnel.isConnected else {
+                    startedBuiltInTemporarily = false
+                    let reason = builtInTunnel.lastError
+                        ?? "Roam Control could not start its built-in VPN tunnel."
+                    selectionStore.markFailed(provider, reason: reason)
+                    finish(.failed(reason))
+                    return .failed(reason)
+                }
+            }
+        } else {
+            selectionStore.markVerifying("Step 1/2: Checking \(provider.shortTitle) status…")
+            await builtInTunnel.refresh()
+            // Disconnect our own built-in VPN first so we genuinely verify the
+            // third-party VPN rather than getting a false positive via our own tunnel.
+            if builtInTunnel.isConnected {
+                builtInTunnel.stop()
+                try? await Task.sleep(for: .milliseconds(350))
+            }
+        }
+
+        selectionStore.markVerifying("Step 2/2: Double-checking 10.7.0.1 reflection through \(provider.shortTitle)…")
+
+        let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<TunnelVerificationOutcome, Never>) in
+            self.completionContinuation = continuation
+            self.startDiscoveryCheck(
+                pairingRecord: pairingRecord,
+                provider: provider,
+                builtInTunnelConnected: builtInTunnel.isConnected
+            )
+        }
+
+        if startedBuiltInTemporarily {
+            startedBuiltInTemporarily = false
+            // Tear down temporary verification VPN if no session is active and user did not manually lock it on.
+            if !builtInTunnel.keepRunningAfterSession {
+                builtInTunnel.stop()
+            }
+        }
+
+        switch outcome {
+        case .passed:
+            selectionStore.markVerified(provider)
+        case .failed(let reason):
+            selectionStore.markFailed(provider, reason: reason)
+        }
+        return outcome
+#endif
+    }
+
     func run(
         pairingRecord: Data?,
         sessionPhase: DeviceSessionPhase,
+        provider: TunnelProviderChoice = .builtIn,
         builtInTunnelConnected: Bool? = nil
     ) {
         cancel(resetState: false)
+        activeProvider = provider
+        builtInTunnelForCheck = nil
+        startedBuiltInTemporarily = false
         let isTunnelConnected = builtInTunnelConnected ?? BuiltInTunnelManager.shared.isConnected
 
         guard let pairingRecord else {
@@ -47,7 +162,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         case .active:
             finish(.passed("The secure location session is active and responding."))
             return
-        case .startingTunnel, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
             finish(.failed("Roam Control is already changing the connection. Let it finish, then run the check again."))
             return
         case .idle, .failed:
@@ -57,6 +172,23 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 #if targetEnvironment(simulator)
         finish(.failed("Local tunnel reachability can only be checked on a physical iPhone."))
 #else
+        startDiscoveryCheck(
+            pairingRecord: pairingRecord,
+            provider: provider,
+            builtInTunnelConnected: isTunnelConnected
+        )
+#endif
+    }
+
+    func cancel() {
+        cancel(resetState: true)
+    }
+
+    private func startDiscoveryCheck(
+        pairingRecord: Data,
+        provider: TunnelProviderChoice,
+        builtInTunnelConnected: Bool
+    ) {
         self.pairingRecord = pairingRecord
         sawNonMatchingService = false
         state = .running
@@ -69,29 +201,27 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
             if self.sawNonMatchingService {
                 self.finish(.failed(
-                    "The local tunnel is visible, but its device announcement does not match the paired iPhone. Restart the built-in VPN tunnel, then try again."
+                    "The local tunnel is visible, but its device announcement does not match the paired iPhone. Restart \(provider.shortTitle), then try again."
                 ))
-            } else if !isTunnelConnected {
+            } else if provider.isBuiltIn && !builtInTunnelConnected {
                 self.finish(.failed(
-                    "The built-in VPN tunnel is currently disconnected. Connect it in Built-in VPN Tunnel settings or start a location session to bring it up automatically."
+                    "The built-in VPN tunnel is currently disconnected. Connect it in VPN Tunnel settings or run Save & Verify."
                 ))
-            } else {
+            } else if provider.isBuiltIn {
                 self.finish(.failed(
                     "This iPhone was not reachable through the built-in VPN tunnel. Restart the tunnel, or on mobile data switch data off briefly and run the check again."
                 ))
+            } else {
+                self.finish(.failed(
+                    "This iPhone was not reachable through \(provider.shortTitle). Confirm \(provider.shortTitle) is connected with 10.7.0.1 reflection enabled, and verify over Wi-Fi first."
+                ))
             }
         }
-#endif
-    }
-
-    func cancel() {
-        cancel(resetState: true)
     }
 
     private func cancel(resetState: Bool) {
-        probeConnection?.stateUpdateHandler = nil
-        probeConnection?.cancel()
-        probeConnection = nil
+        probeTask?.cancel()
+        probeTask = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         browser.stop()
@@ -106,6 +236,18 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         discoveredServices = []
         pairingRecord = nil
         sawNonMatchingService = false
+
+        if let continuation = completionContinuation {
+            completionContinuation = nil
+            continuation.resume(returning: .failed("Tunnel verification was cancelled."))
+        }
+
+        if startedBuiltInTemporarily {
+            startedBuiltInTemporarily = false
+            if let tunnel = builtInTunnelForCheck, !tunnel.keepRunningAfterSession {
+                tunnel.stop()
+            }
+        }
 
         if resetState, state == .running {
             state = .notRun
@@ -168,34 +310,53 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     }
 
     private func verifyReachability(port: UInt16) {
-        guard probeConnection == nil, let endpointPort = NWEndpoint.Port(rawValue: port) else { return }
-        let connection = NWConnection(
-            host: NWEndpoint.Host(BuiltInTunnelAddressValidator.peerAddress),
-            port: endpointPort,
-            using: .tcp
-        )
-        probeConnection = connection
-        connection.stateUpdateHandler = { [weak self, weak connection] state in
-            Task { @MainActor [weak self, weak connection] in
-                guard let self, let connection,
-                      self.state == .running, self.probeConnection === connection else { return }
-                switch state {
-                case .ready:
-                    self.finish(.passed("This iPhone's pairing service is reachable through the local VPN tunnel. Secure session verification happens when you start a location session."))
-                case .failed:
-                    self.finish(.failed("The device announcement matches, but its pairing service could not be reached through the local VPN tunnel. Restart the built-in VPN, then try again."))
-                default:
-                    break
+        guard probeTask == nil else { return }
+        let provider = activeProvider
+        let builtInTunnel = builtInTunnelForCheck
+        probeTask = Task { @MainActor [weak self] in
+            let reachable = await TunnelPeerProber.doubleCheckReachable(port: port)
+            guard !Task.isCancelled, let self, self.state == .running else { return }
+            self.probeTask = nil
+
+            if reachable {
+                if provider.isBuiltIn, let builtInTunnel, !builtInTunnel.isConnected {
+                    self.finish(.failed(
+                        "The built-in VPN tunnel disconnected during verification. Try again."
+                    ))
+                    return
                 }
+                self.finish(.passed(
+                    "Verified: this iPhone's pairing service passed two-stage 10.7.0.1 reflection checks through \(provider.shortTitle)."
+                ))
+            } else if provider.isBuiltIn {
+                self.finish(.failed(
+                    "The device announcement matches, but 10.7.0.1 could not be reached through the built-in VPN tunnel. Restart the built-in VPN and check signing entitlements."
+                ))
+            } else {
+                self.finish(.failed(
+                    "The device announcement matches, but 10.7.0.1 reflection failed through \(provider.shortTitle). Confirm the 10.7.0.1 reflect plugin/toggle is enabled and reconnect \(provider.shortTitle)."
+                ))
             }
         }
-        connection.start(queue: probeQueue)
     }
 
     private func finish(_ newState: ConnectionCheckState) {
+        let continuation = completionContinuation
+        completionContinuation = nil
         cancel(resetState: false)
         state = newState
         lastChecked = Date()
+
+        if let continuation {
+            switch newState {
+            case .passed(let message):
+                continuation.resume(returning: .passed(message))
+            case .failed(let message):
+                continuation.resume(returning: .failed(message))
+            case .notRun, .running:
+                continuation.resume(returning: .failed("Tunnel verification did not complete."))
+            }
+        }
     }
 }
 

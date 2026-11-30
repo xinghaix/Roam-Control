@@ -321,7 +321,16 @@ final class BuiltInTunnelManager {
             let liveStatus = manager?.connection.status ?? status
             status = liveStatus
             if liveStatus == .connected {
-                return true
+                // Brief settle re-check to ensure the extension stays connected
+                // rather than immediately dropping after startup.
+                try? await Task.sleep(for: .milliseconds(150))
+                let confirmedStatus = manager?.connection.status ?? status
+                status = confirmedStatus
+                if confirmedStatus == .connected {
+                    return true
+                }
+                sawConnecting = true
+                continue
             }
             if liveStatus == .connecting || liveStatus == .reasserting {
                 sawConnecting = true

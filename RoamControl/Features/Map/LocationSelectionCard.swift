@@ -253,7 +253,7 @@ struct LocationSelectionCard: View {
 
     private var isWorking: Bool {
         switch sessionPhase {
-        case .startingTunnel, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
             true
         case .idle, .active, .failed:
             false
@@ -268,9 +268,11 @@ struct LocationSelectionCard: View {
     private var primaryTitle: String {
         switch sessionPhase {
         case .startingTunnel:
-            "Starting Built-in VPN…"
+            "Starting VPN Tunnel…"
         case .discovering:
             "Finding This iPhone…"
+        case .verifyingTunnel:
+            "Verifying VPN Tunnel…"
         case .connecting:
             "Starting Location…"
         case .active:
@@ -289,7 +291,7 @@ struct LocationSelectionCard: View {
         case .active: isShowingActiveTarget ? "stop.circle.fill" : "location.fill"
         case .failed: "arrow.clockwise"
         case .idle: "location.fill"
-        case .startingTunnel, .discovering, .connecting, .stopping: "hourglass"
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping: "hourglass"
         }
     }
 
@@ -301,7 +303,7 @@ struct LocationSelectionCard: View {
         switch sessionPhase {
         case .idle, .failed:
             true
-        case .startingTunnel, .discovering, .connecting, .active, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .active, .stopping:
             false
         }
     }
@@ -310,7 +312,7 @@ struct LocationSelectionCard: View {
         switch sessionPhase {
         case .idle, .active:
             true
-        case .startingTunnel, .discovering, .connecting, .stopping, .failed:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping, .failed:
             false
         }
     }
@@ -322,9 +324,11 @@ struct LocationSelectionCard: View {
                 ? "Start when ready. Stop restores this iPhone's real location."
                 : "Pair this iPhone before starting location control."
         case .startingTunnel:
-            return "Starting Roam Control's built-in local VPN tunnel."
+            return "Checking and activating the selected VPN tunnel."
         case .discovering:
-            return "Finding the paired iPhone through the private local tunnel."
+            return "Finding the paired iPhone through the local tunnel."
+        case .verifyingTunnel:
+            return "Double-checking that the VPN tunnel reflects 10.7.0.1 to this iPhone."
         case .connecting:
             return "Opening the secure location session."
         case .active(let target):

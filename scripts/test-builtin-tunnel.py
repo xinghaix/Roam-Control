@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Offline unit tests for built-in PacketTunnel CIDR validation, IPv4 reflection, and proxy plugins."""
+"""Offline unit tests for built-in PacketTunnel CIDR validation, IPv4 reflection,
+tunnel mode selection/verification policy, stop policy, and proxy plugins."""
 
 from pathlib import Path
 import json
@@ -26,14 +27,31 @@ tun_inbounds = [item for item in singbox.get("inbounds", []) if item.get("type")
 assert len(tun_inbounds) == 1
 assert tun_inbounds[0]["loopback_address"] == ["10.7.0.1"]
 
-# 2. Compile and test PacketTunnelProvider.parseLocalAddress, reflectIPv4Packet, and BuiltInTunnelAddressValidator.
+# 2. Verify two-stage verification & stop policy wiring in production Swift coordinators.
+session_src = (ROOT / "RoamControl/Services/Tunnel/LocalDeviceSessionCoordinator.swift").read_text()
+assert "case verifyingTunnel" in session_src
+assert "TunnelPeerProber.doubleCheckReachable(" in session_src
+assert "TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(" in session_src
+assert "closeBuiltInVPNIfUsedBySession()" in session_src
+assert "activeSessionUsesBuiltInVPN = chosenProvider.isBuiltIn" in session_src
+
+diag_src = (ROOT / "RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator.swift").read_text()
+assert "func verifyProvider(" in diag_src
+assert "TunnelPeerProber.doubleCheckReachable(port: port)" in diag_src
+assert "if builtInTunnel.isConnected {" in diag_src
+
+# 3. Compile and execute CIDR, IPv4 reflection, TunnelSelectionStore, and TunnelStopPolicy tests.
 provider_src = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()
 manager_src = (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").read_text()
+tunnel_mode_src = (ROOT / "RoamControl/Services/Tunnel/TunnelMode.swift").read_text()
+
 validator_src = manager_src[
     manager_src.index("enum BuiltInTunnelAddressValidator") : manager_src.index("@MainActor")
 ]
+tunnel_mode_pure = tunnel_mode_src[
+    tunnel_mode_src.index("enum TunnelProviderChoice") : tunnel_mode_src.index("/// Runs the interface-bound")
+]
 
-# Strip NetworkExtension dependency for offline macOS swiftc execution by keeping only the pure static helpers.
 def extract_func(source: str, marker: str) -> str:
     start = source.index(marker)
     opening = source.index("{", start)
@@ -49,6 +67,7 @@ parse_fn = extract_func(provider_src, "    static func parseLocalAddress(")
 
 harness = f"""
 import Foundation
+import Observation
 
 enum TunnelProviderHelpers {{
 {reflect_fn}
@@ -57,6 +76,8 @@ enum TunnelProviderHelpers {{
 }}
 
 {validator_src}
+
+{tunnel_mode_pure}
 
 func ipv4HeaderChecksum(_ header: [UInt8]) -> UInt16 {{
     var sum: UInt32 = 0
@@ -74,8 +95,9 @@ func ipv4HeaderChecksum(_ header: [UInt8]) -> UInt16 {{
 
 @main
 struct BuiltInTunnelTests {{
+    @MainActor
     static func main() {{
-        // Valid addresses
+        // 1. Valid CIDR addresses
         let p30 = TunnelProviderHelpers.parseLocalAddress("10.7.0.2/30")
         precondition(p30?.address == "10.7.0.2" && p30?.subnetMask == "255.255.255.252")
         let p32 = TunnelProviderHelpers.parseLocalAddress("10.7.1.1/32")
@@ -91,62 +113,106 @@ struct BuiltInTunnelTests {{
 
         // Rejected addresses
         for invalid in [
-            "10.7.0.1/32",      // peer address itself
-            "10.7.0.1/30",      // peer address itself
-            "10.7.0.0/30",      // network address
-            "10.7.0.3/30",      // broadcast address
-            "127.0.0.1/8",      // loopback
-            "224.0.0.1/24",     // multicast
-            "0.0.0.1/24",       // unspecified
-            "10.7.0.2",         // missing prefix
-            "10.7.0.2/0",       // invalid prefix
-            "10.7.0.2/33",      // invalid prefix
-            "10.7.0.256/30",    // octet out of range
+            "10.7.0.1/32",
+            "10.7.0.1/30",
+            "10.7.0.0/30",
+            "10.7.0.3/30",
+            "127.0.0.1/8",
+            "224.0.0.1/24",
+            "0.0.0.1/24",
+            "10.7.0.2",
+            "10.7.0.2/0",
+            "10.7.0.2/33",
+            "10.7.0.256/30",
             "not-an-ip/30",
         ] {{
             precondition(TunnelProviderHelpers.parseLocalAddress(invalid) == nil, "Provider should reject \\(invalid)")
             precondition(BuiltInTunnelAddressValidator.parseLocalAddress(invalid) == nil, "Validator should reject \\(invalid)")
         }}
 
-        // Build valid 20-byte IPv4 header + 4-byte payload: 10.7.0.2 -> 10.7.0.1
+        // 2. IPv4 packet reflection & checksum invariance
         var header: [UInt8] = [
-            0x45, 0x00, 0x00, 0x18, // v4, IHL=5 (20 bytes), total length=24
-            0x12, 0x34, 0x40, 0x00, // ID, DF
-            0x40, 0x06, 0x00, 0x00, // TTL=64, TCP=6, checksum placeholder
-            10, 7, 0, 2,            // src: 10.7.0.2
-            10, 7, 0, 1,            // dst: 10.7.0.1
+            0x45, 0x00, 0x00, 0x18,
+            0x12, 0x34, 0x40, 0x00,
+            0x40, 0x06, 0x00, 0x00,
+            10, 7, 0, 2,
+            10, 7, 0, 1,
         ]
         let csum = ipv4HeaderChecksum(header)
         header[10] = UInt8((csum >> 8) & 0xFF)
         header[11] = UInt8(csum & 0xFF)
-        precondition(ipv4HeaderChecksum(header) == 0, "Original IPv4 header checksum must verify to 0")
+        precondition(ipv4HeaderChecksum(header) == 0)
 
         let payload: [UInt8] = [0xDE, 0xAD, 0xBE, 0xEF]
         let packet = Data(header + payload)
-
         guard let reflected = TunnelProviderHelpers.reflectIPv4Packet(packet) else {{
             preconditionFailure("Valid IPv4 packet must reflect")
         }}
-        precondition(Array(reflected[12..<16]) == [10, 7, 0, 1], "Reflected src must be 10.7.0.1")
-        precondition(Array(reflected[16..<20]) == [10, 7, 0, 2], "Reflected dst must be 10.7.0.2")
-        precondition(Array(reflected[20..<24]) == payload, "Payload must remain untouched")
-        precondition(ipv4HeaderChecksum(Array(reflected[0..<20])) == 0, "Reflected IPv4 checksum must stay valid")
+        precondition(Array(reflected[12..<16]) == [10, 7, 0, 1])
+        precondition(Array(reflected[16..<20]) == [10, 7, 0, 2])
+        precondition(Array(reflected[20..<24]) == payload)
+        precondition(ipv4HeaderChecksum(Array(reflected[0..<20])) == 0)
+        precondition(TunnelProviderHelpers.reflectIPv4Packet(reflected) == packet)
 
-        guard let reflectedTwice = TunnelProviderHelpers.reflectIPv4Packet(reflected) else {{
-            preconditionFailure("Second reflection must succeed")
-        }}
-        precondition(reflectedTwice == packet, "Double reflection must restore original packet")
-
-        // Reject malformed / non-IPv4 packets
-        precondition(TunnelProviderHelpers.reflectIPv4Packet(Data([0x45, 0x00])) == nil, "Truncated packet rejected")
+        precondition(TunnelProviderHelpers.reflectIPv4Packet(Data([0x45, 0x00])) == nil)
         var ipv6Packet = Data(repeating: 0, count: 40)
         ipv6Packet[0] = 0x60
-        precondition(TunnelProviderHelpers.reflectIPv4Packet(ipv6Packet) == nil, "IPv6 packet rejected")
+        precondition(TunnelProviderHelpers.reflectIPv4Packet(ipv6Packet) == nil)
         var badIHL = packet
-        badIHL[0] = 0x4F // IHL=15 (60 bytes) > 24 bytes
-        precondition(TunnelProviderHelpers.reflectIPv4Packet(badIHL) == nil, "Oversized IHL rejected")
+        badIHL[0] = 0x4F
+        precondition(TunnelProviderHelpers.reflectIPv4Packet(badIHL) == nil)
 
-        print("Built-in tunnel CIDR validation, IPv4 packet reflection, and ProxyPlugins checks passed")
+        // 3. Stop policy: close ONLY built-in VPN; NEVER close third-party VPN
+        precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: true) == true)
+        precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: false) == false)
+
+        // 4. TunnelSelectionStore: built-in priority default, solidification, verification & persistence
+        let suite = "com.roamcontrol.tunneltest.\\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer {{ defaults.removePersistentDomain(forName: suite) }}
+
+        let store = TunnelSelectionStore(preferences: defaults)
+        precondition(store.selectedProvider == .builtIn, "Default must prioritize built-in VPN")
+        precondition(store.verificationState == .unverified)
+
+        store.markVerified(.builtIn, at: Date(timeIntervalSince1970: 1_800_000_000))
+        precondition(store.isVerified(for: .builtIn))
+
+        // Switching to a third-party VPN solidifies it and clears previous verification
+        store.solidifySelection(.surge)
+        precondition(store.selectedProvider == .surge)
+        precondition(!store.isVerified(for: .surge))
+        precondition(store.verificationState == .unverified)
+
+        store.markFailed(.surge, reason: "10.7.0.1 reflection failed")
+        if case .failed(let provider, _) = store.verificationState {{
+            precondition(provider == .surge)
+        }} else {{
+            preconditionFailure("Expected failed state for Surge")
+        }}
+
+        store.markVerified(.surge, at: Date(timeIntervalSince1970: 1_800_000_100))
+        precondition(store.isVerified(for: .surge))
+
+        // Reloading from UserDefaults restores solidified selection and verified state
+        let reloaded = TunnelSelectionStore(preferences: defaults)
+        precondition(reloaded.selectedProvider == .surge)
+        precondition(reloaded.isVerified(for: .surge))
+
+        // Reset restores priority built-in default
+        reloaded.reset()
+        precondition(reloaded.selectedProvider == .builtIn)
+        precondition(reloaded.verificationState == .unverified)
+
+        // Third-party URL schemes verified (and never localdevvpn)
+        precondition(TunnelProviderChoice.builtIn.startURL == nil)
+        precondition(TunnelProviderChoice.surge.startURL?.absoluteString == "surge:///start")
+        precondition(TunnelProviderChoice.loon.startURL?.absoluteString == "loon://on")
+        precondition(TunnelProviderChoice.shadowrocket.startURL?.absoluteString == "shadowrocket://connect")
+        precondition(TunnelProviderChoice.singBox.startURL?.absoluteString == "sing-box://")
+        precondition(TunnelProviderChoice.otherExternal.startURL == nil)
+
+        print("Built-in tunnel CIDR, IPv4 reflection, mode solidification, two-stage policy, stop policy, and ProxyPlugins checks passed")
     }}
 }}
 """

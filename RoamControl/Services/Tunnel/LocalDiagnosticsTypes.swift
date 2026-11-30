@@ -82,6 +82,8 @@ enum FailureStage: String, CaseIterable, Sendable {
              "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again.",
              "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again.",
              "Local Network access is required to find this iPhone.": return .discovery
+        case let value where value.hasPrefix("Roam Control found an outdated device announcement. Restart "),
+             let value where value.hasPrefix("Roam Control could not verify 10.7.0.1 reflection through "): return .discovery
         case "The local device tunnel returned an invalid device address.",
              "The local device tunnel did not make the iPhone connection available in time.",
              "Roam Control could not reach the iPhone through the local device tunnel.",
@@ -93,6 +95,7 @@ enum FailureStage: String, CaseIterable, Sendable {
              "The built-in VPN configuration changed. Try starting again.",
              "iOS could not save the built-in VPN configuration. Allow VPN permission and verify that both the app and tunnel extension profiles include Packet Tunnel entitlement.",
              "A physical iPhone is required to start the built-in VPN tunnel.": return .vpnConnection
+        case let value where value.hasSuffix("is not installed. Install it or switch to Built-in VPN in Settings."): return .vpnConnection
         case "The paired iPhone did not respond in time.",
              "The iPhone rejected the saved pairing session.",
              "Pairing verification took too long.",

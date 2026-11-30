@@ -19,7 +19,7 @@ struct ConnectionHealthView: View {
                 )
 
                 healthRow(
-                    title: "Built-in VPN",
+                    title: vpnRowTitle,
                     value: builtInVPNValue,
                     symbol: builtInVPNSymbol,
                     color: builtInVPNColor
@@ -100,7 +100,7 @@ struct ConnectionHealthView: View {
             }
 
             Section("Other VPNs") {
-                Text("Starting Roam Control's built-in VPN disconnects any other active Device VPN (such as proxy apps) while the location session runs. Personal VPNs (for example IKEv2) can remain connected at the same time.")
+                Text("Using Built-in VPN disconnects other Device VPNs while simulating and automatically closes itself when simulation stops. Selecting a third-party VPN verifies 10.7.0.1 reflection before starting and never closes that VPN when stopping.")
                 Text("Roam Control has not detected another VPN. This is a troubleshooting check, not a diagnosis; an iOS scheduler rejection happens before the pairing connection starts.")
                     .foregroundStyle(.secondary)
             }
@@ -110,7 +110,7 @@ struct ConnectionHealthView: View {
                     BuiltInTunnelSettingsView()
                         .environment(appModel)
                 } label: {
-                    Label("Built-in VPN Tunnel", systemImage: "lock.shield")
+                    Label("VPN Tunnel Settings", systemImage: "lock.shield")
                 }
 
                 Button {
@@ -172,10 +172,17 @@ struct ConnectionHealthView: View {
         }
     }
 
+    private var vpnRowTitle: String {
+        appModel.deviceSession.currentTunnelProvider.shortTitle
+    }
+
     private var builtInVPNValue: String {
         switch diagnostics.state {
         case .notRun:
-            return appModel.deviceSession.builtInTunnel.statusTitle
+            if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
+                return appModel.deviceSession.builtInTunnel.statusTitle
+            }
+            return appModel.deviceSession.tunnelSelection.verificationState.statusLabel
         case .running: return "Checking"
         case .passed: return "Reachable"
         case .failed: return "Not reachable"
@@ -185,9 +192,15 @@ struct ConnectionHealthView: View {
     private var builtInVPNSymbol: String {
         switch diagnostics.state {
         case .notRun:
-            if appModel.deviceSession.builtInTunnel.isConnected { return "checkmark.circle.fill" }
-            if appModel.deviceSession.builtInTunnel.isTransitioning { return "arrow.triangle.2.circlepath" }
-            return "shield.slash"
+            if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
+                if appModel.deviceSession.builtInTunnel.isConnected { return "checkmark.circle.fill" }
+                if appModel.deviceSession.builtInTunnel.isTransitioning { return "arrow.triangle.2.circlepath" }
+                return "shield.slash"
+            }
+            if appModel.deviceSession.tunnelSelection.verificationState.isVerified {
+                return "checkmark.circle.fill"
+            }
+            return "shield"
         case .running: return "arrow.triangle.2.circlepath"
         case .passed: return "checkmark.circle.fill"
         case .failed: return "xmark.circle.fill"
@@ -197,8 +210,12 @@ struct ConnectionHealthView: View {
     private var builtInVPNColor: Color {
         switch diagnostics.state {
         case .notRun:
-            if appModel.deviceSession.builtInTunnel.isConnected { return .green }
-            if appModel.deviceSession.builtInTunnel.isTransitioning { return .blue }
+            if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
+                if appModel.deviceSession.builtInTunnel.isConnected { return .green }
+                if appModel.deviceSession.builtInTunnel.isTransitioning { return .blue }
+                return .secondary
+            }
+            if appModel.deviceSession.tunnelSelection.verificationState.isVerified { return .green }
             return .secondary
         case .running: return .blue
         case .passed: return .green
@@ -209,8 +226,9 @@ struct ConnectionHealthView: View {
     private var sessionValue: String {
         switch appModel.deviceSession.phase {
         case .idle: "Inactive"
-        case .startingTunnel: "Starting Built-in VPN"
+        case .startingTunnel: "Starting VPN"
         case .discovering: "Finding this iPhone"
+        case .verifyingTunnel: "Verifying VPN Tunnel"
         case .connecting: "Connecting"
         case .active: "Active"
         case .stopping: "Stopping"
@@ -221,7 +239,7 @@ struct ConnectionHealthView: View {
     private var sessionSymbol: String {
         switch appModel.deviceSession.phase {
         case .idle: "pause.circle"
-        case .startingTunnel, .discovering, .connecting: "arrow.triangle.2.circlepath"
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting: "arrow.triangle.2.circlepath"
         case .active: "location.circle.fill"
         case .stopping: "stop.circle"
         case .failed: "exclamationmark.triangle.fill"
@@ -231,7 +249,7 @@ struct ConnectionHealthView: View {
     private var sessionColor: Color {
         switch appModel.deviceSession.phase {
         case .idle: .secondary
-        case .startingTunnel, .discovering, .connecting, .stopping: .blue
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping: .blue
         case .active: .green
         case .failed: .red
         }
@@ -298,17 +316,20 @@ struct ConnectionHealthView: View {
     @MainActor
     private func runConnectionCheck() async {
         await appModel.deviceSession.builtInTunnel.refresh()
+        let provider = appModel.deviceSession.currentTunnelProvider
         do {
             let pairingRecord = try await appModel.pairingService.pairingRecordData()
             diagnostics.run(
                 pairingRecord: pairingRecord,
                 sessionPhase: appModel.deviceSession.phase,
+                provider: provider,
                 builtInTunnelConnected: appModel.deviceSession.builtInTunnel.isConnected
             )
         } catch {
             diagnostics.run(
                 pairingRecord: nil,
                 sessionPhase: appModel.deviceSession.phase,
+                provider: provider,
                 builtInTunnelConnected: appModel.deviceSession.builtInTunnel.isConnected
             )
         }
@@ -335,6 +356,8 @@ struct ConnectionHealthView: View {
         Pairing scheduler reason (this launch): \(appModel.onDevicePairing.schedulerFailureReason?.rawValue ?? "None")
         Pairing task configuration: \(appModel.onDevicePairing.taskConfigurationStatus.rawValue)
         Pairing task registration: \(appModel.onDevicePairing.taskRegistrationStatus.rawValue)
+        Tunnel mode: \(appModel.deviceSession.tunnelSelection.selectedProvider.rawValue)
+        Tunnel verification: \(appModel.deviceSession.tunnelSelection.verificationState.statusLabel)
         Built-in VPN: \(builtInVPNValue)
         Built-in VPN status: \(appModel.deviceSession.builtInTunnel.statusTitle)
         Built-in VPN local IP: \(appModel.deviceSession.builtInTunnel.localAddress)

@@ -49,7 +49,9 @@ for forbidden_plist_key in (
     assert forbidden_plist_key not in info, f"Forbidden plist key found: {forbidden_plist_key}"
 
 assert "RoamControlBuildTimestamp" in info
-assert "LSApplicationQueriesSchemes" not in info
+query_schemes = info.get("LSApplicationQueriesSchemes", [])
+assert "localdevvpn" not in [scheme.lower() for scheme in query_schemes]
+assert set(query_schemes) == {"surge", "loon", "shadowrocket", "sing-box"}
 assert info["UIBackgroundModes"] == ["location"]
 assert info["BGTaskSchedulerPermittedIdentifiers"] == [
     "$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*",
@@ -69,6 +71,7 @@ for ent_rel in ("Configuration/RoamControl.entitlements", "Configuration/RoamCon
 
 assert (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").exists()
 assert (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").exists()
+assert (ROOT / "RoamControl/Services/Tunnel/TunnelMode.swift").exists()
 assert (ROOT / "ProxyPlugins/README.md").exists()
 assert (ROOT / "ProxyPlugins/Surge/RoamControl-Tunnel.sgmodule").exists()
 assert (ROOT / "ProxyPlugins/Loon/RoamControl-Tunnel.lpx").exists()

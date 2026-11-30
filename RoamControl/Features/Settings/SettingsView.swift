@@ -43,9 +43,9 @@ struct SettingsView: View {
                             .environment(appModel)
                     } label: {
                         HStack {
-                            Label("Built-in VPN Tunnel", systemImage: "lock.shield")
+                            Label("VPN Tunnel", systemImage: "lock.shield")
                             Spacer()
-                            Text(appModel.deviceSession.builtInTunnel.statusTitle)
+                            Text(tunnelSettingsSummary)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -172,6 +172,16 @@ struct SettingsView: View {
         } message: {
             Text(resetError ?? "Please try again.")
         }
+    }
+
+    private var tunnelSettingsSummary: String {
+        let store = appModel.deviceSession.tunnelSelection
+        if store.selectedProvider.isBuiltIn {
+            return appModel.deviceSession.builtInTunnel.isConnected
+                ? "Built-in · Connected"
+                : "Built-in · \(store.verificationState.statusLabel)"
+        }
+        return "\(store.selectedProvider.shortTitle) · \(store.verificationState.statusLabel)"
     }
 
     private var connectionLabel: String {

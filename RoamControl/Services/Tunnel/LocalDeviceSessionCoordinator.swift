@@ -9,6 +9,7 @@ enum DeviceSessionPhase: Equatable {
     case idle
     case startingTunnel
     case discovering
+    case verifyingTunnel
     case connecting
     case active(LocationTarget)
     case stopping
@@ -60,6 +61,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
     }
     private(set) var mobileDataGuidance: MobileDataGuidance?
     let builtInTunnel: BuiltInTunnelManager
+    let tunnelSelection: TunnelSelectionStore
     let backgroundKeepAlive = BackgroundLocationKeepAlive()
     var backgroundSessionDiagnostics: BackgroundSessionDiagnostics {
         BackgroundSessionDiagnostics(
@@ -68,6 +70,12 @@ final class LocalDeviceSessionCoordinator: NSObject {
             schedulerAvailable: taskRegistrationStatus == .accepted
         )
     }
+
+    /// Captures which VPN provider the current/pending session actually used so that
+    /// stopping the session closes ONLY our own built-in VPN and never closes a
+    /// third-party VPN, even if settings change mid-session.
+    private(set) var activeSessionProvider: TunnelProviderChoice?
+    private(set) var activeSessionUsesBuiltInVPN = false
 
     private(set) var restorationStatus = "Not requested"
     private(set) var schedulerFailureReason: SchedulerFailureReason?
@@ -100,10 +108,6 @@ final class LocalDeviceSessionCoordinator: NSObject {
         label: "com.sean.roamcontrol.wifi-path",
         qos: .utility
     )
-    private let serviceProbeQueue = DispatchQueue(
-        label: "com.sean.roamcontrol.service-probe",
-        qos: .userInitiated
-    )
     private var discoveredServices: [NetService] = []
     private var tunnelStartupTask: Task<Void, Never>?
     private var discoveryTimeout: Task<Void, Never>?
@@ -111,17 +115,18 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var networkDecisionTask: Task<Void, Never>?
     private var mobileDataDiscoveryLoopTask: Task<Void, Never>?
     private var mobileDataGuidanceDelay: Task<Void, Never>?
+    private var externalAppLaunchDelayTask: Task<Void, Never>?
     private var tunnelRetryTask: Task<Void, Never>?
     private var pendingSession: PendingSession?
     private var resolvedService: RemotePairingService?
     private var sawNonMatchingService = false
     private var isDiscoveringServices = false
     private var hasRetriedTunnelThisAttempt = false
+    private var hasOpenedExternalAppThisAttempt = false
     private var wifiPathStatusIsKnown = false
     private var isWiFiPathSatisfied = false
     private var isMobileDataStartupMode = false
-    private var serviceProbeConnection: NWConnection?
-    private var serviceProbeTimeout: Task<Void, Never>?
+    private var serviceProbeTask: Task<Void, Never>?
     private var serviceProbeRetryTask: Task<Void, Never>?
     private var serviceProbeAttemptCount = 0
 
@@ -133,8 +138,12 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var pendingFailureMessage: String?
     private var restorationDisplayStartDate: Date?
 
-    init(builtInTunnel: BuiltInTunnelManager? = nil) {
+    init(
+        builtInTunnel: BuiltInTunnelManager? = nil,
+        tunnelSelection: TunnelSelectionStore? = nil
+    ) {
         self.builtInTunnel = builtInTunnel ?? .shared
+        self.tunnelSelection = tunnelSelection ?? .shared
         super.init()
         browser.delegate = self
         browser.includesPeerToPeer = true
@@ -150,11 +159,15 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     var isBusy: Bool {
         switch phase {
-        case .startingTunnel, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
             true
         case .idle, .active, .failed:
             false
         }
+    }
+
+    var currentTunnelProvider: TunnelProviderChoice {
+        activeSessionProvider ?? tunnelSelection.selectedProvider
     }
 
     func start(pairingRecord: Data, target: LocationTarget) {
@@ -175,10 +188,22 @@ final class LocalDeviceSessionCoordinator: NSObject {
         restorationDisplayStartDate = nil
         mobileDataGuidance = nil
         hasRetriedTunnelThisAttempt = false
+        hasOpenedExternalAppThisAttempt = false
         isMobileDataStartupMode = false
         pendingSession = PendingSession(pairingRecord: pairingRecord, target: target)
         resolvedService = nil
-        startBuiltInTunnelForPendingSession(restart: false)
+
+        // Prioritize Roam Control's own built-in VPN (default) unless the user
+        // explicitly selected and solidified a compatible third-party VPN.
+        let chosenProvider = tunnelSelection.selectedProvider
+        activeSessionProvider = chosenProvider
+        activeSessionUsesBuiltInVPN = chosenProvider.isBuiltIn
+
+        if chosenProvider.isBuiltIn {
+            startBuiltInTunnelForPendingSession(restart: false)
+        } else {
+            startExternalTunnelForPendingSession(chosenProvider)
+        }
 #endif
     }
 
@@ -204,11 +229,33 @@ final class LocalDeviceSessionCoordinator: NSObject {
         return .updated
     }
 
-    func restartBuiltInTunnel() {
+    /// Primary recovery action shown in Connection Help / Mobile Data Guidance:
+    /// restarts the built-in VPN in built-in mode, or opens the configured third-party
+    /// VPN app in external mode.
+    func restartOrOpenTunnel() {
 #if !targetEnvironment(simulator)
         guard pendingSession != nil, !workerIsRunning else { return }
-        hasRetriedTunnelThisAttempt = true
-        startBuiltInTunnelForPendingSession(restart: true)
+        if activeSessionUsesBuiltInVPN {
+            hasRetriedTunnelThisAttempt = true
+            startBuiltInTunnelForPendingSession(restart: true)
+        } else if let provider = activeSessionProvider {
+            openExternalTunnelAppForPendingSession(provider)
+        }
+#endif
+    }
+
+    /// Allows one-tap fallback from an unverified third-party VPN to the priority
+    /// built-in VPN right from Connection Help.
+    func switchToBuiltInVPNAndRetry() {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning else { return }
+        tunnelSelection.solidifySelection(.builtIn)
+        activeSessionProvider = .builtIn
+        activeSessionUsesBuiltInVPN = true
+        hasRetriedTunnelThisAttempt = false
+        hasOpenedExternalAppThisAttempt = false
+        isMobileDataStartupMode = false
+        startBuiltInTunnelForPendingSession(restart: false)
 #endif
     }
 
@@ -239,10 +286,17 @@ final class LocalDeviceSessionCoordinator: NSObject {
         guard mobileDataGuidance == .connectionHelp, pendingSession != nil else { return }
         mobileDataGuidance = nil
         resolvedService = nil
-        if builtInTunnel.isConnected {
-            beginDiscovery(showConnectionHelpIfUnavailable: true)
+        if activeSessionUsesBuiltInVPN {
+            if builtInTunnel.isConnected {
+                beginDiscovery(showConnectionHelpIfUnavailable: true)
+            } else {
+                startBuiltInTunnelForPendingSession(restart: false)
+            }
         } else {
-            startBuiltInTunnelForPendingSession(restart: false)
+            beginDiscovery(
+                openExternalAppIfUnavailable: false,
+                showConnectionHelpIfUnavailable: true
+            )
         }
     }
 
@@ -250,6 +304,34 @@ final class LocalDeviceSessionCoordinator: NSObject {
         Task { @MainActor [weak self] in
             await self?.builtInTunnel.refresh()
         }
+
+        // After returning from a third-party VPN app, run Stage 2 discovery + double-check.
+        if
+            !activeSessionUsesBuiltInVPN,
+            phase == .startingTunnel,
+            pendingSession != nil,
+            !workerIsRunning
+        {
+            automaticDiscoveryTask?.cancel()
+            automaticDiscoveryTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(800))
+                guard
+                    !Task.isCancelled,
+                    let self,
+                    !self.activeSessionUsesBuiltInVPN,
+                    self.pendingSession != nil,
+                    self.phase == .startingTunnel,
+                    !self.workerIsRunning
+                else { return }
+                self.automaticDiscoveryTask = nil
+                self.beginDiscovery(
+                    openExternalAppIfUnavailable: false,
+                    showConnectionHelpIfUnavailable: true
+                )
+            }
+            return
+        }
+
         guard mobileDataGuidance == .turnOff else { return }
         startMobileDataDiscoveryLoop()
     }
@@ -260,11 +342,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         switch phase {
         case .idle:
             return
-        case .startingTunnel, .discovering:
+        case .startingTunnel, .discovering, .verifyingTunnel:
             cancellationRequested = true
             cleanupDiscovery()
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             phase = .idle
         case .connecting:
             cancellationRequested = true
@@ -284,19 +366,38 @@ final class LocalDeviceSessionCoordinator: NSObject {
             break
         case .failed:
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             phase = .idle
         }
     }
 
     func reset() {
         stop()
+        // Only ever stops Roam Control's own built-in VPN; third-party VPNs are untouched.
         builtInTunnel.stop()
+        tunnelSelection.reset()
+        activeSessionUsesBuiltInVPN = false
+        activeSessionProvider = nil
         if !workerIsRunning {
             clearPendingSession()
             phase = .idle
         }
     }
+
+    /// Strict teardown policy: closes Roam Control's own built-in VPN ONLY when this
+    /// session used the built-in VPN. Third-party VPNs are never closed.
+    private func closeBuiltInVPNIfUsedBySession() {
+        let shouldClose = TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(
+            sessionUsedBuiltInVPN: activeSessionUsesBuiltInVPN
+        )
+        activeSessionUsesBuiltInVPN = false
+        activeSessionProvider = nil
+        if shouldClose {
+            builtInTunnel.stop()
+        }
+    }
+
+    // MARK: - Stage 1: VPN Check & Activation
 
     private func startBuiltInTunnelForPendingSession(restart: Bool) {
 #if !targetEnvironment(simulator)
@@ -319,23 +420,83 @@ final class LocalDeviceSessionCoordinator: NSObject {
             else { return }
 
             self.tunnelStartupTask = nil
-            guard connected else {
-                self.fail(
-                    self.builtInTunnel.lastError
-                        ?? "Roam Control could not start its built-in VPN tunnel."
-                )
+            // Stage 1 check: verify the built-in VPN actually reached and stayed .connected.
+            guard connected, self.builtInTunnel.isConnected else {
+                let reason = self.builtInTunnel.lastError
+                    ?? "Roam Control could not start its built-in VPN tunnel."
+                self.tunnelSelection.markFailed(.builtIn, reason: reason)
+                self.fail(reason)
                 return
             }
-            self.routeDiscoveryAfterTunnelConnected()
+            self.routeDiscoveryAfterBuiltInTunnelConnected()
         }
 #endif
     }
 
-    // A freshly started local tunnel can briefly need a short retry while iOS
-    // settles the interface and remote-pairing advertisement.
+    private func startExternalTunnelForPendingSession(_ provider: TunnelProviderChoice) {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning else { return }
+        cleanupDiscovery()
+        mobileDataGuidance = nil
+        tunnelStartupTask?.cancel()
+        phase = .startingTunnel
+
+        tunnelStartupTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.builtInTunnel.refresh()
+            // Ensure our own built-in VPN is not occupying the Device VPN slot when
+            // the user explicitly chose a third-party VPN.
+            if self.builtInTunnel.isConnected {
+                self.builtInTunnel.stop()
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            guard
+                !Task.isCancelled,
+                self.pendingSession != nil,
+                !self.workerIsRunning,
+                self.phase == .startingTunnel
+            else { return }
+
+            self.tunnelStartupTask = nil
+            // Probe first in case the third-party VPN is already active and reflecting 10.7.0.1.
+            let canLaunchApp = provider.startURL != nil
+            self.beginDiscovery(
+                openExternalAppIfUnavailable: canLaunchApp,
+                showConnectionHelpIfUnavailable: !canLaunchApp
+            )
+        }
+#endif
+    }
+
+    private func openExternalTunnelAppForPendingSession(_ provider: TunnelProviderChoice) {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning else { return }
+        guard let launchURL = provider.startURL else {
+            mobileDataGuidance = .connectionHelp
+            return
+        }
+
+        cleanupDiscovery()
+        mobileDataGuidance = nil
+        hasOpenedExternalAppThisAttempt = true
+        phase = .startingTunnel
+
+        UIApplication.shared.open(launchURL) { [weak self] opened in
+            guard !opened else { return }
+            Task { @MainActor in
+                let message = "\(provider.shortTitle) is not installed. Install it or switch to Built-in VPN in Settings."
+                self?.tunnelSelection.markFailed(provider, reason: message)
+                self?.fail(message)
+            }
+        }
+#endif
+    }
+
+    // MARK: - Stage 2: Discovery & Double-Check Verification
+
     private func showConnectionHelp() {
         guard pendingSession != nil, !workerIsRunning else { return }
-        guard !isMobileDataStartupMode, !hasRetriedTunnelThisAttempt else {
+        guard activeSessionUsesBuiltInVPN, !isMobileDataStartupMode, !hasRetriedTunnelThisAttempt else {
             mobileDataGuidance = .connectionHelp
             return
         }
@@ -364,6 +525,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     private func beginDiscovery(
         reportTimeout: Bool = true,
+        openExternalAppIfUnavailable: Bool = false,
         showConnectionHelpIfUnavailable: Bool = false
     ) {
         cleanupDiscovery()
@@ -388,19 +550,45 @@ final class LocalDeviceSessionCoordinator: NSObject {
             }
         }
 
+        if openExternalAppIfUnavailable,
+           let provider = activeSessionProvider,
+           !provider.isBuiltIn,
+           provider.startURL != nil,
+           !hasOpenedExternalAppThisAttempt
+        {
+            externalAppLaunchDelayTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2.5))
+                guard
+                    !Task.isCancelled,
+                    let self,
+                    self.pendingSession != nil,
+                    self.phase == .discovering,
+                    !self.workerIsRunning,
+                    self.resolvedService == nil
+                else { return }
+                self.externalAppLaunchDelayTask = nil
+                self.openExternalTunnelAppForPendingSession(provider)
+            }
+        }
+
         if reportTimeout {
             discoveryTimeout = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled, let self, self.phase == .discovering else { return }
+                guard !Task.isCancelled, let self,
+                      self.phase == .discovering || self.phase == .verifyingTunnel else { return }
+                let provider = self.currentTunnelProvider
+                let message: String
                 if self.sawNonMatchingService {
-                    self.fail(
-                        "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again."
-                    )
+                    message = provider.isBuiltIn
+                        ? "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again."
+                        : "Roam Control found an outdated device announcement. Restart \(provider.shortTitle), then try again."
                 } else {
-                    self.fail(
-                        "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again."
-                    )
+                    message = provider.isBuiltIn
+                        ? "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again."
+                        : "Roam Control could not verify 10.7.0.1 reflection through \(provider.shortTitle). Confirm it is connected with the reflection module enabled, or switch to Built-in VPN."
                 }
+                self.tunnelSelection.markFailed(provider, reason: message)
+                self.fail(message)
             }
         }
     }
@@ -452,13 +640,127 @@ final class LocalDeviceSessionCoordinator: NSObject {
             return
         }
 
-        guard serviceProbeConnection == nil, serviceProbeRetryTask == nil else { return }
+        guard serviceProbeTask == nil, serviceProbeRetryTask == nil else { return }
         verifyServiceIsReachable(RemotePairingService(
             port: UInt16(service.port),
             identifier: identifier,
             authTag: authTag
         ))
     }
+
+    /// Stage 2 secondary verification before starting the native location engine:
+    /// 1) Re-checks built-in VPN connection state (when in built-in mode).
+    /// 2) Runs two consecutive interface-bound `rc_probe_peer_tcp("10.7.0.1", port)`
+    ///    checks to confirm the tunnel is truly reflecting traffic to this iPhone.
+    private func verifyServiceIsReachable(_ service: RemotePairingService) {
+        guard
+            phase == .discovering || phase == .verifyingTunnel,
+            pendingSession != nil,
+            serviceProbeTask == nil
+        else { return }
+
+        externalAppLaunchDelayTask?.cancel()
+        externalAppLaunchDelayTask = nil
+        serviceProbeAttemptCount += 1
+        phase = .verifyingTunnel
+
+        let usesBuiltIn = activeSessionUsesBuiltInVPN
+        serviceProbeTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            if usesBuiltIn {
+                await self.builtInTunnel.refresh()
+                guard self.builtInTunnel.isConnected else {
+                    self.serviceProbeTask = nil
+                    self.handleServiceProbeResult(false, service: service)
+                    return
+                }
+            }
+
+            let reachable = await TunnelPeerProber.doubleCheckReachable(
+                peerAddress: Self.tunnelPeerAddress,
+                port: service.port,
+                timeoutMilliseconds: 1200
+            )
+            guard !Task.isCancelled else { return }
+            self.serviceProbeTask = nil
+
+            if reachable, usesBuiltIn, !self.builtInTunnel.isConnected {
+                self.handleServiceProbeResult(false, service: service)
+                return
+            }
+
+            self.handleServiceProbeResult(reachable, service: service)
+        }
+    }
+
+    private func handleServiceProbeResult(
+        _ reachable: Bool,
+        service: RemotePairingService
+    ) {
+        guard phase == .verifyingTunnel || phase == .discovering, pendingSession != nil else { return }
+
+        if reachable {
+            serviceProbeAttemptCount = 0
+            resolvedService = service
+            mobileDataDiscoveryLoopTask?.cancel()
+            mobileDataDiscoveryLoopTask = nil
+            if mobileDataGuidance == .connectionHelp {
+                mobileDataGuidance = nil
+            }
+            if let provider = activeSessionProvider {
+                tunnelSelection.markVerified(provider)
+            }
+            cleanupDiscovery()
+            submitLocationTask()
+            return
+        }
+
+        if isMobileDataStartupMode {
+            serviceProbeAttemptCount = 0
+            phase = .discovering
+            return
+        }
+
+        if activeSessionUsesBuiltInVPN {
+            if !builtInTunnel.isConnected && !hasRetriedTunnelThisAttempt {
+                serviceProbeAttemptCount = 0
+                hasRetriedTunnelThisAttempt = true
+                startBuiltInTunnelForPendingSession(restart: false)
+                return
+            }
+        } else if let provider = activeSessionProvider,
+                  provider.startURL != nil,
+                  !hasOpenedExternalAppThisAttempt
+        {
+            serviceProbeAttemptCount = 0
+            openExternalTunnelAppForPendingSession(provider)
+            return
+        }
+
+        guard serviceProbeAttemptCount < 3 else {
+            serviceProbeAttemptCount = 0
+            phase = .discovering
+            if let provider = activeSessionProvider {
+                tunnelSelection.markFailed(
+                    provider,
+                    reason: "Secondary 10.7.0.1 tunnel verification did not pass through \(provider.shortTitle)."
+                )
+            }
+            showConnectionHelp()
+            return
+        }
+
+        serviceProbeRetryTask?.cancel()
+        serviceProbeRetryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self else { return }
+            self.serviceProbeRetryTask = nil
+            self.verifyServiceIsReachable(service)
+        }
+    }
+
+    // MARK: - Native Location Session
 
     private func submitLocationTask() {
         guard pendingSession != nil, resolvedService != nil else {
@@ -599,7 +901,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             self.pendingFailureMessage = nil
             mobileDataGuidance = nil
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             phase = .failed(pendingFailureMessage)
             return
         }
@@ -610,7 +912,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
                message != "The location session was stopped." {
                 restorationStatus = "Stop not confirmed; real location unverified"
                 clearPendingSession()
-                // Keep the built-in VPN active when restoration failed so retrying is immediate.
+                closeBuiltInVPNIfUsedBySession()
                 phase = .failed(message)
                 return
             }
@@ -618,7 +920,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 restorationStatus = "Stop command acknowledged; real location reacquisition unverified"
             }
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             finishCancelledLocationSession()
             return
         }
@@ -627,7 +929,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         case .success:
             mobileDataGuidance = nil
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             phase = .idle
         case .failure(let message):
             if isRecoverableTunnelConnectionFailure(message) {
@@ -638,19 +940,29 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 resolvedService = nil
                 if isMobileDataStartupMode {
                     enterMobileDataGuidance()
-                } else if hasRetriedTunnelThisAttempt {
+                } else if activeSessionUsesBuiltInVPN {
+                    if hasRetriedTunnelThisAttempt {
+                        phase = .discovering
+                        showConnectionHelp()
+                    } else {
+                        hasRetriedTunnelThisAttempt = true
+                        startBuiltInTunnelForPendingSession(restart: true)
+                    }
+                } else if let provider = activeSessionProvider,
+                          provider.startURL != nil,
+                          !hasOpenedExternalAppThisAttempt
+                {
+                    openExternalTunnelAppForPendingSession(provider)
+                } else {
                     phase = .discovering
                     showConnectionHelp()
-                } else {
-                    hasRetriedTunnelThisAttempt = true
-                    startBuiltInTunnelForPendingSession(restart: true)
                 }
                 return
             }
 
             mobileDataGuidance = nil
             clearPendingSession()
-            builtInTunnel.stopIfStartedForSession()
+            closeBuiltInVPNIfUsedBySession()
             phase = .failed(message)
         }
     }
@@ -667,9 +979,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             rc_location_session_cancel(activeSession)
         } else {
             clearPendingSession()
-            if FailureStage.classify(message, fallback: .locationUnknown) != .locationRestore {
-                builtInTunnel.stopIfStartedForSession()
-            }
+            closeBuiltInVPNIfUsedBySession()
         }
 
         phase = .failed(message)
@@ -684,6 +994,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
         discoveryTimeout = nil
         mobileDataGuidanceDelay?.cancel()
         mobileDataGuidanceDelay = nil
+        externalAppLaunchDelayTask?.cancel()
+        externalAppLaunchDelayTask = nil
         browser.stop()
 
         for service in discoveredServices {
@@ -695,118 +1007,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         discoveredServices = []
     }
 
-    private func verifyServiceIsReachable(_ service: RemotePairingService) {
-        guard
-            phase == .discovering,
-            pendingSession != nil,
-            serviceProbeConnection == nil
-        else { return }
-        guard let port = NWEndpoint.Port(rawValue: service.port) else {
-            handleServiceProbeResult(false, service: service)
-            return
-        }
-
-        serviceProbeAttemptCount += 1
-        let connection = NWConnection(
-            host: NWEndpoint.Host(Self.tunnelPeerAddress),
-            port: port,
-            using: .tcp
-        )
-        serviceProbeConnection = connection
-        connection.stateUpdateHandler = { [weak self, weak connection] state in
-            guard let connection else { return }
-            switch state {
-            case .ready:
-                Task { @MainActor [weak self] in
-                    self?.finishServiceProbe(connection, service: service, reachable: true)
-                }
-            case .failed, .cancelled:
-                Task { @MainActor [weak self] in
-                    self?.finishServiceProbe(connection, service: service, reachable: false)
-                }
-            case .setup, .waiting, .preparing:
-                break
-            @unknown default:
-                break
-            }
-        }
-
-        serviceProbeTimeout = Task { @MainActor [weak self, weak connection] in
-            try? await Task.sleep(for: .milliseconds(900))
-            guard !Task.isCancelled, let self, let connection else { return }
-            self.finishServiceProbe(connection, service: service, reachable: false)
-        }
-        connection.start(queue: serviceProbeQueue)
-    }
-
-    private func finishServiceProbe(
-        _ connection: NWConnection,
-        service: RemotePairingService,
-        reachable: Bool
-    ) {
-        guard serviceProbeConnection === connection else { return }
-        serviceProbeConnection = nil
-        serviceProbeTimeout?.cancel()
-        serviceProbeTimeout = nil
-        connection.stateUpdateHandler = nil
-        connection.cancel()
-        handleServiceProbeResult(reachable, service: service)
-    }
-
-    private func handleServiceProbeResult(
-        _ reachable: Bool,
-        service: RemotePairingService
-    ) {
-        guard phase == .discovering, pendingSession != nil else { return }
-
-        if reachable {
-            serviceProbeAttemptCount = 0
-            resolvedService = service
-            mobileDataDiscoveryLoopTask?.cancel()
-            mobileDataDiscoveryLoopTask = nil
-            if mobileDataGuidance == .connectionHelp {
-                mobileDataGuidance = nil
-            }
-            cleanupDiscovery()
-            submitLocationTask()
-            return
-        }
-
-        if isMobileDataStartupMode {
-            serviceProbeAttemptCount = 0
-            return
-        }
-
-        if !builtInTunnel.isConnected && !hasRetriedTunnelThisAttempt {
-            serviceProbeAttemptCount = 0
-            hasRetriedTunnelThisAttempt = true
-            startBuiltInTunnelForPendingSession(restart: false)
-            return
-        }
-
-        guard serviceProbeAttemptCount < 4 else {
-            serviceProbeAttemptCount = 0
-            showConnectionHelp()
-            return
-        }
-
-        serviceProbeRetryTask?.cancel()
-        serviceProbeRetryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(650))
-            guard !Task.isCancelled, let self else { return }
-            self.serviceProbeRetryTask = nil
-            self.verifyServiceIsReachable(service)
-        }
-    }
-
     private func cleanupServiceProbe() {
-        serviceProbeTimeout?.cancel()
-        serviceProbeTimeout = nil
+        serviceProbeTask?.cancel()
+        serviceProbeTask = nil
         serviceProbeRetryTask?.cancel()
         serviceProbeRetryTask = nil
-        serviceProbeConnection?.stateUpdateHandler = nil
-        serviceProbeConnection?.cancel()
-        serviceProbeConnection = nil
         serviceProbeAttemptCount = 0
     }
 
@@ -824,6 +1029,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         pendingSession = nil
         resolvedService = nil
         hasRetriedTunnelThisAttempt = false
+        hasOpenedExternalAppThisAttempt = false
         isMobileDataStartupMode = false
     }
 
@@ -850,7 +1056,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             || message.localizedCaseInsensitiveContains("open the secure device tunnel")
     }
 
-    private func routeDiscoveryAfterTunnelConnected() {
+    private func routeDiscoveryAfterBuiltInTunnelConnected() {
         networkDecisionTask?.cancel()
         networkDecisionTask = nil
         mobileDataGuidance = nil
