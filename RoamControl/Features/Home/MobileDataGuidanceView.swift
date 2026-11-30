@@ -26,12 +26,7 @@ struct MobileDataGuidanceView: View {
         .padding(.top, 12)
         .padding(.bottom, 26)
         .frame(maxWidth: 520)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .stroke(.white.opacity(0.16), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.24), radius: 28, y: 12)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.modalCornerRadius)
     }
 
     private var content: some View {
@@ -39,6 +34,7 @@ struct MobileDataGuidanceView: View {
             Capsule()
                 .fill(.secondary.opacity(0.45))
                 .frame(width: 38, height: 5)
+                .accessibilityHidden(true)
 
             ZStack {
                 Circle()
@@ -58,6 +54,7 @@ struct MobileDataGuidanceView: View {
                     .font(.system(size: 32, weight: .semibold))
                     .foregroundStyle(.white)
             }
+            .accessibilityHidden(true)
 
             VStack(spacing: 10) {
                 Text(title)
@@ -101,7 +98,7 @@ struct MobileDataGuidanceView: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 11)
-                .background(.thinMaterial, in: Capsule())
+                .roamGlassSubcard(cornerRadius: 999)
 
                 Label(
                     "Roam Control should continue automatically. If it doesn't, tap Continue.",

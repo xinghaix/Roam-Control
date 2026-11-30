@@ -112,7 +112,7 @@ struct SavedPlacesView: View {
                             Button("Clear") {
                                 clearTarget = .history
                             }
-                                .textCase(nil)
+                            .textCase(nil)
                         }
                     }
                 }
@@ -129,7 +129,7 @@ struct SavedPlacesView: View {
                             }
                             editMode = editMode.isEditing ? .inactive : .active
                         }
-                            .accessibilityLabel("Reorder favourites")
+                        .accessibilityLabel("Reorder favourites")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -240,10 +240,22 @@ private struct SavedPlaceRow: View {
                         .frame(width: 24)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(location.name)
-                            .foregroundStyle(.primary)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                        Text(location.subtitle)
+                        HStack(spacing: 6) {
+                            Text(location.name)
+                                .foregroundStyle(.primary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+
+                            if location.coordinateSource == .manualCoordinates {
+                                Text("Manual")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1)
+                                    .roamGlassSubcard(cornerRadius: 999)
+                            }
+                        }
+
+                        Text(subtitleText)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -265,6 +277,17 @@ private struct SavedPlaceRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isFavourite ? "Remove from favourites" : "Add to favourites")
         }
+    }
+
+    private var subtitleText: String {
+        let trimmed = location.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            return trimmed
+        }
+        return BiDiIsolation.isolateCoordinate(
+            latitude: location.latitude,
+            longitude: location.longitude
+        )
     }
 
     private var locationAccessibilityLabel: String {
