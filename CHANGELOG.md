@@ -2,9 +2,51 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-Releases from **0.9.3** onward are upstream binary-only releases whose internal engineering notes are maintained privately. The source code retained in this repository corresponds to **0.9.2 Build 61**.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.9-1 (Build 105)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
-See [Release History](Documentation/ReleaseHistory.md) and [Download History](Documentation/DownloadHistory.md) for additional release records.
+See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.9-1 (Build 105)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.9-1`). Released 30 November 2026.
+
+### Built-in PacketTunnel VPN & Third-Party Proxy VPN Modes
+
+- **Built-in Local VPN (`RoamControlTunnel.appex`)**: replaces external `LocalDevVPN` dependency with a local-only iOS `NEPacketTunnelProvider` reflecting `10.7.0.1/32` on-device (default priority mode).
+- **Selectable third-party proxy VPN modes**: supports Surge (5.23+), Loon (3.5.3+), Shadowrocket, sing-box (1.11+), and other `10.7.0.1`-reflecting VPNs alongside bundled `ProxyPlugins/` configuration templates.
+- **Two-stage VPN verification**: performs VPN readiness checks plus interface-bound `rc_probe_peer_tcp` double-checks against `10.7.0.1` both immediately after saving a VPN mode in Settings and before starting every location session.
+- **Strict stop teardown policy**: automatically closes Roam Control's built-in VPN only when the session used the built-in VPN, and never disconnects or toggles off third-party VPNs when stopping simulation.
+- **Personal VPN coexistence & bounded auto-reconnect**: interface-bound `utun` sockets bypass Personal VPNs (e.g. IKEv2/IPsec), and active sessions perform bounded automatic reconnection on transient drops while respecting the active tunnel provider and stop policy.
+
+### Full 0.9.3–0.9.9 Feature Parity (Source-Available)
+
+- **Walking, Cycling, and Driving routes (5 Hz physics)**: Apple Maps routing and custom movement speeds with acceleration, cruising, manoeuvre braking/pauses, live speed/ETA display, pause/resume, route reversal, and camera follow mode.
+- **Joystick free movement**: progressive analog joystick control with 5 Hz updates, unit-aware speed display, and recovery support.
+- **Manual route drawing & GPX 1.1**: Points and Freehand drawing (with stroke Undo and waypoints), copy-based iOS Document Picker import/export, strict multi-segment track validation, and GPX 1.1 export.
+- **Mainland China GCJ-02 coordinate compatibility**: Off, Automatic, and Force Correction modes that adjust only the device's simulated WGS-84 coordinate while preserving map pins and manually entered/GPX coordinates.
+- **11-section Glass UI & Backup/Restore**: cohesive liquid-glass presentation across map, cards, onboarding, pairing, Connection Health, Privacy Details, About guide, and local JSON Backup & Restore via Files.
+- **Pairing reliability & build metadata**: "Get Settings ready" preparation sheet, phase-aware pairing expiry guidance and local notification, semantic GitHub release update checker, and automated UTC `RoamControlBuildTimestamp` stamping.
+
+### Ten Interface Languages (First-Class Simplified Chinese & RTL)
+
+- Full 10-language String Catalogs (`Localizable.xcstrings` — 982 keys × 10 languages; `InfoPlist.xcstrings` — 4 keys × 10 languages): **English (`en`), Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`), Hebrew (`he`), Arabic (`ar`), Japanese (`ja`), Vietnamese (`vi`), French (`fr`), German (`de`), and Spanish (`es`)**, plus System Default.
+- Distinct, idiomatic Mainland Simplified Chinese (`zh-Hans`) separate from Traditional Chinese (`zh-Hant`), immediate restart-free switching, and Unicode BiDi/RTL isolation for coordinates, IP addresses, PINs, and URLs.
+
+### 100% Local Privacy (Zero Telemetry & Zero Private Backends)
+
+- Completely removed TelemetryDeck, self-hosted analytics endpoints, anonymous install-country pings, and remote diagnostics uploads.
+- Diagnostics in Connection Health are 100% offline, status-only, and reviewable before copying or exporting locally via Files.
+
+### Release Artifact (`v0.9.9-1`)
+
+- IPA: `RoamControl-0.9.9-1.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-11-30T05:32:13Z`
+- SHA-256: `5be0df913eb61bd28c2d9f352480cf267b6173c2ea2aa05b247f5c8e985387d6`
+- [GitHub release (`v0.9.9-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.9-1)
+
+---
+
+## Historical Upstream Binary Releases (`seanhowarthdev/Roam-Control`)
 
 ## 0.9.9 - Build 108
 

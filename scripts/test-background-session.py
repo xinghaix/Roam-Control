@@ -146,4 +146,23 @@ assert 'backgroundKeepAlive.start()' in block(coordinator,'    fileprivate func 
 for marker in ['    func stop()', '    private func nativeLocationFinished(', '    private func fail(', '    private func clearPendingSession()']:
     assert 'backgroundKeepAlive.stop()' in block(coordinator,marker)
 assert 'submitTaskRequest' not in coordinator
-print('Native-session keep-alive lifecycle wiring passed')
+
+# Interface-bound TCP reachability probe (0.9.7 Personal VPN coexistence), two-stage verification, & bounded active reconnect (0.9.9).
+diagnostics_coordinator = (root/'RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator.swift').read_text()
+tunnel_mode = (root/'RoamControl/Services/Tunnel/TunnelMode.swift').read_text()
+assert 'rc_probe_peer_tcp(' in tunnel_mode
+assert 'TunnelPeerProber.doubleCheckReachable(' in coordinator
+assert 'TunnelPeerProber.doubleCheckReachable(' in diagnostics_coordinator
+assert 'NWConnection' not in coordinator
+assert 'NWConnection' not in diagnostics_coordinator
+assert 'NWConnection' not in tunnel_mode
+assert 'maxActiveSessionReconnectAttempts' in coordinator
+assert 'wasActiveBeforeUnexpectedEnd' in coordinator
+assert 'isRecoveringConnection' in coordinator
+assert 'lastLocationWriteDate' in coordinator
+assert 'lastLocationWriteError' in coordinator
+assert 'if self.activeSessionUsesBuiltInVPN {' in block(coordinator, '    private func scheduleActiveSessionReconnect(')
+assert 'builtInTunnel.stopIfStartedForSession()' not in coordinator
+for marker in ['    func stop()', '    private func fail(', '    private func clearPendingSession()']:
+    assert 'activeSessionReconnectTask?.cancel()' in block(coordinator, marker)
+print('Native-session keep-alive lifecycle, interface-bound probe, and bounded reconnect wiring passed')

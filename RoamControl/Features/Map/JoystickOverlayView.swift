@@ -161,7 +161,7 @@ struct JoystickOverlayView: View {
             .padding(.vertical, 5)
             .roamGlassSubcard(cornerRadius: 999, tint: statusDotColor)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Joystick status: \(statusLabel)")
+            .accessibilityLabel(AppLocalization.format("Joystick status: %@", statusLabel))
 
             Spacer(minLength: 4)
 
@@ -223,16 +223,16 @@ struct JoystickOverlayView: View {
 
             // Cardinal directional ticks (N/E/S/W)
             Group {
-                Text("N")
+                Text(AppLocalization.string("N"))
                     .foregroundStyle(.blue)
                     .offset(y: -(radius - 11))
-                Text("S")
+                Text(AppLocalization.string("S"))
                     .foregroundStyle(.secondary)
                     .offset(y: radius - 11)
-                Text("E")
+                Text(AppLocalization.string("E"))
                     .foregroundStyle(.secondary)
                     .offset(x: radius - 11)
-                Text("W")
+                Text(AppLocalization.string("W"))
                     .foregroundStyle(.secondary)
                     .offset(x: -(radius - 11))
             }
@@ -291,6 +291,7 @@ struct JoystickOverlayView: View {
                 .offset(knobOffset)
         }
         .frame(width: Self.padDiameter, height: Self.padDiameter)
+        .environment(\.layoutDirection, .leftToRight)
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -347,7 +348,7 @@ struct JoystickOverlayView: View {
             .padding(10)
             .roamGlassSubcard(cornerRadius: 14)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Current speed, \(formattedLiveSpeed)")
+            .accessibilityLabel(AppLocalization.format("Current speed, %@", formattedLiveSpeed))
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 4) {
@@ -406,7 +407,7 @@ struct JoystickOverlayView: View {
                     HStack(spacing: 4) {
                         Image(systemName: mode.systemImage)
                             .font(.caption2.weight(.semibold))
-                        Text(mode.defaultTitle)
+                        Text(mode.localizedTitle)
                             .font(.caption2.weight(.semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
@@ -421,7 +422,13 @@ struct JoystickOverlayView: View {
                     .foregroundStyle(isClosestPreset ? .blue : .secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Set max speed to \(mode.defaultTitle), \(MovementFormatting.formatSpeed(mode.defaultSpeedMetresPerSecond, unit: unit, locale: resolvedLocale))")
+                .accessibilityLabel(
+                    AppLocalization.format(
+                        "Set max speed to %@, %@",
+                        mode.localizedTitle,
+                        MovementFormatting.formatSpeed(mode.defaultSpeedMetresPerSecond, unit: unit, locale: resolvedLocale)
+                    )
+                )
                 .accessibilityAddTraits(isClosestPreset ? .isSelected : [])
             }
         }
@@ -463,7 +470,7 @@ struct JoystickOverlayView: View {
         .buttonStyle(.bordered)
         .tint(isActive ? .blue : .secondary)
         .disabled(!isPaired)
-        .accessibilityLabel("Move \(direction.accessibilityName)")
+        .accessibilityLabel(direction.moveActionLabel)
     }
 
     private var actionButtons: some View {
@@ -534,12 +541,12 @@ struct JoystickOverlayView: View {
 
     private var statusLabel: String {
         if !isPaired {
-            return "Pairing required"
+            return AppLocalization.string("Pairing required")
         }
         if isDragging || activeNudgeDirection != nil || currentSpeedMetresPerSecond > 0.05 {
-            return "Moving"
+            return AppLocalization.string("Moving")
         }
-        return isSessionActive ? "Holding" : "Ready"
+        return isSessionActive ? AppLocalization.string("Holding") : AppLocalization.string("Ready")
     }
 
     private var statusDotColor: Color {
@@ -646,19 +653,19 @@ struct JoystickOverlayView: View {
 
         var shortLabel: String {
             switch self {
-            case .north: "N"
-            case .south: "S"
-            case .east: "E"
-            case .west: "W"
+            case .north: AppLocalization.string("N")
+            case .south: AppLocalization.string("S")
+            case .east: AppLocalization.string("E")
+            case .west: AppLocalization.string("W")
             }
         }
 
-        var accessibilityName: String {
+        var moveActionLabel: String {
             switch self {
-            case .north: "North"
-            case .south: "South"
-            case .east: "East"
-            case .west: "West"
+            case .north: AppLocalization.string("Move North")
+            case .south: AppLocalization.string("Move South")
+            case .east: AppLocalization.string("Move East")
+            case .west: AppLocalization.string("Move West")
             }
         }
 

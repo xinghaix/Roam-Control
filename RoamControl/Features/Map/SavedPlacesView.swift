@@ -112,7 +112,7 @@ struct SavedPlacesView: View {
                             Button("Clear") {
                                 clearTarget = .history
                             }
-                                .textCase(nil)
+                            .textCase(nil)
                         }
                     }
                 }
@@ -123,13 +123,13 @@ struct SavedPlacesView: View {
             .toolbar {
                 if !favourites.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(editMode.isEditing ? "Done" : "Edit") {
+                        Button(editMode.isEditing ? AppLocalization.string("Done") : AppLocalization.string("Edit")) {
                             if !editMode.isEditing {
                                 onDismissFavouriteReorderHint()
                             }
                             editMode = editMode.isEditing ? .inactive : .active
                         }
-                            .accessibilityLabel("Reorder favourites")
+                        .accessibilityLabel("Reorder favourites")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -188,25 +188,25 @@ struct SavedPlacesView: View {
 
     private var clearConfirmationTitle: String {
         switch clearTarget {
-        case .favourites: "Clear all favourites?"
-        case .history: "Clear location history?"
-        case nil: "Clear saved places?"
+        case .favourites: AppLocalization.string("Clear all favourites?")
+        case .history: AppLocalization.string("Clear location history?")
+        case nil: AppLocalization.string("Clear saved places?")
         }
     }
 
     private var clearConfirmationButton: String {
         switch clearTarget {
-        case .favourites: "Clear Favourites"
-        case .history: "Clear History"
-        case nil: "Clear"
+        case .favourites: AppLocalization.string("Clear Favourites")
+        case .history: AppLocalization.string("Clear History")
+        case nil: AppLocalization.string("Clear")
         }
     }
 
     private var clearConfirmationMessage: String {
         switch clearTarget {
-        case .favourites: "Every favourite will be removed. Your history will be kept."
-        case .history: "Every recently used location will be removed. Your favourites will be kept."
-        case nil: "This cannot be undone."
+        case .favourites: AppLocalization.string("Every favourite will be removed. Your history will be kept.")
+        case .history: AppLocalization.string("Every recently used location will be removed. Your favourites will be kept.")
+        case nil: AppLocalization.string("This cannot be undone.")
         }
     }
 
@@ -240,10 +240,22 @@ private struct SavedPlaceRow: View {
                         .frame(width: 24)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(location.name)
-                            .foregroundStyle(.primary)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                        Text(location.subtitle)
+                        HStack(spacing: 6) {
+                            Text(location.name)
+                                .foregroundStyle(.primary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+
+                            if location.coordinateSource == .manualCoordinates {
+                                Text("Manual")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1)
+                                    .roamGlassSubcard(cornerRadius: 999)
+                            }
+                        }
+
+                        Text(subtitleText)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -267,9 +279,20 @@ private struct SavedPlaceRow: View {
         }
     }
 
+    private var subtitleText: String {
+        let trimmed = location.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            return trimmed
+        }
+        return BiDiIsolation.isolateCoordinate(
+            latitude: location.latitude,
+            longitude: location.longitude
+        )
+    }
+
     private var locationAccessibilityLabel: String {
         guard !location.subtitle.isEmpty else { return location.name }
-        return "\(location.name), \(location.subtitle)"
+        return AppLocalization.format("%@, %@", location.name, location.subtitle)
     }
 }
 
@@ -278,7 +301,7 @@ private struct EmptySavedPlacesRow: View {
     let message: String
 
     var body: some View {
-        Label(message, systemImage: symbol)
+        Label(AppLocalization.string(message), systemImage: symbol)
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .padding(.vertical, 8)

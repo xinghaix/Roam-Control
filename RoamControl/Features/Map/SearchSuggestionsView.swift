@@ -43,12 +43,11 @@ struct SearchSuggestionsView: View {
                 }
             }
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
+        .roamGlassCard(cornerRadius: 18)
     }
 
     private func accessibilityLabel(for suggestion: MapSearchSuggestion) -> String {
-        "\(suggestion.title), \(visibleSubtitle(for: suggestion))"
+        AppLocalization.format("%@, %@", suggestion.title, visibleSubtitle(for: suggestion))
     }
 
     private func visibleSubtitle(for suggestion: MapSearchSuggestion) -> String {
@@ -56,6 +55,6 @@ struct SearchSuggestionsView: View {
             CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{FEFF}")
         )
         let detail = suggestion.subtitle.trimmingCharacters(in: invisibleCharacters)
-        return detail.isEmpty ? "Location details unavailable" : detail
+        return detail.isEmpty ? AppLocalization.string("Location details unavailable") : detail
     }
 }

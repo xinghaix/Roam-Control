@@ -16,6 +16,10 @@ enum RouteUnitPreference: String, CaseIterable, Codable, Identifiable, Sendable 
         }
     }
 
+    var localizedTitle: String {
+        AppLocalization.string(title)
+    }
+
     var titleKey: String {
         switch self {
         case .miles:
@@ -52,6 +56,10 @@ enum RouteUnitPreference: String, CaseIterable, Codable, Identifiable, Sendable 
         }
     }
 
+    var localizedSpeedUnitSymbol: String {
+        AppLocalization.string(speedUnitSymbol)
+    }
+
     /// Selects Miles for US/UK measurement systems and Kilometres elsewhere.
     static func defaultForLocale(_ locale: Locale = .current) -> RouteUnitPreference {
         switch locale.measurementSystem {
@@ -83,6 +91,7 @@ enum MovementFormatting: Sendable {
         locale: Locale = .current
     ) -> String {
         let clampedMetres = (metres.isFinite && metres > 0) ? metres : 0
+        let language = AppLanguage.match(languageIdentifier: locale.identifier)
 
         switch unit {
         case .miles:
@@ -90,7 +99,8 @@ enum MovementFormatting: Sendable {
             if miles < imperialMilesThresholdMiles {
                 let yards = (clampedMetres / metresPerYard).rounded()
                 let formatted = formatNumber(yards, minFractionDigits: 0, maxFractionDigits: 0, locale: locale)
-                return "\(formatted) yd"
+                let symbol = AppLocalization.string("yd", language: language)
+                return "\(formatted) \(symbol)"
             }
 
             let formatted: String
@@ -101,7 +111,8 @@ enum MovementFormatting: Sendable {
             } else {
                 formatted = formatNumber(miles.rounded(), minFractionDigits: 0, maxFractionDigits: 0, locale: locale)
             }
-            return "\(formatted) mi"
+            let symbol = AppLocalization.string("mi", language: language)
+            return "\(formatted) \(symbol)"
 
         case .kilometres:
             if clampedMetres < metresPerKilometre {
@@ -109,10 +120,12 @@ enum MovementFormatting: Sendable {
                 // Guard boundary rounding (e.g. 999.6m -> 1.0 km instead of "1,000 m")
                 if wholeMetres >= metresPerKilometre {
                     let formatted = formatNumber(1.0, minFractionDigits: 1, maxFractionDigits: 1, locale: locale)
-                    return "\(formatted) km"
+                    let symbol = AppLocalization.string("km", language: language)
+                    return "\(formatted) \(symbol)"
                 }
                 let formatted = formatNumber(wholeMetres, minFractionDigits: 0, maxFractionDigits: 0, locale: locale)
-                return "\(formatted) m"
+                let symbol = AppLocalization.string("m", language: language)
+                return "\(formatted) \(symbol)"
             }
 
             let kilometres = clampedMetres / metresPerKilometre
@@ -122,7 +135,8 @@ enum MovementFormatting: Sendable {
             } else {
                 formatted = formatNumber(kilometres.rounded(), minFractionDigits: 0, maxFractionDigits: 0, locale: locale)
             }
-            return "\(formatted) km"
+            let symbol = AppLocalization.string("km", language: language)
+            return "\(formatted) \(symbol)"
         }
     }
 
@@ -133,13 +147,15 @@ enum MovementFormatting: Sendable {
         locale: Locale = .current
     ) -> String {
         let displayValue = convertSpeedToDisplay(metresPerSecond, unit: unit)
+        let language = AppLanguage.match(languageIdentifier: locale.identifier)
         let formatted: String
         if displayValue < 10.0 {
             formatted = formatNumber(displayValue, minFractionDigits: 1, maxFractionDigits: 1, locale: locale)
         } else {
             formatted = formatNumber(displayValue.rounded(), minFractionDigits: 0, maxFractionDigits: 0, locale: locale)
         }
-        return "\(formatted) \(unit.speedUnitSymbol)"
+        let symbol = AppLocalization.string(unit.speedUnitSymbol, language: language)
+        return "\(formatted) \(symbol)"
     }
 
     /// Converts speed from internal metres/second to display units (`mph` or `km/h`).
@@ -166,14 +182,14 @@ enum MovementFormatting: Sendable {
 
     /// Formats an estimated duration in seconds into a concise, readable string
     /// (e.g. `"0s"`, `"45s"`, `"3m 20s"`, `"12m"`, `"1h 15m"`).
-    static func formatDuration(_ seconds: TimeInterval) -> String {
+    static func formatDuration(_ seconds: TimeInterval, language: AppLanguage? = nil) -> String {
         guard seconds.isFinite, seconds > 0 else {
-            return "0s"
+            return AppLocalization.format("%llds", language: language, 0)
         }
 
         let totalSeconds = Int(seconds.rounded())
         if totalSeconds < 60 {
-            return "\(totalSeconds)s"
+            return AppLocalization.format("%llds", language: language, totalSeconds)
         }
 
         let totalMinutes = totalSeconds / 60
@@ -181,17 +197,17 @@ enum MovementFormatting: Sendable {
 
         if totalMinutes < 60 {
             if totalMinutes < 10, remainingSeconds > 0 {
-                return "\(totalMinutes)m \(remainingSeconds)s"
+                return AppLocalization.format("%lldm %llds", language: language, totalMinutes, remainingSeconds)
             }
-            return "\(totalMinutes)m"
+            return AppLocalization.format("%lldm", language: language, totalMinutes)
         }
 
         let hours = totalMinutes / 60
         let remainingMinutes = totalMinutes % 60
         if remainingMinutes == 0 {
-            return "\(hours)h"
+            return AppLocalization.format("%lldh", language: language, hours)
         }
-        return "\(hours)h \(remainingMinutes)m"
+        return AppLocalization.format("%lldh %lldm", language: language, hours, remainingMinutes)
     }
 
     // MARK: - Private Formatting Helper

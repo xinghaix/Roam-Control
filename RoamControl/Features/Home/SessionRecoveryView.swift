@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SessionRecoveryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     let recovery: SessionRecoveryRecord
     let isPaired: Bool
@@ -30,12 +31,7 @@ struct SessionRecoveryView: View {
         .padding(.top, 12)
         .padding(.bottom, 24)
         .frame(maxWidth: 520)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .stroke(.white.opacity(0.16), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.24), radius: 28, y: 12)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.modalCornerRadius)
         .confirmationDialog(
             "Restore this iPhone's real location?",
             isPresented: $isConfirmingRestore,
@@ -44,7 +40,7 @@ struct SessionRecoveryView: View {
             Button("Restore Real Location", role: .destructive, action: onRestore)
             Button("Keep Recovery Options", role: .cancel) {}
         } message: {
-            Text("Roam Control will reconnect only long enough to clear the simulated location. It will not start a new location or walking session.")
+            Text("Roam Control will reconnect only long enough to clear the simulated location. It will not start a new location or movement session.")
         }
     }
 
@@ -53,12 +49,13 @@ struct SessionRecoveryView: View {
             Capsule()
                 .fill(.secondary.opacity(0.45))
                 .frame(width: 38, height: 5)
+                .accessibilityHidden(true)
 
             ZStack {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [.orange, .pink],
+                            colors: badgeColors,
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -68,10 +65,11 @@ struct SessionRecoveryView: View {
                         height: dynamicTypeSize.isAccessibilitySize ? 66 : 78
                     )
 
-                Image(systemName: recovery.isWalkingRoute ? "figure.walk.motion" : "location.fill")
+                Image(systemName: heroSymbol)
                     .font(.system(size: 31, weight: .semibold))
                     .foregroundStyle(.white)
             }
+            .accessibilityHidden(true)
 
             VStack(spacing: 9) {
                 Text("Previous Session Interrupted")
@@ -85,34 +83,48 @@ struct SessionRecoveryView: View {
             }
 
             VStack(spacing: 10) {
+                if let modeLabel = sessionModeLabel {
+                    recoveryDetail(
+                        title: AppLocalization.string("Session mode"),
+                        value: modeLabel,
+                        symbol: heroSymbol
+                    )
+                }
+
                 recoveryDetail(
-                    title: recovery.isWalkingRoute ? "Last saved point" : "Last location",
-                    value: recovery.lastReportedLocation.name,
+                    title: lastPointLabel,
+                    value: lastLocationValue,
                     symbol: "mappin.and.ellipse"
                 )
 
-                if let destination = recovery.destination, recovery.isWalkingRoute {
+                if let destination = recovery.destination, recovery.isRouteSession {
                     recoveryDetail(
-                        title: "Destination",
+                        title: AppLocalization.string("Destination"),
                         value: destination.name,
                         symbol: "flag.checkered"
                     )
                 }
 
                 recoveryDetail(
-                    title: "Last active",
-                    value: recovery.updatedAt.formatted(date: .abbreviated, time: .shortened),
+                    title: AppLocalization.string("Last active"),
+                    value: recovery.updatedAt.formatted(
+                        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale)
+                    ),
                     symbol: "clock"
                 )
             }
             .padding(14)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .roamGlassSubcard(cornerRadius: 18)
 
             if isResuming || isRestoring {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text(isRestoring ? "Restoring this iPhone's real location…" : "Preparing the route…")
-                        .font(.subheadline.weight(.semibold))
+                    Text(
+                        isRestoring
+                            ? AppLocalization.string("Restoring this iPhone's real location…")
+                            : resumingProgressText
+                    )
+                    .font(.subheadline.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
 
@@ -120,7 +132,7 @@ struct SessionRecoveryView: View {
                     .foregroundStyle(.secondary)
             } else {
                 Button(action: onResume) {
-                    Label(resumeTitle, systemImage: recovery.isWalkingRoute ? "figure.walk" : "arrow.clockwise")
+                    Label(resumeTitle, systemImage: resumeSymbol)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -150,7 +162,7 @@ struct SessionRecoveryView: View {
             }
 
             if let errorMessage {
-                Text(errorMessage)
+                Text(TunnelMessageLocalizer.localize(errorMessage))
                     .font(.caption)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
@@ -165,16 +177,130 @@ struct SessionRecoveryView: View {
         }
     }
 
+    private var badgeColors: [Color] {
+        if recovery.isJoystickSession {
+            return [.blue, .indigo]
+        }
+        return [.orange, .pink]
+    }
+
+    private var heroSymbol: String {
+        if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
+            return mode.systemImage
+        }
+        if recovery.isJoystickSession {
+            return "gamecontroller.fill"
+        }
+        return "location.fill"
+    }
+
+    private var sessionModeLabel: String? {
+        if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
+            if let origin = recovery.routeOrigin {
+                switch origin {
+                case .appleMaps:
+                    return AppLocalization.format("%@ Route", mode.localizedTitle)
+                case .manualPoints:
+                    return AppLocalization.format("%@ (Manual Route)", mode.localizedTitle)
+                case .freehand:
+                    return AppLocalization.format("%@ (Freehand Route)", mode.localizedTitle)
+                case .gpx:
+                    return AppLocalization.format("%@ (GPX Route)", mode.localizedTitle)
+                }
+            }
+            return AppLocalization.format("%@ Route", mode.localizedTitle)
+        }
+        if recovery.isJoystickSession {
+            return AppLocalization.string("Joystick")
+        }
+        return nil
+    }
+
+    private var lastPointLabel: String {
+        if recovery.isRouteSession || recovery.isJoystickSession {
+            return AppLocalization.string("Last saved point")
+        }
+        return AppLocalization.string("Last location")
+    }
+
+    private var lastLocationValue: String {
+        let trimmed = recovery.lastReportedLocation.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            return trimmed
+        }
+        return BiDiIsolation.isolateCoordinate(
+            latitude: recovery.lastReportedLocation.latitude,
+            longitude: recovery.lastReportedLocation.longitude
+        )
+    }
+
     private var summaryText: String {
-        if let destination = recovery.destination, recovery.isWalkingRoute {
-            return "Roam Control closed before it could confirm that the simulated walk to \(destination.name) ended. Continue from the last saved point or restore this iPhone's real location."
+        if recovery.isRouteSession, let mode = recovery.resolvedMovementMode {
+            let destinationLabel = recovery.destination?.name ?? AppLocalization.string("your destination")
+            switch mode {
+            case .walking:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated walking route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            case .cycling:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated cycling route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            case .driving:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated driving route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            }
         }
 
-        return "Roam Control closed before it could confirm that the simulated location at \(recovery.lastReportedLocation.name) ended. Choose what this iPhone should do next."
+        if recovery.isJoystickSession {
+            return AppLocalization.string("Roam Control closed before it could confirm that the joystick session ended. Resume joystick control from the last saved point or restore this iPhone's real location.")
+        }
+
+        return AppLocalization.format(
+            "Roam Control closed before it could confirm that the simulated location at %@ ended. Choose what this iPhone should do next.",
+            lastLocationValue
+        )
     }
 
     private var resumeTitle: String {
-        recovery.isWalkingRoute ? "Resume Walking" : "Resume Location"
+        if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
+            return mode.localizedResumeActionTitle
+        }
+        if recovery.isJoystickSession {
+            return AppLocalization.string("Resume Joystick")
+        }
+        return AppLocalization.string("Resume Location")
+    }
+
+    private var resumeSymbol: String {
+        if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
+            return mode.systemImage
+        }
+        if recovery.isJoystickSession {
+            return "gamecontroller.fill"
+        }
+        return "arrow.clockwise"
+    }
+
+    private var resumingProgressText: String {
+        if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
+            switch mode {
+            case .walking:
+                return AppLocalization.string("Preparing remaining walking route…")
+            case .cycling:
+                return AppLocalization.string("Preparing remaining cycling route…")
+            case .driving:
+                return AppLocalization.string("Preparing remaining driving route…")
+            }
+        }
+        if recovery.isJoystickSession {
+            return AppLocalization.string("Resuming joystick session…")
+        }
+        return AppLocalization.string("Resuming location…")
     }
 
     private func recoveryDetail(title: String, value: String, symbol: String) -> some View {
@@ -214,6 +340,6 @@ struct SessionRecoveryView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 }

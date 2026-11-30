@@ -133,7 +133,11 @@ enum FailureStage: String, CaseIterable, Sendable {
              "The iPhone could not connect to Roam Control.",
              "The iPhone ended the pairing connection. Start pairing again when you are ready.": return .pairingConnection
         case "The code was not accepted. Start pairing again and enter the new code.": return .pairingAuthentication
-        case "Pairing took too long. Return to Roam Control and try again.": return .pairingExpired
+        case "Pairing took too long. Return to Roam Control and try again.",
+             "Pairing timed out while preparing the local session. Return to Roam Control and try again.",
+             "Pairing timed out while waiting for Settings. Open Developer Mode first, then try pairing again.",
+             "Pairing timed out before the code was confirmed in Settings. Return to Roam Control and try again with a new code.",
+             "Pairing timed out while saving the pairing keys. Return to Roam Control to check whether pairing completed or try again.": return .pairingExpired
         case "Roam Control could not start its pairing engine.",
              "The pairing engine returned an empty record.": return .pairingEngine
         default: return fallback

@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import Observation
 import RoamPairingFFI
 
@@ -246,5 +245,162 @@ enum TunnelPeerProber {
             port: port,
             timeoutMilliseconds: timeoutMilliseconds
         )
+    }
+}
+
+extension TunnelProviderChoice {
+    var localizedTitle: String {
+        switch self {
+        case .builtIn:
+            AppLocalization.string("Built-in VPN (Priority Default)")
+        case .otherExternal:
+            AppLocalization.string("Other Compatible VPN")
+        case .surge, .loon, .shadowrocket, .singBox:
+            BiDiIsolation.isolateLTR(title)
+        }
+    }
+
+    var localizedShortTitle: String {
+        switch self {
+        case .builtIn:
+            AppLocalization.string("Built-in VPN")
+        case .otherExternal:
+            AppLocalization.string("Third-party VPN")
+        case .surge, .loon, .shadowrocket, .singBox:
+            BiDiIsolation.isolateLTR(shortTitle)
+        }
+    }
+
+    var localizedConfigurationGuidance: String {
+        switch self {
+        case .builtIn:
+            AppLocalization.string(
+                "Automatically starts when location simulation begins (disconnecting other Device VPNs) and automatically disconnects when simulation stops."
+            )
+        case .surge:
+            AppLocalization.format(
+                "Requires Surge iOS 5.23.0+ with %@ enabled (%@). Roam Control will not close Surge when stopping simulation.",
+                BiDiIsolation.isolateLTR("ProxyPlugins/Surge/RoamControl-Tunnel.sgmodule"),
+                BiDiIsolation.isolateLTR("10.7.0.1 = reflect")
+            )
+        case .loon:
+            AppLocalization.format(
+                "Requires Loon 3.5.3 (Build 1007)+ with %@ enabled (%@). Roam Control will not close Loon when stopping simulation.",
+                BiDiIsolation.isolateLTR("ProxyPlugins/Loon/RoamControl-Tunnel.lpx"),
+                BiDiIsolation.isolateLTR("10.7.0.1 = reflect")
+            )
+        case .shadowrocket:
+            AppLocalization.format(
+                "Requires Shadowrocket with Settings › Other › Include Routes %@ enabled. Roam Control will not close Shadowrocket when stopping simulation.",
+                BiDiIsolation.isolateLTR("10.7.0.1/32")
+            )
+        case .singBox:
+            AppLocalization.format(
+                "Requires sing-box 1.11+ with %@ in its TUN inbound. Roam Control will not close sing-box when stopping simulation.",
+                BiDiIsolation.isolateLTR("loopback_address: [\"10.7.0.1\"]")
+            )
+        case .otherExternal:
+            AppLocalization.format(
+                "Any third-party VPN/proxy that reflects %@ back to this iPhone. Start it manually before simulating; Roam Control will never disconnect it when stopping.",
+                BiDiIsolation.isolateLTR("10.7.0.1/32")
+            )
+        }
+    }
+}
+
+extension TunnelVerificationState {
+    var localizedStatusLabel: String {
+        switch self {
+        case .unverified:
+            AppLocalization.string("Not verified")
+        case .verifying:
+            AppLocalization.string("Verifying…")
+        case .verified:
+            AppLocalization.string("Verified")
+        case .failed:
+            AppLocalization.string("Verification failed")
+        }
+    }
+}
+
+/// Localizes canonical English session/tunnel error messages (including dynamic
+/// provider-scoped messages) while keeping canonical English inside coordinators
+/// for `FailureStage.classify(_:fallback:)` and diagnostics invariants.
+enum TunnelMessageLocalizer {
+    private static let notInstalledSuffix =
+        " is not installed. Install it or switch to Built-in VPN in Settings."
+    private static let outdatedAnnouncementPrefix =
+        "Roam Control found an outdated device announcement. Restart "
+    private static let outdatedAnnouncementSuffix = ", then try again."
+    private static let verifyReflectionPrefix =
+        "Roam Control could not verify 10.7.0.1 reflection through "
+    private static let verifyReflectionSuffix =
+        ". Confirm it is connected with the reflection module enabled, or switch to Built-in VPN."
+    private static let secondaryVerificationPrefix =
+        "Secondary 10.7.0.1 tunnel verification did not pass through "
+    private static let secondaryVerificationSuffix = "."
+
+    static func localize(_ message: String) -> String {
+        if message.hasSuffix(notInstalledSuffix) {
+            let rawProvider = String(message.dropLast(notInstalledSuffix.count))
+            return AppLocalization.format(
+                "%@ is not installed. Install it or switch to Built-in VPN in Settings.",
+                localizedProviderName(rawProvider)
+            )
+        }
+
+        if message.hasPrefix(outdatedAnnouncementPrefix),
+           message.hasSuffix(outdatedAnnouncementSuffix),
+           message != "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again."
+        {
+            let rawProvider = String(
+                message
+                    .dropFirst(outdatedAnnouncementPrefix.count)
+                    .dropLast(outdatedAnnouncementSuffix.count)
+            )
+            return AppLocalization.format(
+                "Roam Control found an outdated device announcement. Restart %@, then try again.",
+                localizedProviderName(rawProvider)
+            )
+        }
+
+        if message.hasPrefix(verifyReflectionPrefix),
+           message.hasSuffix(verifyReflectionSuffix)
+        {
+            let rawProvider = String(
+                message
+                    .dropFirst(verifyReflectionPrefix.count)
+                    .dropLast(verifyReflectionSuffix.count)
+            )
+            return AppLocalization.format(
+                "Roam Control could not verify %@ reflection through %@. Confirm it is connected with the reflection module enabled, or switch to Built-in VPN.",
+                BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
+                localizedProviderName(rawProvider)
+            )
+        }
+
+        if message.hasPrefix(secondaryVerificationPrefix),
+           message.hasSuffix(secondaryVerificationSuffix)
+        {
+            let rawProvider = String(
+                message
+                    .dropFirst(secondaryVerificationPrefix.count)
+                    .dropLast(secondaryVerificationSuffix.count)
+            )
+            return AppLocalization.format(
+                "Secondary %@ tunnel verification did not pass through %@.",
+                BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
+                localizedProviderName(rawProvider)
+            )
+        }
+
+        return AppLocalization.string(message)
+    }
+
+    private static func localizedProviderName(_ rawShortTitle: String) -> String {
+        if let provider = TunnelProviderChoice.allCases.first(where: { $0.shortTitle == rawShortTitle }) {
+            return provider.localizedShortTitle
+        }
+        return BiDiIsolation.isolateLTR(rawShortTitle)
     }
 }

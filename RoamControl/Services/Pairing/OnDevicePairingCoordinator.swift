@@ -1,7 +1,8 @@
 import Foundation
 import Observation
-import UIKit
 import RoamPairingFFI
+import UIKit
+import UserNotifications
 
 struct PairedDeviceDetails: Equatable, Sendable {
     let name: String
@@ -26,6 +27,7 @@ final class OnDevicePairingCoordinator {
     typealias RecordStore = @MainActor (Data, Data?) async throws -> PairingRecordSummary
 
     static let shared = OnDevicePairingCoordinator()
+    private static let pairingExpiredNotificationIdentifier = "com.roamcontrol.pairing.expired"
 
     private(set) var phase: OnDevicePairingPhase = .idle {
         didSet {
@@ -42,6 +44,9 @@ final class OnDevicePairingCoordinator {
         }
     }
 
+    private(set) var lastActivePhaseBeforeExpiry: OnDevicePairingPhase = .idle
+    private(set) var didExpirePairing = false
+    private(set) var expiryRecoveryGuidance: String?
     private(set) var lastFailureStage: FailureStage?
     private(set) var schedulerFailureReason: SchedulerFailureReason?
     private(set) var taskConfigurationStatus: BackgroundTaskConfigurationStatus = .notChecked
@@ -105,6 +110,9 @@ final class OnDevicePairingCoordinator {
         guard !isRunning else { return }
 
         terminalFailureReported = false
+        lastActivePhaseBeforeExpiry = .idle
+        didExpirePairing = false
+        expiryRecoveryGuidance = nil
         lastFailureStage = nil
         schedulerFailureReason = nil
         taskConfigurationStatus = .notChecked
@@ -119,6 +127,7 @@ final class OnDevicePairingCoordinator {
         // Pairing must not depend on BGTaskScheduler. SideStore may change the runtime
         // bundle identifier without changing the permitted BG task identifiers, and
         // Settings necessarily backgrounds the app during Pair with Host.
+        requestNotificationPermissionIfNeeded()
         beginBackgroundAssertion()
         runNativePairing()
     }
@@ -126,6 +135,8 @@ final class OnDevicePairingCoordinator {
     func cancel() {
         // The short secure-store operation must finish before another attempt can begin.
         guard !storageIsRunning else { return }
+        didExpirePairing = false
+        expiryRecoveryGuidance = nil
         guard isRunning else {
             phase = .idle
             return
@@ -146,6 +157,12 @@ final class OnDevicePairingCoordinator {
 
     func reset() {
         cancel()
+        lastActivePhaseBeforeExpiry = .idle
+        didExpirePairing = false
+        expiryRecoveryGuidance = nil
+        UNUserNotificationCenter.current().removeDeliveredNotifications(
+            withIdentifiers: [Self.pairingExpiredNotificationIdentifier]
+        )
         if !isRunning {
             phase = .idle
         }
@@ -288,14 +305,93 @@ final class OnDevicePairingCoordinator {
     }
 
     private func pairingTaskExpired() {
+        guard !backgroundTaskFinished else { return }
+        switch phase {
+        case .idle, .success, .failed, .cancelling:
+            finishBackgroundTask(success: false)
+            return
+        case .preparing, .waitingForSettings, .showingPIN, .storing:
+            break
+        }
+
+        let expiredPhase = phase
+        let details = Self.expiryDetails(for: expiredPhase)
+        lastActivePhaseBeforeExpiry = expiredPhase
+        didExpirePairing = true
+        expiryRecoveryGuidance = details.guidance
         cancellationRequested = false
-        pendingFailureMessage = "Pairing took too long. Return to Roam Control and try again."
+        pendingFailureMessage = details.message
         if let activeSession {
             rc_remote_pairing_session_cancel(activeSession)
         }
         publisher.stop()
-        phase = .failed(pendingFailureMessage ?? "Pairing took too long. Please try again.")
+        recordStore = nil
+        postPairingExpiredNotification(body: details.notificationBody)
+        phase = .failed(details.message)
+        lastFailureStage = .pairingExpired
         finishBackgroundTask(success: false)
+    }
+
+    static func expiryDetails(
+        for phase: OnDevicePairingPhase
+    ) -> (message: String, guidance: String, notificationBody: String) {
+        switch phase {
+        case .preparing:
+            return (
+                message: "Pairing timed out while preparing the local session. Return to Roam Control and try again.",
+                guidance: "Keep Roam Control open until it says Ready in Settings, then switch to Settings → Privacy & Security → Developer Mode.",
+                notificationBody: "Pairing expired while preparing. Open Roam Control to start again."
+            )
+        case .waitingForSettings:
+            return (
+                message: "Pairing timed out while waiting for Settings. Open Developer Mode first, then try pairing again.",
+                guidance: "Open Settings → Privacy & Security → Developer Mode before starting pairing so you can tap Pair with Roam Control right away.",
+                notificationBody: "Pairing expired while waiting for Settings. Return to Roam Control to try again."
+            )
+        case .showingPIN:
+            return (
+                message: "Pairing timed out before the code was confirmed in Settings. Return to Roam Control and try again with a new code.",
+                guidance: "The previous code has expired. Start pairing again and enter the newly generated six-digit code in Settings.",
+                notificationBody: "The pairing code expired before it was confirmed. Return to Roam Control for a new code."
+            )
+        case .storing:
+            return (
+                message: "Pairing timed out while saving the pairing keys. Return to Roam Control to check whether pairing completed or try again.",
+                guidance: "If this iPhone still appears unpaired, start pairing again and keep Roam Control in the foreground until saving finishes.",
+                notificationBody: "Pairing expired while saving keys. Return to Roam Control to check your pairing status."
+            )
+        case .idle, .cancelling, .success, .failed:
+            return (
+                message: "Pairing took too long. Return to Roam Control and try again.",
+                guidance: "Open Settings → Privacy & Security → Developer Mode first, then start pairing again in Roam Control.",
+                notificationBody: "Pairing timed out. Return to Roam Control and try again."
+            )
+        }
+    }
+
+    private func requestNotificationPermissionIfNeeded() {
+        let identifier = Self.pairingExpiredNotificationIdentifier
+        Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            center.removeDeliveredNotifications(withIdentifiers: [identifier])
+            let settings = await center.notificationSettings()
+            guard settings.authorizationStatus == .notDetermined else { return }
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        }
+    }
+
+    private func postPairingExpiredNotification(body: String) {
+        guard UIApplication.shared.applicationState != .active else { return }
+        let content = UNMutableNotificationContent()
+        content.title = AppLocalization.string("Pairing Timed Out")
+        content.body = AppLocalization.string(body)
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: Self.pairingExpiredNotificationIdentifier,
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
     }
 
     private func fail(_ message: String) {

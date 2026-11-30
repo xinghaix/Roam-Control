@@ -127,12 +127,10 @@ struct UpdateAvailablePanel: View {
         let isolatedTarget = BiDiIsolation.isolateLTR(release.canonicalVersion)
         let labelText: String = {
             if let currentVersion {
-                let isolatedCurrent = BiDiIsolation.isolateLTR(
-                    VersionComparison.canonicalVersion(from: currentVersion)
-                )
-                return "\(isolatedCurrent) → \(isolatedTarget)"
+                let canonicalCurrent = VersionComparison.canonicalVersion(from: currentVersion)
+                return BiDiIsolation.isolateLTR("\(canonicalCurrent) → \(release.canonicalVersion)")
             }
-            return "Version \(isolatedTarget)"
+            return AppLocalization.format("Version %@", isolatedTarget)
         }()
 
         return HStack(spacing: 6) {
@@ -150,14 +148,23 @@ struct UpdateAvailablePanel: View {
         .roamGlassSubcard(cornerRadius: 999, tint: .blue)
         .accessibilityLabel(
             currentVersion != nil
-                ? "Update from version \(currentVersion ?? "") to \(release.canonicalVersion)"
-                : "Version \(release.canonicalVersion)"
+                ? AppLocalization.format(
+                    "Update from version %@ to %@",
+                    BiDiIsolation.isolateLTR(currentVersion ?? ""),
+                    isolatedTarget
+                )
+                : AppLocalization.format("Version %@", isolatedTarget)
         )
     }
 
     private var notesPreviewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(releaseNotes != nil ? "What's New" : "Release Summary", systemImage: "doc.plaintext")
+            Label(
+                releaseNotes != nil
+                    ? AppLocalization.string("What's New")
+                    : AppLocalization.string("Release Summary"),
+                systemImage: "doc.plaintext"
+            )
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 

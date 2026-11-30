@@ -1,8 +1,30 @@
 # Roam Control Release History
 
-This page records the public evolution of Roam Control at a user-facing level.
+This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` release followed by historical upstream release records.
 
-Public app distribution moved to the Apple App Store on 24 November 2026. Following its removal, independent distribution of Build 105 resumed on 25 November 2026. Earlier GitHub releases remain available for historical reference.
+## 0.9.9-1 (Build 105)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.9-1`).
+
+- Created: 30 November 2026 (`2026-11-30T05:32:13Z`)
+- Package: `RoamControl-0.9.9-1.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `5be0df913eb61bd28c2d9f352480cf267b6173c2ea2aa05b247f5c8e985387d6`
+- Scope:
+  - Full source-available parity with 0.9.3–0.9.9 features (Walking/Cycling/Driving 5 Hz physics & custom speeds, Joystick, Points/Freehand route drawing & waypoints, GPX 1.1 import/export with copy-based Document Picker, Mainland China GCJ-02 compatibility, local JSON Backup & Restore, Miles/Kilometres formatting, 11-section Glass UI, pairing prep sheet & expiry notification, bounded active-session auto-reconnect, semantic update checker, automated UTC build timestamps).
+  - Built-in local `PacketTunnelProvider` VPN (`RoamControlTunnel.appex`) prioritized by default, plus selectable third-party proxy VPN modes (Surge, Loon, Shadowrocket, sing-box, other compatible VPNs) with bundled `ProxyPlugins/`, two-stage VPN + `10.7.0.1` interface-bound `rc_probe_peer_tcp` double-check verification, and strict stop teardown policy (closes built-in VPN only when built-in was used; never closes third-party VPNs).
+  - Complete 10-language String Catalogs (`en`, `zh-Hans`, `zh-Hant`, `he`, `ar`, `ja`, `vi`, `fr`, `de`, `es`; 982 Localizable keys + 4 InfoPlist keys per language) with idiomatic Simplified Chinese (`zh-Hans`), instant restart-free switching, and RTL/BiDi safety.
+  - 100% telemetry and private-backend removal (zero TelemetryDeck, zero self-hosted analytics, zero install-country pings, 100% offline diagnostics).
+- Validation: `cargo test --locked` (20/20), all 7 Python verification scripts (`test-background-session.py`, `test-background-task-identifiers.py`, `test-builtin-tunnel.py`, `test-failure-stages.py`, `test-failure-telemetry.py`, `test-localization.py` including `--app-bundle`, `test-release-invariants.py`), `scripts/test-engines.swift` (663/663 under Swift 6 `-warnings-as-errors`), clean iOS Simulator & iOS Device Release builds (0 Swift/Clang warnings/errors), ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
+---
+
+## Historical Upstream Binary Releases (`seanhowarthdev/Roam-Control`)
+
+Public upstream app distribution briefly moved to the Apple App Store on 24 November 2026 before Build 105 IPA distribution resumed on 25 November 2026. Earlier upstream records are retained below for reference.
 
 > [!IMPORTANT]
 > **Distribution update - 25 November 2026**

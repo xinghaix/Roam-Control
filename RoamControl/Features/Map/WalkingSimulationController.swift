@@ -3,24 +3,6 @@ import Foundation
 import MapKit
 import Observation
 
-enum WalkingPace: Double, CaseIterable, Identifiable {
-    case relaxed = 1.0
-    case normal = 1.4
-    case brisk = 1.8
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .relaxed: "Relaxed"
-        case .normal: "Normal"
-        case .brisk: "Brisk"
-        }
-    }
-
-    var metresPerSecond: Double { rawValue }
-}
-
 enum WalkingSimulationPhase: Equatable {
     case idle
     case preparing
@@ -34,22 +16,52 @@ enum WalkingSimulationPhase: Equatable {
 @MainActor
 @Observable
 final class WalkingSimulationController {
+    private static let tickIntervalMilliseconds = 200
+    private static let recoveryWaypointSyncIntervalSeconds: TimeInterval = 4.0
+
     private(set) var phase: WalkingSimulationPhase = .idle
+    private(set) var mode: RouteMovementMode = .walking
+    private(set) var plannedRoute: PlannedRoute?
     private(set) var currentCoordinate: CLLocationCoordinate2D?
+    private(set) var currentHeading: CLLocationDirection = 0
     private(set) var distanceTravelled: CLLocationDistance = 0
     private(set) var totalDistance: CLLocationDistance = 0
-    var pace: WalkingPace = .normal
+    private(set) var currentSpeedMetresPerSecond: Double = 0
+    private(set) var remainingDuration: TimeInterval = 0
+    private(set) var isPausedAtManeuver = false
+
+    var targetSpeedMetresPerSecond: Double = RouteMovementMode.walking.defaultSpeedMetresPerSecond {
+        didSet {
+            let clamped = mode.clampedSpeed(targetSpeedMetresPerSecond)
+            if clamped != targetSpeedMetresPerSecond {
+                targetSpeedMetresPerSecond = clamped
+                return
+            }
+            motionEngine?.setTargetSpeed(clamped)
+            if let motionEngine {
+                remainingDuration = motionEngine.remainingDuration
+            }
+        }
+    }
 
     @ObservationIgnored
-    private var routePoints: [MKMapPoint] = []
-    @ObservationIgnored
-    private var cumulativeDistances: [CLLocationDistance] = []
+    private var motionEngine: RouteMotionEngine?
     @ObservationIgnored
     private(set) var destination: LocationTarget?
     @ObservationIgnored
     private var routeStart: LocationTarget?
     @ObservationIgnored
     private var movementTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var interpolationFromCoordinate: CLLocationCoordinate2D?
+    @ObservationIgnored
+    private var interpolationToCoordinate: CLLocationCoordinate2D?
+    @ObservationIgnored
+    private var interpolationStartDate: Date = .now
+    @ObservationIgnored
+    private var interpolationDuration: TimeInterval = RouteMotionEngine.deviceUpdateInterval
+    @ObservationIgnored
+    private var lastWaypointSyncDate: Date = .distantPast
 
     var progress: Double {
         guard totalDistance > 0 else { return 0 }
@@ -60,8 +72,12 @@ final class WalkingSimulationController {
         max(totalDistance - distanceTravelled, 0)
     }
 
-    var remainingDuration: TimeInterval {
-        remainingDistance / pace.metresPerSecond
+    var returnTripTitle: String {
+        mode.localizedReturnTripActionTitle
+    }
+
+    var isActivelyMoving: Bool {
+        phase == .walking
     }
 
     var locksDestination: Bool {
@@ -73,120 +89,221 @@ final class WalkingSimulationController {
         }
     }
 
-    func prepare(route: MKRoute, destination: LocationTarget) {
+    var routeCoordinateSource: CoordinateSource {
+        guard let plannedRoute else { return .mapSelection }
+        return plannedRoute.origin == .gpx ? .gpxImport : .mapSelection
+    }
+
+    func prepare(
+        route: PlannedRoute,
+        mode: RouteMovementMode,
+        destination: LocationTarget,
+        targetSpeed: Double? = nil
+    ) {
         movementTask?.cancel()
         movementTask = nil
 
-        let polyline = route.polyline
-        let points = polyline.points()
-        routePoints = (0..<polyline.pointCount).map { points[$0] }
-        cumulativeDistances = cumulativeDistanceValues(for: routePoints)
-        totalDistance = cumulativeDistances.last ?? route.distance
+        self.mode = mode
+        let resolvedSpeed = mode.clampedSpeed(targetSpeed ?? mode.defaultSpeedMetresPerSecond)
+        let engine = RouteMotionEngine(
+            route: route,
+            mode: mode,
+            targetSpeedMetresPerSecond: resolvedSpeed
+        )
+        motionEngine = engine
+        plannedRoute = route
+        targetSpeedMetresPerSecond = resolvedSpeed
+        totalDistance = route.totalDistance
         distanceTravelled = 0
+        currentSpeedMetresPerSecond = 0
+        remainingDuration = engine.remainingDuration
+        currentHeading = engine.currentHeading
+        isPausedAtManeuver = false
         currentCoordinate = nil
+        interpolationFromCoordinate = nil
+        interpolationToCoordinate = nil
         self.destination = destination
-        if let startCoordinate = routePoints.first?.coordinate {
+
+        if let startCoordinate = route.startCoordinate {
             routeStart = LocationTarget(
-                name: "Route Start",
-                subtitle: "Starting point for \(destination.name)",
+                name: AppLocalization.string("Route Start"),
+                subtitle: AppLocalization.format("Starting point for %@", destination.name),
                 latitude: startCoordinate.latitude,
-                longitude: startCoordinate.longitude
+                longitude: startCoordinate.longitude,
+                coordinateSource: route.origin == .gpx ? .gpxImport : .mapSelection
             )
         } else {
             routeStart = nil
         }
-        phase = routePoints.count >= 2 ? .idle : .failed("This walking route does not contain enough detail to simulate movement.")
+
+        phase = route.isValid
+            ? .idle
+            : .failed(AppLocalization.string("This route does not contain enough detail to simulate movement."))
     }
 
-    func prepareReturnTrip() -> LocationTarget? {
+    func prepareReturnTrip() -> (route: PlannedRoute, destination: LocationTarget)? {
         guard
             phase == .arrived,
+            let plannedRoute,
             let returnDestination = routeStart,
-            let previousDestination = destination,
-            routePoints.count >= 2
+            let previousDestination = destination
         else { return nil }
 
         movementTask?.cancel()
         movementTask = nil
-        routePoints.reverse()
-        cumulativeDistances = cumulativeDistanceValues(for: routePoints)
-        totalDistance = cumulativeDistances.last ?? totalDistance
+
+        let reversedRoute = plannedRoute.reversed(destinationName: returnDestination.name)
+        let engine = RouteMotionEngine(
+            route: reversedRoute,
+            mode: mode,
+            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond
+        )
+        motionEngine = engine
+        self.plannedRoute = reversedRoute
+        totalDistance = reversedRoute.totalDistance
         distanceTravelled = 0
+        currentSpeedMetresPerSecond = 0
+        remainingDuration = engine.remainingDuration
+        currentHeading = engine.currentHeading
+        isPausedAtManeuver = false
         currentCoordinate = nil
+        interpolationFromCoordinate = nil
+        interpolationToCoordinate = nil
         destination = returnDestination
         routeStart = previousDestination
         phase = .idle
-        return returnDestination
+        return (reversedRoute, returnDestination)
+    }
+
+    func interpolatedCoordinate(at date: Date) -> CLLocationCoordinate2D? {
+        guard let currentCoordinate else { return nil }
+        guard phase == .walking,
+              !isPausedAtManeuver,
+              let from = interpolationFromCoordinate,
+              let to = interpolationToCoordinate
+        else {
+            return currentCoordinate
+        }
+
+        let elapsed = date.timeIntervalSince(interpolationStartDate)
+        let duration = max(interpolationDuration, 0.05)
+        let fraction = min(max(elapsed / duration, 0.0), 1.0)
+        return RouteMotionEngine.interpolatedCoordinate(from: from, to: to, fraction: fraction)
     }
 
     func start(using appModel: AppModel) async {
         guard
-            !routePoints.isEmpty,
+            let route = plannedRoute,
+            let startCoordinate = route.startCoordinate,
             let destination,
             phase == .idle || isFailed
         else { return }
+
         guard case .paired = appModel.pairingStatus else {
-            phase = .failed("Pair this iPhone before starting a walking session.")
+            switch mode {
+            case .walking:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a walking session."))
+            case .cycling:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a cycling session."))
+            case .driving:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a driving session."))
+            }
             return
         }
 
         movementTask?.cancel()
+        movementTask = nil
+
+        let engine = RouteMotionEngine(
+            route: route,
+            mode: mode,
+            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond
+        )
+        motionEngine = engine
         distanceTravelled = 0
-        currentCoordinate = routePoints[0].coordinate
+        currentSpeedMetresPerSecond = 0
+        remainingDuration = engine.remainingDuration
+        currentHeading = engine.currentHeading
+        isPausedAtManeuver = false
+        currentCoordinate = startCoordinate
+        interpolationFromCoordinate = startCoordinate
+        interpolationToCoordinate = startCoordinate
+        interpolationStartDate = .now
+        lastWaypointSyncDate = .now
         phase = .preparing
 
-        await appModel.startWalkingLocationSession(
-            at: movementTarget(at: routePoints[0].coordinate, destination: destination),
+        await appModel.startRouteSession(
+            at: movementTarget(at: startCoordinate, destination: destination),
             destination: destination,
-            paceMetresPerSecond: pace.metresPerSecond
+            mode: mode,
+            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond,
+            origin: route.origin,
+            routeCoordinates: route.coordinates
         )
 
-        if case .idle = appModel.deviceSession.phase, phase == .preparing {
-            phase = .failed("Roam Control could not start the walking session.")
+        if case .active = appModel.deviceSession.phase, phase == .preparing {
+            phase = .walking
+            beginMovement(using: appModel)
+        } else if case .idle = appModel.deviceSession.phase, phase == .preparing {
+            switch mode {
+            case .walking:
+                phase = .failed(AppLocalization.string("Roam Control could not start the walking session."))
+            case .cycling:
+                phase = .failed(AppLocalization.string("Roam Control could not start the cycling session."))
+            case .driving:
+                phase = .failed(AppLocalization.string("Roam Control could not start the driving session."))
+            }
         }
     }
 
     func togglePause() {
         switch phase {
         case .walking:
+            motionEngine?.setUserPaused(true)
+            currentSpeedMetresPerSecond = 0
+            isPausedAtManeuver = false
+            interpolationFromCoordinate = currentCoordinate
+            interpolationToCoordinate = currentCoordinate
             phase = .paused
         case .paused:
+            motionEngine?.setUserPaused(false)
             phase = .walking
         case .idle, .preparing, .arrived, .stopping, .failed:
             break
         }
     }
 
-    func stop(using deviceSession: LocalDeviceSessionCoordinator) {
+    func stop(using appModel: AppModel) {
         guard locksDestination || isFailed else { return }
         movementTask?.cancel()
         movementTask = nil
 
-        if case .idle = deviceSession.phase {
-            currentCoordinate = nil
-            distanceTravelled = 0
+        if case .idle = appModel.deviceSession.phase {
+            clearActiveMotionState()
             phase = .idle
             return
         }
 
         phase = .stopping
-        deviceSession.stop()
+        appModel.stopLocationSession()
     }
 
     func handleDeviceSessionPhase(
         _ devicePhase: DeviceSessionPhase,
-        deviceSession: LocalDeviceSessionCoordinator
+        appModel: AppModel
     ) {
         switch devicePhase {
         case .active:
-            guard phase == .preparing else { return }
-            phase = .walking
-            beginMovement(using: deviceSession)
+            if phase == .preparing {
+                phase = .walking
+                beginMovement(using: appModel)
+            }
 
         case .stopping:
             if locksDestination || isFailed {
                 movementTask?.cancel()
                 movementTask = nil
+                currentSpeedMetresPerSecond = 0
                 phase = .stopping
             }
 
@@ -194,15 +311,14 @@ final class WalkingSimulationController {
             guard phase == .stopping else { return }
             movementTask?.cancel()
             movementTask = nil
-            currentCoordinate = nil
-            distanceTravelled = 0
+            clearActiveMotionState()
             phase = .idle
 
         case .failed(let message):
             guard locksDestination || phase == .preparing else { return }
             movementTask?.cancel()
             movementTask = nil
-            currentCoordinate = nil
+            clearActiveMotionState()
             phase = .failed(message)
 
         case .startingTunnel, .discovering, .verifyingTunnel, .connecting:
@@ -213,62 +329,115 @@ final class WalkingSimulationController {
     func reset() {
         movementTask?.cancel()
         movementTask = nil
-        routePoints = []
-        cumulativeDistances = []
+        motionEngine = nil
+        plannedRoute = nil
         destination = nil
         routeStart = nil
-        currentCoordinate = nil
-        distanceTravelled = 0
+        clearActiveMotionState()
         totalDistance = 0
+        remainingDuration = 0
         phase = .idle
     }
+
+    // MARK: - Private Movement Loop (5 Hz / 200 ms)
 
     private var isFailed: Bool {
         if case .failed = phase { return true }
         return false
     }
 
-    private func beginMovement(using deviceSession: LocalDeviceSessionCoordinator) {
+    private func clearActiveMotionState() {
+        currentCoordinate = nil
+        interpolationFromCoordinate = nil
+        interpolationToCoordinate = nil
+        distanceTravelled = 0
+        currentSpeedMetresPerSecond = 0
+        isPausedAtManeuver = false
+    }
+
+    private func beginMovement(using appModel: AppModel) {
         movementTask?.cancel()
-        movementTask = Task { @MainActor [weak self, weak deviceSession] in
+        movementTask = Task { @MainActor [weak self, weak appModel] in
             var lastTick = Date.now
 
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled, let self, let deviceSession else { return }
+                try? await Task.sleep(for: .milliseconds(Self.tickIntervalMilliseconds))
+                guard !Task.isCancelled, let self, let appModel else { return }
 
                 let now = Date.now
-                let elapsed = now.timeIntervalSince(lastTick)
+                let elapsed = min(max(now.timeIntervalSince(lastTick), 0.01), 5.0)
                 lastTick = now
 
                 if self.phase == .paused {
+                    self.currentSpeedMetresPerSecond = 0
+                    self.interpolationFromCoordinate = self.currentCoordinate
+                    self.interpolationToCoordinate = self.currentCoordinate
                     continue
                 }
-                guard self.phase == .walking, let destination = self.destination else { return }
 
-                self.distanceTravelled = min(
-                    self.totalDistance,
-                    self.distanceTravelled + (self.pace.metresPerSecond * elapsed)
-                )
+                guard self.phase == .walking,
+                      let destination = self.destination,
+                      var engine = self.motionEngine
+                else { return }
 
-                guard let coordinate = self.coordinate(at: self.distanceTravelled) else {
-                    self.phase = .failed("Roam Control could not follow this walking route.")
-                    return
+                // Hold in place while bounded connection recovery reconnects the session.
+                if appModel.deviceSession.isRecoveringConnection {
+                    self.currentSpeedMetresPerSecond = 0
+                    self.interpolationFromCoordinate = self.currentCoordinate
+                    self.interpolationToCoordinate = self.currentCoordinate
+                    continue
                 }
 
-                self.currentCoordinate = coordinate
-                let reachedDestination = self.distanceTravelled >= self.totalDistance
-                let target = reachedDestination
+                let previousCoordinate = self.currentCoordinate ?? engine.currentCoordinate
+                let snapshot = engine.step(dt: elapsed)
+                self.motionEngine = engine
+
+                self.interpolationFromCoordinate = previousCoordinate
+                self.interpolationToCoordinate = snapshot.coordinate
+                self.interpolationStartDate = now
+                self.interpolationDuration = RouteMotionEngine.deviceUpdateInterval
+
+                self.currentCoordinate = snapshot.coordinate
+                self.currentHeading = snapshot.heading
+                self.distanceTravelled = snapshot.distanceTravelled
+                self.currentSpeedMetresPerSecond = snapshot.currentSpeedMetresPerSecond
+                self.remainingDuration = snapshot.remainingDuration
+                self.isPausedAtManeuver = snapshot.isPausedAtManeuver
+
+                if now.timeIntervalSince(self.lastWaypointSyncDate) >= Self.recoveryWaypointSyncIntervalSeconds {
+                    self.lastWaypointSyncDate = now
+                    appModel.updateActiveRouteRemainingCoordinates(
+                        self.remainingCoordinates(from: snapshot.distanceTravelled, current: snapshot.coordinate)
+                    )
+                }
+
+                let target = snapshot.hasArrived
                     ? destination
-                    : self.movementTarget(at: coordinate, destination: destination)
+                    : self.movementTarget(at: snapshot.coordinate, destination: destination)
 
-                guard deviceSession.updateLocation(target) == .updated else {
-                    self.phase = .failed("The active location session ended before the walk finished.")
+                let updateResult = appModel.updateSimulatedLocation(target, recordHistory: false)
+                switch updateResult {
+                case .updated:
+                    break
+                case .unavailable:
+                    if appModel.deviceSession.isRecoveringConnection {
+                        continue
+                    }
+                    self.phase = .failed(AppLocalization.string("The active location session ended before the route finished."))
+                    return
+                case .failed:
+                    self.phase = .failed(AppLocalization.string("Roam Control could not update the active location."))
                     return
                 }
 
-                if reachedDestination {
+                if snapshot.hasArrived {
                     self.currentCoordinate = destination.coordinate
+                    self.interpolationFromCoordinate = destination.coordinate
+                    self.interpolationToCoordinate = destination.coordinate
+                    self.currentSpeedMetresPerSecond = 0
+                    self.remainingDuration = 0
+                    self.isPausedAtManeuver = false
+                    appModel.updateActiveRouteRemainingCoordinates([])
                     self.phase = .arrived
                     return
                 }
@@ -276,52 +445,40 @@ final class WalkingSimulationController {
         }
     }
 
-    private func cumulativeDistanceValues(for points: [MKMapPoint]) -> [CLLocationDistance] {
-        guard !points.isEmpty else { return [] }
-
-        var values: [CLLocationDistance] = [0]
-        values.reserveCapacity(points.count)
-        for index in 1..<points.count {
-            values.append(
-                values[index - 1] + points[index - 1].distance(to: points[index])
-            )
+    private func remainingCoordinates(
+        from travelledDistance: CLLocationDistance,
+        current: CLLocationCoordinate2D
+    ) -> [CLLocationCoordinate2D] {
+        guard let plannedRoute else { return [] }
+        var remaining: [CLLocationCoordinate2D] = [current]
+        for (index, cumulative) in plannedRoute.cumulativeDistances.enumerated()
+        where cumulative > travelledDistance + 0.5
+        {
+            remaining.append(plannedRoute.coordinates[index])
         }
-        return values
-    }
-
-    private func coordinate(at distance: CLLocationDistance) -> CLLocationCoordinate2D? {
-        guard let first = routePoints.first else { return nil }
-        guard routePoints.count > 1, totalDistance > 0 else { return first.coordinate }
-        if distance <= 0 { return first.coordinate }
-        if distance >= totalDistance { return routePoints.last?.coordinate }
-
-        guard let upperIndex = cumulativeDistances.firstIndex(where: { $0 >= distance }) else {
-            return routePoints.last?.coordinate
-        }
-        let lowerIndex = max(upperIndex - 1, 0)
-        let lowerDistance = cumulativeDistances[lowerIndex]
-        let upperDistance = cumulativeDistances[upperIndex]
-        let segmentLength = upperDistance - lowerDistance
-        guard segmentLength > 0 else { return routePoints[upperIndex].coordinate }
-
-        let fraction = (distance - lowerDistance) / segmentLength
-        let start = routePoints[lowerIndex]
-        let end = routePoints[upperIndex]
-        return MKMapPoint(
-            x: start.x + ((end.x - start.x) * fraction),
-            y: start.y + ((end.y - start.y) * fraction)
-        ).coordinate
+        return remaining
     }
 
     private func movementTarget(
         at coordinate: CLLocationCoordinate2D,
         destination: LocationTarget
     ) -> LocationTarget {
-        LocationTarget(
-            name: "Walking to \(destination.name)",
-            subtitle: "\(Int((progress * 100).rounded()))% complete",
+        let name: String
+        switch mode {
+        case .walking:
+            name = AppLocalization.format("Walking to %@", destination.name)
+        case .cycling:
+            name = AppLocalization.format("Cycling to %@", destination.name)
+        case .driving:
+            name = AppLocalization.format("Driving to %@", destination.name)
+        }
+
+        return LocationTarget(
+            name: name,
+            subtitle: AppLocalization.format("%lld%% complete", Int((progress * 100).rounded())),
             latitude: coordinate.latitude,
-            longitude: coordinate.longitude
+            longitude: coordinate.longitude,
+            coordinateSource: routeCoordinateSource
         )
     }
 }

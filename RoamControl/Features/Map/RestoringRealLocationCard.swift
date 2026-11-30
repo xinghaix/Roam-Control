@@ -14,11 +14,11 @@ struct RestoringRealLocationCard: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(22)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.cardCornerRadius)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Location simulation stopped. Waiting for a fresh location from this iPhone.")
     }

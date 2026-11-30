@@ -23,7 +23,12 @@ struct LanguagePickerView: View {
             } header: {
                 Text("Automatic")
             } footer: {
-                Text("Follows your iPhone's preferred language list. Currently resolves to \(AppLanguage.system.resolvedLanguage().englishTitle).")
+                Text(
+                    AppLocalization.format(
+                        "Follows your iPhone's preferred language list. Currently resolves to %@.",
+                        AppLanguage.system.resolvedLanguage().localizedTitle
+                    )
+                )
             }
 
             Section {
@@ -42,6 +47,8 @@ struct LanguagePickerView: View {
 
     private func languageRow(for language: AppLanguage) -> some View {
         let isSelected = selectedLanguage == language
+        let primaryTitle = language.localizedTitle
+        let subtitle = language.localizedSubtitle
 
         return Button {
             selectedLanguage = language
@@ -49,14 +56,19 @@ struct LanguagePickerView: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(BiDiIsolation.isolateLTR(language.englishTitle))
+                    Text(primaryTitle)
                         .font(.body.weight(isSelected ? .semibold : .regular))
                         .foregroundStyle(.primary)
 
-                    Text(language.nativeSubtitle)
+                    Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .environment(\.layoutDirection, language.isRightToLeft ? .rightToLeft : .leftToRight)
+                        .environment(
+                            \.layoutDirection,
+                            language == .system
+                                ? (AppLocalization.resolvedLanguage.isRightToLeft ? .rightToLeft : .leftToRight)
+                                : (language.isRightToLeft ? .rightToLeft : .leftToRight)
+                        )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -72,7 +84,7 @@ struct LanguagePickerView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(language.englishTitle), \(language.nativeSubtitle)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", primaryTitle, subtitle))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
     }
 }

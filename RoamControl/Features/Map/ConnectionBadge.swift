@@ -2,12 +2,19 @@ import SwiftUI
 
 struct ConnectionBadge: View {
     let state: ConnectionState
+    var isRecoveringConnection = false
 
     var body: some View {
         HStack(spacing: 7) {
-            Circle()
-                .fill(color)
-                .frame(width: 8, height: 8)
+            if isRecoveringConnection {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(.orange)
+            } else {
+                Circle()
+                    .fill(color)
+                    .frame(width: 8, height: 8)
+            }
 
             Text(label)
                 .font(.caption.weight(.semibold))
@@ -19,29 +26,34 @@ struct ConnectionBadge: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: 44)
-        .background(.regularMaterial, in: Capsule())
-        .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
+        .roamGlassPill(tint: isRecoveringConnection ? .orange.opacity(0.15) : nil, interactive: true)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Connection status: \(label)")
+        .accessibilityLabel(AppLocalization.format("Connection status: %@", label))
     }
 
     private var label: String {
+        if isRecoveringConnection {
+            return AppLocalization.string("Reconnecting…")
+        }
         switch state {
-        case .notConfigured: "Set up iPhone"
-        case .ready: "Ready"
-        case .connecting: "Connecting…"
-        case .active: "Session active"
-        case .failed: "Connection error"
+        case .notConfigured: return AppLocalization.string("Set up iPhone")
+        case .ready: return AppLocalization.string("Ready")
+        case .connecting: return AppLocalization.string("Connecting…")
+        case .active: return AppLocalization.string("Session active")
+        case .failed: return AppLocalization.string("Connection error")
         }
     }
 
     private var color: Color {
+        if isRecoveringConnection {
+            return .orange
+        }
         switch state {
-        case .notConfigured: .orange
-        case .ready: .green
-        case .connecting: .blue
-        case .active: .blue
-        case .failed: .red
+        case .notConfigured: return .orange
+        case .ready: return .green
+        case .connecting: return .blue
+        case .active: return .blue
+        case .failed: return .red
         }
     }
 }

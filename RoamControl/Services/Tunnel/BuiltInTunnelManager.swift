@@ -136,6 +136,10 @@ final class BuiltInTunnelManager {
         }
     }
 
+    var localizedStatusTitle: String {
+        AppLocalization.string(statusTitle)
+    }
+
     @discardableResult
     func setLocalAddress(_ candidate: String) -> Bool {
         guard let normalized = BuiltInTunnelAddressValidator.normalizedCIDR(candidate) else {

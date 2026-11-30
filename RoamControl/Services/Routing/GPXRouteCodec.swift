@@ -33,21 +33,37 @@ enum GPXCodecError: Error, LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .emptyData:
-            "The selected GPX file is empty."
+            AppLocalization.string("The selected GPX file is empty.")
         case .malformedXML(let detail):
-            "The GPX file could not be read because its XML is malformed (\(detail))."
+            AppLocalization.format(
+                "The GPX file could not be read because its XML is malformed (%@).",
+                detail
+            )
         case .multipleTrackSegments(let count):
-            "This GPX file contains \(count) separate track segments. Roam Control only imports a single continuous track segment."
+            AppLocalization.format(
+                "This GPX file contains %lld separate track segments. Roam Control only imports a single continuous track segment.",
+                count
+            )
         case .multipleRoutes(let count):
-            "This GPX file contains \(count) separate routes. Roam Control only imports a single continuous route."
+            AppLocalization.format(
+                "This GPX file contains %lld separate routes. Roam Control only imports a single continuous route.",
+                count
+            )
         case .invalidCoordinate(let latitude, let longitude):
-            "The GPX file contains an invalid coordinate (lat: \(latitude ?? "missing"), lon: \(longitude ?? "missing"))."
+            AppLocalization.format(
+                "The GPX file contains an invalid coordinate (lat: %@, lon: %@).",
+                latitude.map(BiDiIsolation.isolateLTR) ?? AppLocalization.string("missing"),
+                longitude.map(BiDiIsolation.isolateLTR) ?? AppLocalization.string("missing")
+            )
         case .noTrackOrRouteFound:
-            "No track or route points were found in the GPX file."
+            AppLocalization.string("No track or route points were found in the GPX file.")
         case .insufficientPoints(let count):
-            "The GPX route must contain at least 2 distinct points (found \(count))."
+            AppLocalization.format(
+                "The GPX route must contain at least 2 distinct points (found %lld).",
+                count
+            )
         case .encodingFailed:
-            "Failed to encode GPX track XML as UTF-8."
+            AppLocalization.string("Failed to encode GPX track XML as UTF-8.")
         }
     }
 }
@@ -80,7 +96,8 @@ enum GPXRouteCodec: Sendable {
         }
 
         if !succeeded {
-            let reason = parser.parserError?.localizedDescription ?? "Unknown XML syntax error"
+            let reason = parser.parserError?.localizedDescription
+                ?? AppLocalization.string("Unknown XML syntax error")
             throw GPXCodecError.malformedXML(reason)
         }
 

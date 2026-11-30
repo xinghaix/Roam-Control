@@ -26,7 +26,9 @@ def function_body(source: str, signature: str) -> str:
 # 1. Xcode project: automated build timestamp phase, no hardcoded stale timestamp, built-in tunnel extension.
 project = (ROOT / "RoamControl.xcodeproj/project.pbxproj").read_text()
 assert len(re.findall(r"CURRENT_PROJECT_VERSION = \d+;", project)) == 4
+assert project.count("CURRENT_PROJECT_VERSION = 105;") == 4
 assert len(re.findall(r"MARKETING_VERSION = [0-9.]+;", project)) == 4
+assert project.count("MARKETING_VERSION = 0.9.9;") == 4
 assert 'ROAMCONTROL_BUILD_TIMESTAMP = "2026-09-14T20:11:19Z";' not in project
 assert "PBXShellScriptBuildPhase" in project
 assert "RoamControlBuildTimestamp" in project
@@ -169,5 +171,19 @@ assert "Location task registration:" in diagnostics
 assert "Pairing task configuration:" in diagnostics
 assert "Pairing task registration:" in diagnostics
 assert "Location data: Not included" in diagnostics
+
+# 8. Immediate locale/RTL wiring and interface-bound reachability probe invariants.
+app_entry = (ROOT / "RoamControl/App/RoamControlApp.swift").read_text()
+assert r".environment(\.locale, appModel.resolvedLocale)" in app_entry
+assert r".environment(\.layoutDirection, appModel.layoutDirection)" in app_entry
+
+diag_coordinator = (ROOT / "RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator.swift").read_text()
+tunnel_mode = (ROOT / "RoamControl/Services/Tunnel/TunnelMode.swift").read_text()
+assert "rc_probe_peer_tcp(" in tunnel_mode
+assert "TunnelPeerProber.doubleCheckReachable(" in session
+assert "TunnelPeerProber.doubleCheckReachable(" in diag_coordinator
+assert "NWConnection" not in session
+assert "NWConnection" not in diag_coordinator
+assert "NWConnection" not in tunnel_mode
 
 print("Release, scheduler independence, build-timestamp, and anti-telemetry invariants passed; no network requests made.")

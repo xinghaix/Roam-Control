@@ -44,6 +44,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     private static let tunnelPeerAddress = BuiltInTunnelAddressValidator.peerAddress
     private static let minimumRestorationDisplayDuration: TimeInterval = 1.2
+    private static let serviceProbeTimeoutMilliseconds: UInt32 = 1200
+    private static let maxActiveSessionReconnectAttempts = 2
+    private static let recoveryDiscoveryTimeoutSeconds = 12
 
     private(set) var phase: DeviceSessionPhase = .idle {
         didSet {
@@ -78,6 +81,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private(set) var activeSessionUsesBuiltInVPN = false
 
     private(set) var restorationStatus = "Not requested"
+    private(set) var isRecoveringConnection = false
+    private(set) var lastLocationWriteDate: Date?
+    private(set) var lastLocationWriteError: String?
     private(set) var schedulerFailureReason: SchedulerFailureReason?
     private(set) var taskConfigurationStatus: BackgroundTaskConfigurationStatus = .notChecked
     private(set) var taskRegistrationStatus: BackgroundTaskRegistrationStatus = .notAttempted
@@ -117,6 +123,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var mobileDataGuidanceDelay: Task<Void, Never>?
     private var externalAppLaunchDelayTask: Task<Void, Never>?
     private var tunnelRetryTask: Task<Void, Never>?
+    private var activeSessionReconnectTask: Task<Void, Never>?
     private var pendingSession: PendingSession?
     private var resolvedService: RemotePairingService?
     private var sawNonMatchingService = false
@@ -135,6 +142,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var schedulerRegistrationAccepted = false
     private var workerIsRunning = false
     private var cancellationRequested = false
+    private var wasActiveBeforeUnexpectedEnd = false
+    private var activeSessionReconnectAttempts = 0
     private var pendingFailureMessage: String?
     private var restorationDisplayStartDate: Date?
 
@@ -179,6 +188,13 @@ final class LocalDeviceSessionCoordinator: NSObject {
         lastFailureStage = nil
         lastFailureDisposition = nil
         restorationStatus = "Not requested"
+        isRecoveringConnection = false
+        wasActiveBeforeUnexpectedEnd = false
+        activeSessionReconnectAttempts = 0
+        activeSessionReconnectTask?.cancel()
+        activeSessionReconnectTask = nil
+        lastLocationWriteDate = nil
+        lastLocationWriteError = nil
 
 #if targetEnvironment(simulator)
         phase = .failed("A real iPhone is required to start a location session.")
@@ -217,10 +233,14 @@ final class LocalDeviceSessionCoordinator: NSObject {
         else { return .unavailable }
 
         guard rc_location_session_update(activeSession, target.latitude, target.longitude) == 0 else {
-            fail("Roam Control could not update the active location.")
+            let errorMessage = "Roam Control could not update the active location."
+            lastLocationWriteError = errorMessage
+            fail(errorMessage)
             return .failed
         }
 
+        lastLocationWriteDate = .now
+        lastLocationWriteError = nil
         self.pendingSession = PendingSession(
             pairingRecord: pendingSession.pairingRecord,
             target: target
@@ -338,6 +358,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     func stop() {
         backgroundKeepAlive.stop()
+        activeSessionReconnectTask?.cancel()
+        activeSessionReconnectTask = nil
+        isRecoveringConnection = false
+        wasActiveBeforeUnexpectedEnd = false
+        activeSessionReconnectAttempts = 0
         mobileDataGuidance = nil
         switch phase {
         case .idle:
@@ -572,8 +597,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
         }
 
         if reportTimeout {
+            let timeoutSeconds = isRecoveringConnection ? Self.recoveryDiscoveryTimeoutSeconds : 30
             discoveryTimeout = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(30))
+                try? await Task.sleep(for: .seconds(timeoutSeconds))
                 guard !Task.isCancelled, let self,
                       self.phase == .discovering || self.phase == .verifyingTunnel else { return }
                 let provider = self.currentTunnelProvider
@@ -587,8 +613,17 @@ final class LocalDeviceSessionCoordinator: NSObject {
                         ? "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again."
                         : "Roam Control could not verify 10.7.0.1 reflection through \(provider.shortTitle). Confirm it is connected with the reflection module enabled, or switch to Built-in VPN."
                 }
-                self.tunnelSelection.markFailed(provider, reason: message)
-                self.fail(message)
+                if
+                    self.isRecoveringConnection,
+                    !self.cancellationRequested,
+                    self.pendingSession != nil,
+                    self.activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts
+                {
+                    self.scheduleActiveSessionReconnect(after: message)
+                } else {
+                    self.tunnelSelection.markFailed(provider, reason: message)
+                    self.fail(message)
+                }
             }
         }
     }
@@ -665,6 +700,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         phase = .verifyingTunnel
 
         let usesBuiltIn = activeSessionUsesBuiltInVPN
+        let timeoutMilliseconds = Self.serviceProbeTimeoutMilliseconds
         serviceProbeTask = Task { @MainActor [weak self] in
             guard let self else { return }
 
@@ -680,7 +716,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             let reachable = await TunnelPeerProber.doubleCheckReachable(
                 peerAddress: Self.tunnelPeerAddress,
                 port: service.port,
-                timeoutMilliseconds: 1200
+                timeoutMilliseconds: timeoutMilliseconds
             )
             guard !Task.isCancelled else { return }
             self.serviceProbeTask = nil
@@ -713,6 +749,36 @@ final class LocalDeviceSessionCoordinator: NSObject {
             }
             cleanupDiscovery()
             submitLocationTask()
+            return
+        }
+
+        if isRecoveringConnection {
+            guard serviceProbeAttemptCount < 3 else {
+                serviceProbeAttemptCount = 0
+                let provider = currentTunnelProvider
+                let message = provider.isBuiltIn
+                    ? "Roam Control could not reach the iPhone through the local device tunnel."
+                    : "Roam Control could not verify 10.7.0.1 reflection through \(provider.shortTitle). Confirm it is connected with the reflection module enabled, or switch to Built-in VPN."
+                if
+                    !cancellationRequested,
+                    pendingSession != nil,
+                    activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts
+                {
+                    scheduleActiveSessionReconnect(after: message)
+                } else {
+                    tunnelSelection.markFailed(provider, reason: message)
+                    fail(message)
+                }
+                return
+            }
+
+            serviceProbeRetryTask?.cancel()
+            serviceProbeRetryTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled, let self else { return }
+                self.serviceProbeRetryTask = nil
+                self.verifyServiceIsReachable(service)
+            }
             return
         }
 
@@ -879,6 +945,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         guard workerIsRunning, !cancellationRequested, let target = pendingSession?.target else { return }
         mobileDataDiscoveryLoopTask?.cancel()
         mobileDataDiscoveryLoopTask = nil
+        wasActiveBeforeUnexpectedEnd = true
+        isRecoveringConnection = false
+        activeSessionReconnectAttempts = 0
+        lastLocationWriteDate = .now
+        lastLocationWriteError = nil
         backgroundKeepAlive.start()
         phase = .active(target)
         if mobileDataGuidance == .turnOff {
@@ -899,6 +970,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
         if let pendingFailureMessage {
             self.pendingFailureMessage = nil
+            isRecoveringConnection = false
+            wasActiveBeforeUnexpectedEnd = false
+            activeSessionReconnectAttempts = 0
             mobileDataGuidance = nil
             clearPendingSession()
             closeBuiltInVPNIfUsedBySession()
@@ -908,6 +982,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
         if cancellationRequested {
             cancellationRequested = false
+            isRecoveringConnection = false
+            wasActiveBeforeUnexpectedEnd = false
+            activeSessionReconnectAttempts = 0
             if case .failure(let message) = outcome,
                message != "The location session was stopped." {
                 restorationStatus = "Stop not confirmed; real location unverified"
@@ -927,11 +1004,36 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
         switch outcome {
         case .success:
+            isRecoveringConnection = false
+            wasActiveBeforeUnexpectedEnd = false
+            activeSessionReconnectAttempts = 0
             mobileDataGuidance = nil
             clearPendingSession()
             closeBuiltInVPNIfUsedBySession()
             phase = .idle
         case .failure(let message):
+            if wasActiveBeforeUnexpectedEnd {
+                lastLocationWriteError = message
+                if
+                    !cancellationRequested,
+                    pendingSession != nil,
+                    isAutomaticallyReconnectableActiveDrop(message),
+                    activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts
+                {
+                    scheduleActiveSessionReconnect(after: message)
+                    return
+                }
+
+                isRecoveringConnection = false
+                wasActiveBeforeUnexpectedEnd = false
+                activeSessionReconnectAttempts = 0
+                mobileDataGuidance = nil
+                clearPendingSession()
+                closeBuiltInVPNIfUsedBySession()
+                phase = .failed(message)
+                return
+            }
+
             if isRecoverableTunnelConnectionFailure(message) {
                 let stage = FailureStage.classify(message, fallback: .locationUnknown)
                 lastFailureStage = stage
@@ -971,6 +1073,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         backgroundKeepAlive.stop()
         tunnelStartupTask?.cancel()
         tunnelStartupTask = nil
+        activeSessionReconnectTask?.cancel()
+        activeSessionReconnectTask = nil
+        isRecoveringConnection = false
+        wasActiveBeforeUnexpectedEnd = false
+        activeSessionReconnectAttempts = 0
         mobileDataGuidance = nil
         cleanupDiscovery()
 
@@ -1019,6 +1126,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         backgroundKeepAlive.stop()
         tunnelStartupTask?.cancel()
         tunnelStartupTask = nil
+        activeSessionReconnectTask?.cancel()
+        activeSessionReconnectTask = nil
+        isRecoveringConnection = false
+        wasActiveBeforeUnexpectedEnd = false
+        activeSessionReconnectAttempts = 0
         automaticDiscoveryTask?.cancel()
         automaticDiscoveryTask = nil
         networkDecisionTask?.cancel()
@@ -1031,6 +1143,115 @@ final class LocalDeviceSessionCoordinator: NSObject {
         hasRetriedTunnelThisAttempt = false
         hasOpenedExternalAppThisAttempt = false
         isMobileDataStartupMode = false
+    }
+
+    private func scheduleActiveSessionReconnect(after message: String) {
+        guard
+            !cancellationRequested,
+            pendingSession != nil,
+            activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts
+        else {
+            fail(message)
+            return
+        }
+
+        activeSessionReconnectAttempts += 1
+        let stage = FailureStage.classify(message, fallback: .locationUnknown)
+        lastFailureStage = stage
+        lastFailureDisposition = .recoverable
+        onRecoveryNeeded?(failureSnapshot(stage: stage, disposition: .recoverable))
+
+        isRecoveringConnection = true
+        resolvedService = nil
+        mobileDataGuidance = nil
+        cleanupDiscovery()
+        phase = .discovering
+
+        let backoffMilliseconds = activeSessionReconnectAttempts * 1_200
+        activeSessionReconnectTask?.cancel()
+        activeSessionReconnectTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(backoffMilliseconds))
+            } catch {
+                return
+            }
+            guard
+                let self,
+                !Task.isCancelled,
+                !self.cancellationRequested,
+                self.isRecoveringConnection,
+                self.pendingSession != nil,
+                !self.workerIsRunning
+            else { return }
+            self.activeSessionReconnectTask = nil
+
+            if self.activeSessionUsesBuiltInVPN {
+                await self.builtInTunnel.refresh()
+                guard
+                    !Task.isCancelled,
+                    !self.cancellationRequested,
+                    self.isRecoveringConnection,
+                    self.pendingSession != nil,
+                    !self.workerIsRunning
+                else { return }
+
+                if !self.builtInTunnel.isConnected {
+                    let connected = await self.builtInTunnel.ensureConnectedForSession()
+                    guard
+                        !Task.isCancelled,
+                        !self.cancellationRequested,
+                        self.isRecoveringConnection,
+                        self.pendingSession != nil,
+                        !self.workerIsRunning
+                    else { return }
+
+                    guard connected, self.builtInTunnel.isConnected else {
+                        let tunnelError = self.builtInTunnel.lastError
+                            ?? "Roam Control could not start its built-in VPN tunnel."
+                        if self.activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts {
+                            self.scheduleActiveSessionReconnect(after: tunnelError)
+                        } else {
+                            self.tunnelSelection.markFailed(.builtIn, reason: tunnelError)
+                            self.fail(tunnelError)
+                        }
+                        return
+                    }
+                }
+            }
+
+            self.beginDiscovery(
+                reportTimeout: true,
+                openExternalAppIfUnavailable: false,
+                showConnectionHelpIfUnavailable: false
+            )
+        }
+    }
+
+    private func isAutomaticallyReconnectableActiveDrop(_ message: String) -> Bool {
+        if message.localizedCaseInsensitiveContains("physical iPhone")
+            || message.localizedCaseInsensitiveContains("entitlement")
+            || message.localizedCaseInsensitiveContains("kept Roam Control's built-in VPN disabled")
+            || message.localizedCaseInsensitiveContains("is not installed.")
+        {
+            return false
+        }
+        let stage = FailureStage.classify(message, fallback: .locationUnknown)
+        switch stage {
+        case .locationActiveWrite,
+             .locationEngine,
+             .vpnConnection,
+             .tunnelCreation,
+             .tunnelConnection,
+             .tunnelSecurity,
+             .serviceDirectory,
+             .serviceHandshake,
+             .locationService,
+             .locationInitialWrite,
+             .discovery:
+            return true
+        default:
+            return false
+        }
     }
 
     private func finishCancelledLocationSession() {
