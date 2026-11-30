@@ -15,127 +15,22 @@ struct SettingsView: View {
     @State private var isReplayingOnboarding = false
     @State private var isConfirmingReset = false
     @State private var resetError: String?
+    @State private var updateDismissalRevision = 0
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Appearance") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Theme")
-                            .font(.subheadline.weight(.medium))
-
-                        themePicker
-                    }
-                    .padding(.vertical, 4)
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Map Style")
-                            .font(.subheadline.weight(.medium))
-
-                        mapStylePicker
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section("Device") {
-                    NavigationLink {
-                        BuiltInTunnelSettingsView()
-                            .environment(appModel)
-                    } label: {
-                        HStack {
-                            Label("Built-in VPN Tunnel", systemImage: "lock.shield")
-                            Spacer()
-                            Text(appModel.deviceSession.builtInTunnel.statusTitle)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    NavigationLink {
-                        ConnectionHealthView()
-                            .environment(appModel)
-                    } label: {
-                        Label("Connection Health", systemImage: "stethoscope")
-                    }
-
-                    Button {
-                        isShowingDeviceSetup = true
-                    } label: {
-                        Label {
-                            pairingConnectionLabel
-                        } icon: {
-                            Image(systemName: "iphone.and.arrow.forward")
-                        }
-                    }
-                    .foregroundStyle(.primary)
-                }
-
-                Section {
-                    NavigationLink {
-                        LocalPrivacyView()
-                    } label: {
-                        Label("Privacy Details", systemImage: "hand.raised.fill")
-                    }
-                } header: {
-                    Text("Privacy")
-                } footer: {
-                    Text("Roam Control runs 100% locally on this iPhone with zero analytics, zero tracking, and zero external data collection.")
-                }
-
-                Section("About") {
-                    NavigationLink {
-                        AboutRoamControlView()
-                    } label: {
-                        Label("About Roam Control", systemImage: "info.circle")
-                    }
-
-                    LabeledContent("Version", value: versionText)
-                    LabeledContent("Build", value: buildNumberText)
-                    LabeledContent("Built", value: buildDateText)
-
-                    Button {
-                        isReplayingOnboarding = true
-                    } label: {
-                        Label("Replay Introduction", systemImage: "sparkles")
-                    }
-                    .foregroundStyle(.primary)
-                }
-
-                Section {
-                    Button {
-                        Task { await checkForUpdates() }
-                    } label: {
-                        Label(updateCheckTitle, systemImage: updateCheckSymbol)
-                    }
-                    .disabled(releaseUpdateStatus == .checking)
-
-                    updateStatusDetail
-                } header: {
-                    Text("Updates")
-                } footer: {
-                    Text("Checks public GitHub releases for Roam Control. No location, pairing, identifier or diagnostic data is ever sent.")
-                }
-
-                Section {
-                    Link(destination: Self.bugReportURL) {
-                        Label("Report a Bug", systemImage: "ladybug")
-                    }
-
-                    Link(destination: Self.featureRequestURL) {
-                        Label("Request a Feature", systemImage: "lightbulb")
-                    }
-                } header: {
-                    Text("Feedback")
-                } footer: {
-                    Text("GitHub may ask you to choose Bug Report or Feature Request first. For pairing or connection problems, open Connection Health and use Copy Diagnostics. Do not include pairing records, credentials or private locations.")
-                }
-
-                Section {
-                    Button("Reset Roam Control", role: .destructive) {
-                        isConfirmingReset = true
-                    }
-                } footer: {
-                    Text("This clears the pairing record and local app settings, disconnects the built-in VPN tunnel, and shows onboarding again.")
-                }
+                appearanceSection
+                languageSection
+                unitsSection
+                locationCompatibilitySection
+                deviceSection
+                privacySection
+                dataSection
+                aboutSection
+                updatesSection
+                feedbackSection
+                resetSection
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -143,6 +38,9 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .task {
+                await appModel.deviceSession.builtInTunnel.refresh()
             }
         }
         .preferredColorScheme(preferredColorScheme)
@@ -174,29 +72,386 @@ struct SettingsView: View {
         }
     }
 
-    private var connectionLabel: String {
-        switch appModel.connectionState {
-        case .notConfigured: "Not paired"
-        case .ready: "Ready"
-        case .connecting: "Connecting"
-        case .active: "Active"
-        case .failed: "Problem"
+    // MARK: - 1. Appearance
+
+    private var appearanceSection: some View {
+        Section("Appearance") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Theme")
+                    .font(.subheadline.weight(.medium))
+
+                themePicker
+            }
+            .padding(.vertical, 4)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Map Style")
+                    .font(.subheadline.weight(.medium))
+
+                mapStylePicker
+            }
+            .padding(.vertical, 4)
         }
     }
 
-    private var preferredColorScheme: ColorScheme? {
-        switch appModel.appearance {
-        case .automatic: nil
-        case .light: .light
-        case .dark: .dark
+    // MARK: - 2. Language
+
+    private var languageSection: some View {
+        Section {
+            NavigationLink {
+                LanguagePickerView(selectedLanguage: appLanguageBinding)
+            } label: {
+                settingsDetailRow(
+                    title: "Language",
+                    detail: languageDisplaySummary,
+                    symbol: "globe",
+                    tint: .purple
+                )
+            }
+        } header: {
+            Text("Language")
+        } footer: {
+            Text("Language changes apply immediately across Roam Control without restarting.")
         }
     }
 
-    private var appearanceBinding: Binding<AppAppearance> {
-        Binding(
-            get: { appModel.appearance },
-            set: appModel.setAppearance
-        )
+    // MARK: - 3. Units
+
+    private var unitsSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Route Units")
+                    .font(.subheadline.weight(.medium))
+
+                routeUnitsPicker
+            }
+            .padding(.vertical, 4)
+
+            NavigationLink {
+                MovementSpeedsView(
+                    speeds: movementSpeedsBinding,
+                    unit: appModel.routeUnit,
+                    locale: appModel.resolvedLocale
+                )
+            } label: {
+                settingsDetailRow(
+                    title: "Movement Speeds",
+                    detail: appModel.movementSpeeds.hasCustomSpeeds ? "Custom" : "Default",
+                    symbol: "gauge.with.dots.needle.67percent",
+                    tint: .orange
+                )
+            }
+        } header: {
+            Text("Units")
+        } footer: {
+            Text("Applies to distances, ETA summaries, joystick readouts, and Walking, Cycling, and Driving speeds.")
+        }
+    }
+
+    // MARK: - 4. Location Compatibility
+
+    private var locationCompatibilitySection: some View {
+        Section {
+            Picker(selection: locationCompatibilityBinding) {
+                ForEach(LocationCompatibilityMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.systemImage)
+                        .tag(mode)
+                }
+            } label: {
+                Label {
+                    Text("Coordinate Mode")
+                } icon: {
+                    settingsIcon("globe.asia.australia", tint: .cyan)
+                }
+            }
+            .pickerStyle(.menu)
+        } header: {
+            Text("Location Compatibility")
+        } footer: {
+            Text("For locations in Mainland China, GCJ-02 to WGS-84 coordinate correction applies only to the device's simulated coordinate. Map pins stay unchanged, and Automatic mode leaves manually entered coordinates and imported GPX tracks untouched.")
+        }
+    }
+
+    // MARK: - 5. Device
+
+    private var deviceSection: some View {
+        Section("Device") {
+            NavigationLink {
+                ConnectionHealthView()
+                    .environment(appModel)
+            } label: {
+                settingsDetailRow(
+                    title: "Connection Health",
+                    detail: sessionBadgeLabel,
+                    symbol: "stethoscope",
+                    tint: .teal
+                )
+            }
+
+            NavigationLink {
+                BuiltInTunnelSettingsView()
+                    .environment(appModel)
+            } label: {
+                settingsDetailRow(
+                    title: "Built-in VPN Tunnel",
+                    detail: appModel.deviceSession.builtInTunnel.statusTitle,
+                    symbol: "lock.shield",
+                    tint: .blue
+                )
+            }
+
+            Button {
+                isShowingDeviceSetup = true
+            } label: {
+                pairingConnectionRow
+            }
+            .foregroundStyle(.primary)
+        }
+    }
+
+    // MARK: - 6. Privacy
+
+    private var privacySection: some View {
+        Section {
+            NavigationLink {
+                LocalPrivacyView()
+            } label: {
+                Label {
+                    Text("Privacy Details")
+                } icon: {
+                    settingsIcon("hand.raised.fill", tint: .green)
+                }
+            }
+        } header: {
+            Text("Privacy")
+        } footer: {
+            Text("Roam Control runs 100% locally on this iPhone with zero analytics, zero tracking, and zero external data collection.")
+        }
+    }
+
+    // MARK: - 7. Data
+
+    private var dataSection: some View {
+        Section {
+            NavigationLink {
+                BackupRestoreView(
+                    favouriteCount: appModel.favouriteLocations.count,
+                    historyCount: appModel.locationHistory.count,
+                    unit: appModel.routeUnit,
+                    locale: appModel.resolvedLocale,
+                    exportBackupData: {
+                        try appModel.exportBackupData()
+                    },
+                    inspectBackupData: { data in
+                        try appModel.inspectBackup(from: data)
+                    },
+                    restoreBackupData: { data in
+                        try appModel.restoreBackup(from: data)
+                    }
+                )
+            } label: {
+                settingsDetailRow(
+                    title: "Backup & Restore",
+                    detail: backupSummaryBadge,
+                    symbol: "externaldrive.badge.checkmark",
+                    tint: .indigo
+                )
+            }
+        } header: {
+            Text("Data")
+        } footer: {
+            Text("Export or restore favourites, location history, and preferences locally via Files. Pairing records stay in this iPhone's Keychain.")
+        }
+    }
+
+    // MARK: - 8. About
+
+    private var aboutSection: some View {
+        Section("About") {
+            NavigationLink {
+                AboutRoamControlView()
+            } label: {
+                Label {
+                    Text("About Roam Control")
+                } icon: {
+                    settingsIcon("info.circle.fill", tint: .blue)
+                }
+            }
+
+            LabeledContent("Version", value: BiDiIsolation.isolateLTR(versionText))
+            LabeledContent("Build", value: BiDiIsolation.isolateLTR(buildNumberText))
+            LabeledContent("Built", value: buildDateText)
+
+            Button {
+                isReplayingOnboarding = true
+            } label: {
+                Label {
+                    Text("Replay Introduction")
+                } icon: {
+                    settingsIcon("sparkles", tint: .indigo)
+                }
+            }
+            .foregroundStyle(.primary)
+        }
+    }
+
+    // MARK: - 9. Updates
+
+    private var updatesSection: some View {
+        Section {
+            Button {
+                Task { await checkForUpdates() }
+            } label: {
+                HStack {
+                    Label {
+                        Text(updateCheckTitle)
+                    } icon: {
+                        settingsIcon(updateCheckSymbol, tint: .blue)
+                    }
+
+                    Spacer()
+
+                    if releaseUpdateStatus == .checking {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                }
+            }
+            .disabled(releaseUpdateStatus == .checking)
+
+            updateStatusDetail
+
+            if let dismissedVersion = dismissedUpdateVersion {
+                Button {
+                    resetDismissedUpdate()
+                } label: {
+                    settingsDetailRow(
+                        title: "Reset Dismissed Update",
+                        detail: BiDiIsolation.isolateLTR(dismissedVersion),
+                        symbol: "arrow.uturn.backward.circle",
+                        tint: .orange
+                    )
+                }
+                .foregroundStyle(.primary)
+            }
+        } header: {
+            Text("Updates")
+        } footer: {
+            Text("Checks public GitHub releases for Roam Control. No location, pairing, identifier or diagnostic data is ever sent.")
+        }
+    }
+
+    // MARK: - 10. Feedback
+
+    private var feedbackSection: some View {
+        Section {
+            Link(destination: Self.bugReportURL) {
+                Label {
+                    Text("Report a Bug")
+                } icon: {
+                    settingsIcon("ladybug.fill", tint: .red)
+                }
+            }
+
+            Link(destination: Self.featureRequestURL) {
+                Label {
+                    Text("Request a Feature")
+                } icon: {
+                    settingsIcon("lightbulb.fill", tint: .yellow)
+                }
+            }
+        } header: {
+            Text("Feedback")
+        } footer: {
+            Text("GitHub may ask you to choose Bug Report or Feature Request first. For pairing or connection problems, open Connection Health and use Copy Diagnostics or Review & Export Diagnostics. Do not include pairing records, credentials or private locations.")
+        }
+    }
+
+    // MARK: - 11. Reset
+
+    private var resetSection: some View {
+        Section {
+            Button("Reset Roam Control", role: .destructive) {
+                isConfirmingReset = true
+            }
+        } footer: {
+            Text("This clears the pairing record and local app settings, disconnects the built-in VPN tunnel, and shows onboarding again.")
+        }
+    }
+
+    // MARK: - Pickers & Row Helpers
+
+    private func settingsIcon(_ systemName: String, tint: Color) -> some View {
+        Image(systemName: systemName)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: 24, height: 24)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func settingsDetailRow(
+        title: String,
+        detail: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Label {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } icon: {
+                settingsIcon(symbol, tint: tint)
+            }
+        } else {
+            Label {
+                HStack(spacing: 8) {
+                    Text(title)
+                    Spacer(minLength: 8)
+                    Text(detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            } icon: {
+                settingsIcon(symbol, tint: tint)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pairingConnectionRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Label {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Pairing & Connection")
+                    Text(connectionLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } icon: {
+                settingsIcon("iphone.and.arrow.forward", tint: .green)
+            }
+        } else {
+            Label {
+                HStack(spacing: 8) {
+                    Text("Pairing & Connection")
+                    Spacer(minLength: 8)
+                    Text(connectionLabel)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            } icon: {
+                settingsIcon("iphone.and.arrow.forward", tint: .green)
+            }
+        }
     }
 
     @ViewBuilder
@@ -242,47 +497,147 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var pairingConnectionLabel: some View {
+    private var routeUnitsPicker: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Pairing & Connection")
-                Text(connectionLabel)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Picker("Route Units", selection: routeUnitBinding) {
+                ForEach(RouteUnitPreference.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .pickerStyle(.menu)
         } else {
-            HStack {
-                Text("Pairing & Connection")
-                Spacer()
-                Text(connectionLabel)
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+            Picker("Route Units", selection: routeUnitBinding) {
+                ForEach(RouteUnitPreference.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
+    }
+
+    // MARK: - Bindings & Derived Display State
+
+    private var preferredColorScheme: ColorScheme? {
+        switch appModel.appearance {
+        case .automatic: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    private var appearanceBinding: Binding<AppAppearance> {
+        Binding(
+            get: { appModel.appearance },
+            set: { appModel.setAppearance($0) }
+        )
     }
 
     private var mapStyleBinding: Binding<MapDisplayStyle> {
         Binding(
             get: { appModel.mapDisplayStyle },
-            set: appModel.setMapDisplayStyle
+            set: { appModel.setMapDisplayStyle($0) }
         )
+    }
+
+    private var appLanguageBinding: Binding<AppLanguage> {
+        Binding(
+            get: { appModel.appLanguage },
+            set: { appModel.setAppLanguage($0) }
+        )
+    }
+
+    private var routeUnitBinding: Binding<RouteUnitPreference> {
+        Binding(
+            get: { appModel.routeUnit },
+            set: { appModel.setRouteUnit($0) }
+        )
+    }
+
+    private var movementSpeedsBinding: Binding<MovementSpeedPreferences> {
+        Binding(
+            get: { appModel.movementSpeeds },
+            set: { appModel.setMovementSpeeds($0) }
+        )
+    }
+
+    private var locationCompatibilityBinding: Binding<LocationCompatibilityMode> {
+        Binding(
+            get: { appModel.locationCompatibilityMode },
+            set: { appModel.setLocationCompatibilityMode($0) }
+        )
+    }
+
+    private var languageDisplaySummary: String {
+        let language = appModel.appLanguage
+        if language == .system {
+            return language.englishTitle
+        }
+        if language.nativeSubtitle == language.englishTitle {
+            return language.englishTitle
+        }
+        return "\(language.englishTitle) (\(language.nativeSubtitle))"
+    }
+
+    private var backupSummaryBadge: String {
+        let count = appModel.favouriteLocations.count
+        return count == 0 ? "JSON" : "\(count) saved"
+    }
+
+    private var connectionLabel: String {
+        if appModel.onDevicePairing.didExpirePairing {
+            return "Timed out"
+        }
+        switch appModel.connectionState {
+        case .notConfigured: return "Not paired"
+        case .ready: return "Ready"
+        case .connecting: return "Connecting"
+        case .active: return "Active"
+        case .failed: return "Problem"
+        }
+    }
+
+    private var sessionBadgeLabel: String {
+        if appModel.deviceSession.isRecoveringConnection {
+            return "Reconnecting"
+        }
+        switch appModel.deviceSession.phase {
+        case .idle: return "Idle"
+        case .startingTunnel: return "Starting VPN"
+        case .discovering, .connecting: return "Connecting"
+        case .active: return "Active"
+        case .stopping: return "Stopping"
+        case .failed: return "Issue"
+        }
     }
 
     private var releaseUpdateStatus: ReleaseUpdateStatus {
         appModel.updateCoordinator.status
     }
 
+    private var dismissedUpdateVersion: String? {
+        _ = updateDismissalRevision
+        return appModel.updateCoordinator.dismissedVersion
+    }
+
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        return version ?? "1.0"
+        let trimmed = version?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (trimmed?.isEmpty == false) ? trimmed! : "1.0"
     }
 
     private var buildNumberText: String {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        return build ?? "Unknown"
+        let trimmed = build?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (trimmed?.isEmpty == false) ? trimmed! : "Unknown"
+    }
+
+    private var localVersionSummary: String {
+        let semantic = BiDiIsolation.isolateLTR(VersionComparison.canonicalVersion(from: versionText))
+        if buildNumberText == "Unknown" {
+            return semantic
+        }
+        return "\(semantic) (Build \(BiDiIsolation.isolateLTR(buildNumberText)))"
     }
 
     private var buildDateText: String {
@@ -321,21 +676,24 @@ struct SettingsView: View {
         case .idle, .checking:
             EmptyView()
         case .updateAvailable(let release):
+            let semantic = BiDiIsolation.isolateLTR(release.canonicalVersion)
             Link(destination: release.releaseURL) {
-                Label("Install \(release.version)", systemImage: "arrow.up.right.square")
+                Label("Install \(semantic)", systemImage: "arrow.up.right.square")
             }
             Text("A newer public release is available: \(release.name).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case .current(let release):
-            Label("You have the latest public release (\(release.version)).", systemImage: "checkmark.circle")
+            let semantic = BiDiIsolation.isolateLTR(release.canonicalVersion)
+            Label("You have the latest public release (\(semantic)).", systemImage: "checkmark.circle.fill")
                 .font(.subheadline)
                 .foregroundStyle(.green)
         case .newerLocalBuild(let release):
+            let semantic = BiDiIsolation.isolateLTR(release.canonicalVersion)
             Link(destination: release.releaseURL) {
-                Label("View public release \(release.version)", systemImage: "arrow.up.right.square")
+                Label("View public release \(semantic)", systemImage: "arrow.up.right.square")
             }
-            Text("You are using a newer local test build (\(versionText) Build \(buildNumberText)).")
+            Text("You are using a newer local build (\(localVersionSummary)).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case .noPublishedRelease:
@@ -352,6 +710,12 @@ struct SettingsView: View {
     @MainActor
     private func checkForUpdates() async {
         await appModel.updateCoordinator.checkManually()
+        updateDismissalRevision += 1
+    }
+
+    private func resetDismissedUpdate() {
+        appModel.updateCoordinator.reset()
+        updateDismissalRevision += 1
     }
 
     private var isShowingResetError: Binding<Bool> {

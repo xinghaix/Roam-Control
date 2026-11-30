@@ -17,7 +17,8 @@ struct BackupRestoreView: View {
     let unit: RouteUnitPreference
     let locale: Locale?
     let exportBackupData: @MainActor () throws -> Data
-    let onRestoreBackup: @MainActor (RoamControlBackup) throws -> Void
+    private let inspectBackupData: @MainActor (Data) throws -> BackupRestoreSummary
+    private let applyBackupData: @MainActor (Data) throws -> BackupRestoreSummary
 
     @State private var exportSession: BackupExportSession?
     @State private var isShowingImportPicker = false
@@ -37,7 +38,35 @@ struct BackupRestoreView: View {
         self.unit = unit
         self.locale = locale
         self.exportBackupData = exportBackupData
-        self.onRestoreBackup = onRestoreBackup
+        let fallbackLocale = locale ?? .current
+        self.inspectBackupData = { data in
+            let backup = try BackupCodec.decode(data: data)
+            return try Self.summary(from: backup, locale: fallbackLocale)
+        }
+        self.applyBackupData = { data in
+            let backup = try BackupCodec.decode(data: data)
+            let summary = try Self.summary(from: backup, locale: fallbackLocale)
+            try onRestoreBackup(backup)
+            return summary
+        }
+    }
+
+    init(
+        favouriteCount: Int? = nil,
+        historyCount: Int? = nil,
+        unit: RouteUnitPreference = .defaultForLocale(),
+        locale: Locale? = nil,
+        exportBackupData: @escaping @MainActor () throws -> Data,
+        inspectBackupData: @escaping @MainActor (Data) throws -> BackupRestoreSummary,
+        restoreBackupData: @escaping @MainActor (Data) throws -> BackupRestoreSummary
+    ) {
+        self.favouriteCount = favouriteCount
+        self.historyCount = historyCount
+        self.unit = unit
+        self.locale = locale
+        self.exportBackupData = exportBackupData
+        self.inspectBackupData = inspectBackupData
+        self.applyBackupData = restoreBackupData
     }
 
     var body: some View {
@@ -98,7 +127,6 @@ struct BackupRestoreView: View {
         .sheet(item: $pendingRestore) { pending in
             BackupRestoreConfirmationSheet(
                 pending: pending,
-                unit: unit,
                 locale: resolvedLocale,
                 onConfirm: {
                     applyRestore(pending)
@@ -440,9 +468,10 @@ struct BackupRestoreView: View {
 
         do {
             let data = try Data(contentsOf: copiedURL)
-            let decoded = try BackupCodec.decode(data: data)
+            let summary = try inspectBackupData(data)
             pendingRestore = PendingBackupRestore(
-                backup: decoded,
+                summary: summary,
+                data: data,
                 fileName: copiedURL.lastPathComponent
             )
         } catch let codecError as BackupCodecError {
@@ -462,12 +491,12 @@ struct BackupRestoreView: View {
 
     private func applyRestore(_ pending: PendingBackupRestore) {
         do {
-            try onRestoreBackup(pending.backup)
+            let summary = try applyBackupData(pending.data)
             pendingRestore = nil
             feedbackBanner = FeedbackBanner(
                 kind: .success,
                 title: "Backup Restored",
-                message: "Restored \(pending.backup.favourites.count) favourites, \(pending.backup.history.count) recent locations, and supported preferences."
+                message: "Restored \(summary.favouritesCount) favourites, \(summary.historyCount) recent locations, and supported preferences."
             )
         } catch let codecError as BackupCodecError {
             pendingRestore = nil
@@ -484,6 +513,30 @@ struct BackupRestoreView: View {
                 message: error.localizedDescription
             )
         }
+    }
+
+    private static func summary(
+        from backup: RoamControlBackup,
+        locale: Locale
+    ) throws -> BackupRestoreSummary {
+        guard let appearance = AppAppearance(rawValue: backup.appearanceRawValue) else {
+            throw BackupCodecError.invalidAppearance(backup.appearanceRawValue)
+        }
+        guard let mapStyle = MapDisplayStyle(rawValue: backup.mapDisplayStyleRawValue) else {
+            throw BackupCodecError.invalidMapDisplayStyle(backup.mapDisplayStyleRawValue)
+        }
+        return BackupRestoreSummary(
+            schemaVersion: backup.schemaVersion,
+            createdAt: backup.createdAt,
+            favouritesCount: backup.favourites.count,
+            historyCount: backup.history.count,
+            appearance: appearance,
+            mapDisplayStyle: mapStyle,
+            routeUnit: backup.resolvedRouteUnit(for: locale),
+            locationCompatibilityMode: backup.resolvedLocationCompatibility,
+            movementSpeeds: backup.resolvedMovementSpeeds,
+            appLanguage: backup.resolvedLanguage
+        )
     }
 
     private func cleanupTemporaryExportFile() {
@@ -528,7 +581,8 @@ private struct BackupExportSession: Identifiable {
 
 private struct PendingBackupRestore: Identifiable {
     let id = UUID()
-    let backup: RoamControlBackup
+    let summary: BackupRestoreSummary
+    let data: Data
     let fileName: String
 }
 
@@ -547,7 +601,6 @@ private struct BackupRestoreConfirmationSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let pending: PendingBackupRestore
-    let unit: RouteUnitPreference
     let locale: Locale
     let onConfirm: () -> Void
     let onCancel: () -> Void
@@ -591,10 +644,10 @@ private struct BackupRestoreConfirmationSheet: View {
                         Divider()
                         summaryRow(
                             "Created",
-                            value: pending.backup.createdAt.formatted(date: .abbreviated, time: .shortened)
+                            value: pending.summary.createdAt.formatted(date: .abbreviated, time: .shortened)
                         )
                         Divider()
-                        summaryRow("Format", value: "Schema v\(pending.backup.schemaVersion)")
+                        summaryRow("Format", value: "Schema v\(pending.summary.schemaVersion)")
                     }
                     .padding(14)
                     .roamGlassSubcard(cornerRadius: 16)
@@ -604,19 +657,19 @@ private struct BackupRestoreConfirmationSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
 
-                        summaryRow("Favourites", value: "\(pending.backup.favourites.count)")
+                        summaryRow("Favourites", value: "\(pending.summary.favouritesCount)")
                         Divider()
-                        summaryRow("Location history", value: "\(pending.backup.history.count)")
+                        summaryRow("Location history", value: "\(pending.summary.historyCount)")
                         Divider()
-                        summaryRow("Appearance", value: appearanceTitle)
+                        summaryRow("Appearance", value: pending.summary.appearance.title)
                         Divider()
-                        summaryRow("Map style", value: mapStyleTitle)
+                        summaryRow("Map style", value: pending.summary.mapDisplayStyle.title)
                         Divider()
-                        summaryRow("Route units", value: resolvedUnit.title)
+                        summaryRow("Route units", value: pending.summary.routeUnit.title)
                         Divider()
-                        summaryRow("Location compatibility", value: pending.backup.resolvedLocationCompatibility.title)
+                        summaryRow("Location compatibility", value: pending.summary.locationCompatibilityMode.title)
                         Divider()
-                        summaryRow("App language", value: pending.backup.resolvedLanguage.englishTitle)
+                        summaryRow("App language", value: pending.summary.appLanguage.englishTitle)
                         Divider()
                         summaryRow("Movement speeds", value: formattedSpeedsSummary)
                     }
@@ -649,23 +702,9 @@ private struct BackupRestoreConfirmationSheet: View {
         }
     }
 
-    private var resolvedUnit: RouteUnitPreference {
-        pending.backup.resolvedRouteUnit(for: locale)
-    }
-
-    private var appearanceTitle: String {
-        AppAppearance(rawValue: pending.backup.appearanceRawValue)?.title
-            ?? pending.backup.appearanceRawValue.capitalized
-    }
-
-    private var mapStyleTitle: String {
-        MapDisplayStyle(rawValue: pending.backup.mapDisplayStyleRawValue)?.title
-            ?? pending.backup.mapDisplayStyleRawValue.capitalized
-    }
-
     private var formattedSpeedsSummary: String {
-        let speeds = pending.backup.resolvedMovementSpeeds
-        let displayUnit = pending.backup.routeUnitRawValue != nil ? resolvedUnit : unit
+        let speeds = pending.summary.movementSpeeds
+        let displayUnit = pending.summary.routeUnit
         let walk = MovementFormatting.formatSpeed(speeds.speed(for: .walking), unit: displayUnit, locale: locale)
         let cycle = MovementFormatting.formatSpeed(speeds.speed(for: .cycling), unit: displayUnit, locale: locale)
         let drive = MovementFormatting.formatSpeed(speeds.speed(for: .driving), unit: displayUnit, locale: locale)

@@ -1,11 +1,15 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct PairingSetupView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isImporting = false
+    @State private var isShowingSettingsReadySheet = false
     @State private var isConfirmingRemoval = false
 
     var body: some View {
@@ -18,7 +22,7 @@ struct PairingSetupView: View {
                 }
                 .padding(16)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(groupedBackground)
             .navigationTitle("Device Setup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -27,13 +31,32 @@ struct PairingSetupView: View {
                 }
             }
         }
-        .fileImporter(
-            isPresented: $isImporting,
-            allowedContentTypes: allowedPairingTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            Task { await appModel.importPairingRecord(from: url) }
+        #if canImport(UIKit)
+        .sheet(isPresented: $isImporting) {
+            CopyDocumentImportPicker(
+                contentTypes: allowedPairingTypes,
+                onPickFile: { copiedURL in
+                    isImporting = false
+                    Task {
+                        await importCopiedPairingFile(at: copiedURL)
+                    }
+                },
+                onCancel: {
+                    isImporting = false
+                }
+            )
+            .ignoresSafeArea()
+        }
+        #endif
+        .sheet(isPresented: $isShowingSettingsReadySheet) {
+            GetSettingsReadySheet(
+                onStartPairing: {
+                    appModel.startOnDevicePairing()
+                },
+                onCancel: {
+                    isShowingSettingsReadySheet = false
+                }
+            )
         }
         .confirmationDialog(
             "Remove this pairing record?",
@@ -48,11 +71,13 @@ struct PairingSetupView: View {
         }
     }
 
+    // MARK: - Cards
+
     private var statusCard: some View {
         setupCard {
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: statusSymbol)
-                    .font(.title2)
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(statusColor)
                     .frame(width: 32)
                     .accessibilityHidden(true)
@@ -72,27 +97,46 @@ struct PairingSetupView: View {
             .accessibilityLabel("\(statusTitle). \(statusMessage)")
 
             if case .paired(let summary) = appModel.pairingStatus {
-                Divider()
+                VStack(alignment: .leading, spacing: 10) {
+                    pairingDetail(
+                        title: "Fingerprint",
+                        value: BiDiIsolation.isolateLTR(summary.fingerprint),
+                        monospaced: true
+                    )
 
-                pairingDetail(title: "Fingerprint", value: summary.fingerprint, monospaced: true)
+                    Divider()
 
-                pairingDetail(
-                    title: "Added",
-                    value: summary.importedAt.formatted(date: .abbreviated, time: .shortened)
-                )
-
-                Button("Replace Pairing File") {
-                    isImporting = true
+                    pairingDetail(
+                        title: "Added",
+                        value: summary.importedAt.formatted(date: .abbreviated, time: .shortened)
+                    )
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .roamGlassSubcard(cornerRadius: 16, tint: .green)
 
-                Button("Remove Pairing", role: .destructive) {
-                    isConfirmingRemoval = true
+                VStack(spacing: 10) {
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Replace Pairing File", systemImage: "doc.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+
+                    Button("Remove Pairing", role: .destructive) {
+                        isConfirmingRemoval = true
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
                 }
-                .frame(maxWidth: .infinity)
             } else {
                 pairingProgress
+
+                if appModel.onDevicePairing.didExpirePairing {
+                    expiryGuidanceCard
+                }
 
                 if appModel.onDevicePairing.isAvailableOnThisDevice {
                     if appModel.onDevicePairing.isRunning {
@@ -100,10 +144,32 @@ struct PairingSetupView: View {
                             appModel.cancelOnDevicePairing()
                         }
                         .buttonStyle(.bordered)
+                        .controlSize(.large)
                         .frame(maxWidth: .infinity)
+                    } else if shouldShowDirectRetryButton {
+                        VStack(spacing: 10) {
+                            Button {
+                                appModel.startOnDevicePairing()
+                            } label: {
+                                Label("Try Pairing Again", systemImage: "arrow.clockwise")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .disabled(isBusy)
+
+                            Button {
+                                isShowingSettingsReadySheet = true
+                            } label: {
+                                Label("Open Settings Preparation Guide", systemImage: "gearshape.2")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isBusy)
+                        }
                     } else {
                         Button {
-                            appModel.startOnDevicePairing()
+                            isShowingSettingsReadySheet = true
                         } label: {
                             Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
                                 .frame(maxWidth: .infinity)
@@ -113,9 +179,18 @@ struct PairingSetupView: View {
                         .disabled(isBusy)
                     }
                 } else {
-                    Label("On-device pairing needs your physical iPhone.", systemImage: "iphone")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Image(systemName: "iphone")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        Text("On-device pairing needs your physical iPhone.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .roamGlassSubcard(cornerRadius: 14)
                 }
 
                 Button {
@@ -125,9 +200,27 @@ struct PairingSetupView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.large)
                 .disabled(isBusy)
             }
         }
+    }
+
+    private var expiryGuidanceCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("How to Recover", systemImage: "clock.badge.exclamationmark.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+
+            Text(expiryRecoveryGuidanceText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16, tint: .orange)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -137,16 +230,16 @@ struct PairingSetupView: View {
             EmptyView()
 
         case .preparing:
-            Divider()
-            Label {
-                Text("Preparing a secure pairing session…")
-            } icon: {
+            HStack(spacing: 10) {
                 ProgressView()
+                Text("Preparing a secure pairing session…")
+                    .font(.subheadline)
             }
-            .font(.subheadline)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16, tint: .blue)
 
         case .waitingForSettings:
-            Divider()
             VStack(alignment: .leading, spacing: 10) {
                 Text("Finish in Settings")
                     .font(.subheadline.weight(.semibold))
@@ -154,42 +247,55 @@ struct PairingSetupView: View {
                 instructionRow("Tap Pair with Roam Control.")
                 instructionRow("Use the code shown here when iOS asks for it.")
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16, tint: .blue)
 
         case .showingPIN(let pin):
-            Divider()
+            let spacedPIN = pin.map(String.init).joined(separator: " ")
             VStack(alignment: .leading, spacing: 8) {
                 Text("Enter this code in Settings")
                     .font(.subheadline.weight(.semibold))
-                Text(pin.map(String.init).joined(separator: " "))
-                    .font(.largeTitle.weight(.semibold))
+
+                Text(BiDiIsolation.isolateLTR(spacedPIN))
+                    .font(.largeTitle.weight(.bold))
                     .fontDesign(.rounded)
                     .monospacedDigit()
                     .foregroundStyle(.blue)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityLabel("Pairing code \(pin)")
+
                 Text("The code is generated on this iPhone and expires with this pairing attempt.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16, tint: .blue)
 
         case .storing:
-            Divider()
-            Label {
-                Text("Securing the pairing record in Keychain…")
-            } icon: {
+            HStack(spacing: 10) {
                 ProgressView()
+                Text("Securing the pairing record in Keychain…")
+                    .font(.subheadline)
             }
-            .font(.subheadline)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16, tint: .blue)
 
         case .cancelling:
-            Divider()
-            Label {
-                Text("Stopping pairing…")
-            } icon: {
+            HStack(spacing: 10) {
                 ProgressView()
+                Text("Stopping pairing…")
+                    .font(.subheadline)
             }
-            .font(.subheadline)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16)
         }
     }
 
@@ -198,11 +304,16 @@ struct PairingSetupView: View {
             Text("Before connecting")
                 .font(.headline)
 
-            requirementRow(number: "1", text: "Pair this iPhone here, or import its existing RPPairing file.")
-            requirementRow(number: "2", text: "Allow Roam Control to add its built-in local VPN configuration when you start your first location session.")
-            requirementRow(number: "3", text: "Keep Developer Mode enabled on the iPhone.")
+            VStack(alignment: .leading, spacing: 12) {
+                requirementRow(number: "1", text: "Pair this iPhone here, or import its existing RPPairing file.")
+                requirementRow(number: "2", text: "Allow Roam Control to add its built-in local VPN configuration when you start your first location session.")
+                requirementRow(number: "3", text: "Keep Developer Mode enabled on this iPhone.")
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 16)
 
-            Text("New on-device pairing is available on iOS 27. The simulator can test the screen, but Apple only exposes the real handshake on a physical iPhone.")
+            Text("On-device pairing runs locally on a physical iPhone. The simulator can preview this screen, but Apple only exposes the real handshake on hardware.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -211,22 +322,24 @@ struct PairingSetupView: View {
 
     private var privacyCard: some View {
         setupCard {
-            Label("Stored securely", systemImage: "lock.shield")
+            Label("Stored securely", systemImage: "lock.shield.fill")
                 .font(.headline)
                 .foregroundStyle(.green)
 
-            Text("The pairing record is generated or checked on this iPhone, then stored only in its Keychain. Roam Control does not upload it.")
+            Text("The pairing record is generated or checked locally on this iPhone, then stored strictly inside its Keychain. Roam Control never uploads it or includes it in backups.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    // MARK: - Helpers
+
     private func setupCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14, content: content)
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .roamGlassCard(cornerRadius: 22)
     }
 
     private func requirementRow(number: String, text: String) -> some View {
@@ -236,6 +349,7 @@ struct PairingSetupView: View {
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
                 .background(.blue, in: Circle())
+                .accessibilityHidden(true)
 
             Text(text)
                 .font(.subheadline)
@@ -252,6 +366,7 @@ struct PairingSetupView: View {
                 .font(.caption.bold())
                 .foregroundStyle(.blue)
                 .padding(.top, 3)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -277,12 +392,35 @@ struct PairingSetupView: View {
                 .font(monospaced ? .caption.monospaced() : .caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                LabeledContent(title, value: value)
-                    .font(monospaced ? .caption.monospaced() : .caption)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(title)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Text(value)
+                        .textSelection(.enabled)
+                        .multilineTextAlignment(.trailing)
+                }
+                .font(monospaced ? .caption.monospaced() : .caption)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(value)")
+    }
+
+    @MainActor
+    private func importCopiedPairingFile(at copiedURL: URL) async {
+        defer {
+            cleanupTemporaryFileIfInsideTemp(copiedURL)
+        }
+        await appModel.importPairingRecord(from: copiedURL)
+    }
+
+    private func cleanupTemporaryFileIfInsideTemp(_ url: URL) {
+        let tempPath = FileManager.default.temporaryDirectory.standardizedFileURL.path
+        let filePath = url.standardizedFileURL.path
+        if filePath.hasPrefix(tempPath) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     private var allowedPairingTypes: [UTType] {
@@ -290,7 +428,18 @@ struct PairingSetupView: View {
         if let mobileDevicePairing = UTType(filenameExtension: "mobiledevicepairing") {
             types.append(mobileDevicePairing)
         }
+        if let rpPairing = UTType(filenameExtension: "rppairing") {
+            types.append(rpPairing)
+        }
         return types
+    }
+
+    private var groupedBackground: Color {
+        #if canImport(UIKit)
+        Color(uiColor: .systemGroupedBackground)
+        #else
+        Color.clear
+        #endif
     }
 
     private var isBusy: Bool {
@@ -299,7 +448,30 @@ struct PairingSetupView: View {
             || appModel.onDevicePairing.isRunning
     }
 
+    private var shouldShowDirectRetryButton: Bool {
+        if appModel.onDevicePairing.didExpirePairing {
+            return true
+        }
+        if case .failed = appModel.onDevicePairing.phase {
+            return true
+        }
+        return false
+    }
+
+    private var expiryRecoveryGuidanceText: String {
+        if let guidance = appModel.onDevicePairing.expiryRecoveryGuidance, !guidance.isEmpty {
+            return guidance
+        }
+        return OnDevicePairingCoordinator.expiryDetails(
+            for: appModel.onDevicePairing.lastActivePhaseBeforeExpiry
+        ).guidance
+    }
+
     private var statusSymbol: String {
+        if appModel.onDevicePairing.didExpirePairing {
+            return "clock.badge.exclamationmark.fill"
+        }
+
         switch appModel.onDevicePairing.phase {
         case .preparing, .waitingForSettings, .showingPIN, .storing, .cancelling:
             return "iphone.radiowaves.left.and.right"
@@ -318,6 +490,10 @@ struct PairingSetupView: View {
     }
 
     private var statusColor: Color {
+        if appModel.onDevicePairing.didExpirePairing {
+            return .orange
+        }
+
         switch appModel.onDevicePairing.phase {
         case .preparing, .waitingForSettings, .showingPIN, .storing, .cancelling:
             return .blue
@@ -336,6 +512,10 @@ struct PairingSetupView: View {
     }
 
     private var statusTitle: String {
+        if appModel.onDevicePairing.didExpirePairing {
+            return "Pairing timed out"
+        }
+
         switch appModel.onDevicePairing.phase {
         case .preparing: return "Preparing pairing"
         case .waitingForSettings: return "Ready in Settings"
