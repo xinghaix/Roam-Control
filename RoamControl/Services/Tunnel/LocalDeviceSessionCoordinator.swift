@@ -18,6 +18,7 @@ enum DeviceSessionPhase: Equatable {
 
 enum MobileDataGuidance: Equatable {
     case connectionHelp
+    case offlineNoWiFi
     case turnOff
     case turnBackOn
 }
@@ -114,6 +115,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         label: "com.sean.roamcontrol.wifi-path",
         qos: .utility
     )
+    private let cellularPathMonitor = NWPathMonitor(requiredInterfaceType: .cellular)
+    private let cellularPathMonitorQueue = DispatchQueue(
+        label: "com.sean.roamcontrol.cellular-path",
+        qos: .utility
+    )
     private var discoveredServices: [NetService] = []
     private var tunnelStartupTask: Task<Void, Never>?
     private var discoveryTimeout: Task<Void, Never>?
@@ -132,6 +138,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var hasOpenedExternalAppThisAttempt = false
     private var wifiPathStatusIsKnown = false
     private var isWiFiPathSatisfied = false
+    private var cellularPathStatusIsKnown = false
+    private var isCellularPathSatisfied = false
+    private(set) var networkScenario: NetworkOperatingScenario = .checking
+    private var needsFreshBuiltInTunnelAfterCellularOff = false
+    private var builtInTunnelStartedWhileCellularActive = false
     private var isMobileDataStartupMode = false
     private var serviceProbeTask: Task<Void, Never>?
     private var serviceProbeRetryTask: Task<Void, Never>?
@@ -159,11 +170,64 @@ final class LocalDeviceSessionCoordinator: NSObject {
         wifiPathMonitor.pathUpdateHandler = { [weak self] path in
             let isSatisfied = path.status == .satisfied
             Task { @MainActor [weak self] in
-                self?.wifiPathStatusIsKnown = true
-                self?.isWiFiPathSatisfied = isSatisfied
+                guard let self else { return }
+                self.wifiPathStatusIsKnown = true
+                self.isWiFiPathSatisfied = isSatisfied
+                self.refreshNetworkScenario()
+                if isSatisfied,
+                   self.mobileDataGuidance == .turnOff || self.mobileDataGuidance == .offlineNoWiFi,
+                   self.activeSessionUsesBuiltInVPN,
+                   self.pendingSession != nil,
+                   !self.workerIsRunning
+                {
+                    let needsRestart = self.needsFreshBuiltInTunnelAfterCellularOff || !self.builtInTunnel.isConnected
+                    self.needsFreshBuiltInTunnelAfterCellularOff = false
+                    self.isMobileDataStartupMode = false
+                    if needsRestart {
+                        self.startBuiltInTunnelForPendingSession(
+                            restart: self.builtInTunnel.isConnected,
+                            preserveMobileDataGuidance: false
+                        )
+                    } else {
+                        self.mobileDataGuidance = nil
+                        self.mobileDataDiscoveryLoopTask?.cancel()
+                        self.mobileDataDiscoveryLoopTask = nil
+                        self.beginDiscovery(showConnectionHelpIfUnavailable: true)
+                    }
+                }
             }
         }
         wifiPathMonitor.start(queue: wifiPathMonitorQueue)
+
+        cellularPathMonitor.pathUpdateHandler = { [weak self] path in
+            let isSatisfied = path.status == .satisfied
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let wasSatisfied = self.isCellularPathSatisfied
+                self.cellularPathStatusIsKnown = true
+                self.isCellularPathSatisfied = isSatisfied
+                self.refreshNetworkScenario()
+
+                if !isSatisfied,
+                   self.pendingSession != nil,
+                   !self.workerIsRunning,
+                   self.activeSessionUsesBuiltInVPN,
+                   self.mobileDataGuidance == .turnOff
+                {
+                    let needsFreshTunnel = self.needsFreshBuiltInTunnelAfterCellularOff
+                        || self.builtInTunnelStartedWhileCellularActive
+                        || !self.builtInTunnel.isConnected
+                        || wasSatisfied
+                    if needsFreshTunnel {
+                        self.needsFreshBuiltInTunnelAfterCellularOff = true
+                        if UIApplication.shared.applicationState == .active {
+                            self.startFreshBuiltInTunnelAfterCellularOff()
+                        }
+                    }
+                }
+            }
+        }
+        cellularPathMonitor.start(queue: cellularPathMonitorQueue)
     }
 
     var isBusy: Bool {
@@ -205,6 +269,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         mobileDataGuidance = nil
         hasRetriedTunnelThisAttempt = false
         hasOpenedExternalAppThisAttempt = false
+        needsFreshBuiltInTunnelAfterCellularOff = false
         isMobileDataStartupMode = false
         pendingSession = PendingSession(pairingRecord: pairingRecord, target: target)
         resolvedService = nil
@@ -216,7 +281,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         activeSessionUsesBuiltInVPN = chosenProvider.isBuiltIn
 
         if chosenProvider.isBuiltIn {
-            startBuiltInTunnelForPendingSession(restart: false)
+            beginBuiltInSessionStartup()
         } else {
             startExternalTunnelForPendingSession(chosenProvider)
         }
@@ -257,7 +322,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         guard pendingSession != nil, !workerIsRunning else { return }
         if activeSessionUsesBuiltInVPN {
             hasRetriedTunnelThisAttempt = true
-            startBuiltInTunnelForPendingSession(restart: true)
+            needsFreshBuiltInTunnelAfterCellularOff = false
+            startBuiltInTunnelForPendingSession(
+                restart: true,
+                preserveMobileDataGuidance: mobileDataGuidance == .turnOff || mobileDataGuidance == .offlineNoWiFi
+            )
         } else if let provider = activeSessionProvider {
             openExternalTunnelAppForPendingSession(provider)
         }
@@ -274,8 +343,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
         activeSessionUsesBuiltInVPN = true
         hasRetriedTunnelThisAttempt = false
         hasOpenedExternalAppThisAttempt = false
+        needsFreshBuiltInTunnelAfterCellularOff = false
         isMobileDataStartupMode = false
-        startBuiltInTunnelForPendingSession(restart: false)
+        beginBuiltInSessionStartup()
 #endif
     }
 
@@ -288,6 +358,16 @@ final class LocalDeviceSessionCoordinator: NSObject {
         automaticDiscoveryTask?.cancel()
         mobileDataDiscoveryLoopTask?.cancel()
         mobileDataDiscoveryLoopTask = nil
+
+        if activeSessionUsesBuiltInVPN,
+           needsFreshBuiltInTunnelAfterCellularOff
+            || builtInTunnelStartedWhileCellularActive
+            || !builtInTunnel.isConnected
+        {
+            startFreshBuiltInTunnelAfterCellularOff()
+            return
+        }
+
         automaticDiscoveryTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(750))
             guard !Task.isCancelled, let self else { return }
@@ -299,11 +379,25 @@ final class LocalDeviceSessionCoordinator: NSObject {
     func useMobileDataGuidance() {
         guard mobileDataGuidance == .connectionHelp, pendingSession != nil else { return }
         isMobileDataStartupMode = true
-        enterMobileDataGuidance()
+        needsFreshBuiltInTunnelAfterCellularOff = true
+        enterMobileDataGuidance(startDiscoveryImmediately: false)
     }
 
     func retryConnection() {
-        guard mobileDataGuidance == .connectionHelp, pendingSession != nil else { return }
+        guard mobileDataGuidance == .connectionHelp || mobileDataGuidance == .offlineNoWiFi,
+              pendingSession != nil else { return }
+        if mobileDataGuidance == .offlineNoWiFi {
+            automaticDiscoveryTask?.cancel()
+            mobileDataDiscoveryLoopTask?.cancel()
+            mobileDataDiscoveryLoopTask = nil
+            resolvedService = nil
+            if activeSessionUsesBuiltInVPN && !builtInTunnel.isConnected {
+                startBuiltInTunnelForPendingSession(restart: false, preserveMobileDataGuidance: true)
+            } else {
+                startMobileDataDiscoveryLoop()
+            }
+            return
+        }
         mobileDataGuidance = nil
         resolvedService = nil
         if activeSessionUsesBuiltInVPN {
@@ -352,8 +446,28 @@ final class LocalDeviceSessionCoordinator: NSObject {
             return
         }
 
-        guard mobileDataGuidance == .turnOff else { return }
-        startMobileDataDiscoveryLoop()
+        guard mobileDataGuidance == .turnOff || mobileDataGuidance == .offlineNoWiFi else { return }
+
+        if mobileDataGuidance == .turnOff,
+           activeSessionUsesBuiltInVPN,
+           pendingSession != nil,
+           !workerIsRunning,
+           !isCellularPathSatisfied,
+           needsFreshBuiltInTunnelAfterCellularOff
+            || builtInTunnelStartedWhileCellularActive
+            || !builtInTunnel.isConnected
+        {
+            startFreshBuiltInTunnelAfterCellularOff()
+            return
+        }
+
+        if !needsFreshBuiltInTunnelAfterCellularOff,
+           phase != .startingTunnel,
+           phase != .verifyingTunnel,
+           serviceProbeTask == nil
+        {
+            startMobileDataDiscoveryLoop()
+        }
     }
 
     func stop() {
@@ -424,11 +538,74 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     // MARK: - Stage 1: VPN Check & Activation
 
-    private func startBuiltInTunnelForPendingSession(restart: Bool) {
+    private func beginBuiltInSessionStartup() {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning else { return }
+        networkDecisionTask?.cancel()
+        networkDecisionTask = nil
+
+        if wifiPathStatusIsKnown && cellularPathStatusIsKnown {
+            applyBuiltInCellularStartupDecision()
+            return
+        }
+
+        phase = .startingTunnel
+        networkDecisionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            guard
+                !Task.isCancelled,
+                let self,
+                self.pendingSession != nil,
+                !self.workerIsRunning
+            else { return }
+            self.networkDecisionTask = nil
+            self.applyBuiltInCellularStartupDecision()
+        }
+#endif
+    }
+
+    private func applyBuiltInCellularStartupDecision() {
+        let decision = BuiltInCellularStartupPolicy.decide(
+            isWiFiSatisfied: wifiPathStatusIsKnown ? isWiFiPathSatisfied : true,
+            isCellularSatisfied: cellularPathStatusIsKnown ? isCellularPathSatisfied : false,
+            tunnelStartedWhileCellularActive: builtInTunnelStartedWhileCellularActive,
+            tunnelCurrentlyConnected: builtInTunnel.isConnected
+        )
+        switch decision {
+        case .startTunnelImmediately:
+            startBuiltInTunnelForPendingSession(restart: false, preserveMobileDataGuidance: false)
+        case .restartStaleTunnelNow:
+            startBuiltInTunnelForPendingSession(restart: true, preserveMobileDataGuidance: false)
+        case .requireCellularOffBeforeStartingTunnel:
+            isMobileDataStartupMode = true
+            needsFreshBuiltInTunnelAfterCellularOff = true
+            enterMobileDataGuidance(startDiscoveryImmediately: false)
+        }
+    }
+
+    /// Invoked automatically once cellular data switches OFF (or when the user taps Continue):
+    /// brings up a fresh built-in VPN `utun` in the offline state so iOS immediately publishes
+    /// `_remotepairing._tcp.` without requiring a manual VPN restart.
+    private func startFreshBuiltInTunnelAfterCellularOff() {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning, activeSessionUsesBuiltInVPN else { return }
+        guard phase != .startingTunnel else { return }
+        needsFreshBuiltInTunnelAfterCellularOff = false
+        let shouldRestart = builtInTunnel.isConnected || builtInTunnel.isTransitioning
+        startBuiltInTunnelForPendingSession(restart: shouldRestart, preserveMobileDataGuidance: true)
+#endif
+    }
+
+    private func startBuiltInTunnelForPendingSession(
+        restart: Bool,
+        preserveMobileDataGuidance: Bool = false
+    ) {
 #if !targetEnvironment(simulator)
         guard pendingSession != nil, !workerIsRunning else { return }
         cleanupDiscovery()
-        mobileDataGuidance = nil
+        if !preserveMobileDataGuidance {
+            mobileDataGuidance = nil
+        }
         tunnelStartupTask?.cancel()
         phase = .startingTunnel
 
@@ -453,7 +630,15 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 self.fail(reason)
                 return
             }
-            self.routeDiscoveryAfterBuiltInTunnelConnected()
+            self.builtInTunnelStartedWhileCellularActive = !self.isWiFiPathSatisfied && self.isCellularPathSatisfied
+            if preserveMobileDataGuidance,
+               self.mobileDataGuidance == .turnOff || self.mobileDataGuidance == .offlineNoWiFi
+            {
+                self.isMobileDataStartupMode = true
+                self.startMobileDataDiscoveryLoop()
+            } else {
+                self.routeDiscoveryAfterBuiltInTunnelConnected()
+            }
         }
 #endif
     }
@@ -705,7 +890,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
             guard let self else { return }
 
             if usesBuiltIn {
-                await self.builtInTunnel.refresh()
+                if self.builtInTunnel.status == .invalid {
+                    await self.builtInTunnel.refresh()
+                }
                 guard self.builtInTunnel.isConnected else {
                     self.serviceProbeTask = nil
                     self.handleServiceProbeResult(false, service: service)
@@ -954,6 +1141,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
         phase = .active(target)
         if mobileDataGuidance == .turnOff {
             mobileDataGuidance = .turnBackOn
+        } else if mobileDataGuidance == .offlineNoWiFi {
+            mobileDataGuidance = nil
         }
     }
 
@@ -1142,6 +1331,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         resolvedService = nil
         hasRetriedTunnelThisAttempt = false
         hasOpenedExternalAppThisAttempt = false
+        needsFreshBuiltInTunnelAfterCellularOff = false
         isMobileDataStartupMode = false
     }
 
@@ -1286,8 +1476,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             if isWiFiPathSatisfied {
                 beginDiscovery(showConnectionHelpIfUnavailable: true)
             } else {
-                isMobileDataStartupMode = true
-                enterMobileDataGuidance()
+                probeBrieflyBeforeMobileDataGuidance()
             }
             return
         }
@@ -1303,26 +1492,82 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
             self.networkDecisionTask = nil
             if self.wifiPathStatusIsKnown, !self.isWiFiPathSatisfied {
-                self.isMobileDataStartupMode = true
-                self.enterMobileDataGuidance()
+                self.probeBrieflyBeforeMobileDataGuidance()
             } else {
                 self.beginDiscovery(showConnectionHelpIfUnavailable: true)
             }
         }
     }
 
-    private func enterMobileDataGuidance() {
+    /// Runs a quick local discovery check before showing "Turn Mobile Data Off",
+    /// so devices that already have mobile data off (or already advertise
+    /// `_remotepairing._tcp.`) connect directly without an unnecessary prompt.
+    private func probeBrieflyBeforeMobileDataGuidance() {
+        guard pendingSession != nil, !workerIsRunning else { return }
+        isMobileDataStartupMode = true
+        beginDiscovery(reportTimeout: false)
+        networkDecisionTask?.cancel()
+        networkDecisionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard
+                !Task.isCancelled,
+                let self,
+                self.pendingSession != nil,
+                !self.workerIsRunning,
+                self.resolvedService == nil
+            else { return }
+            self.networkDecisionTask = nil
+            // If Stage 2 verification is already in progress, give it time to complete.
+            if self.phase == .verifyingTunnel || self.serviceProbeTask != nil {
+                try? await Task.sleep(for: .seconds(3))
+                guard
+                    !Task.isCancelled,
+                    self.pendingSession != nil,
+                    !self.workerIsRunning,
+                    self.resolvedService == nil
+                else { return }
+            }
+            if self.phase == .discovering || self.phase == .verifyingTunnel {
+                if self.cellularPathStatusIsKnown && !self.isCellularPathSatisfied {
+                    self.enterOfflineNoWiFiGuidance()
+                } else {
+                    self.enterMobileDataGuidance()
+                }
+            }
+        }
+    }
+
+    private func refreshNetworkScenario() {
+        networkScenario = NetworkOperatingScenario.classify(
+            wifiKnown: wifiPathStatusIsKnown,
+            isWiFiSatisfied: isWiFiPathSatisfied,
+            cellularKnown: cellularPathStatusIsKnown,
+            isCellularSatisfied: isCellularPathSatisfied
+        )
+    }
+
+    private func enterOfflineNoWiFiGuidance() {
+        guard pendingSession != nil, !workerIsRunning else { return }
+        cleanupDiscovery()
+        phase = .discovering
+        mobileDataGuidance = .offlineNoWiFi
+        startMobileDataDiscoveryLoop()
+    }
+
+    private func enterMobileDataGuidance(startDiscoveryImmediately: Bool = true) {
         guard pendingSession != nil, !workerIsRunning else { return }
         cleanupDiscovery()
         phase = .discovering
         mobileDataGuidance = .turnOff
-        startMobileDataDiscoveryLoop()
+        if startDiscoveryImmediately {
+            startMobileDataDiscoveryLoop()
+        }
     }
 
     private func startMobileDataDiscoveryLoop() {
         guard
             isMobileDataStartupMode,
-            mobileDataGuidance == .turnOff,
+            mobileDataGuidance == .turnOff || mobileDataGuidance == .offlineNoWiFi,
             pendingSession != nil,
             !workerIsRunning
         else { return }
@@ -1333,14 +1578,20 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 guard
                     let self,
                     self.isMobileDataStartupMode,
-                    self.mobileDataGuidance == .turnOff,
+                    self.mobileDataGuidance == .turnOff || self.mobileDataGuidance == .offlineNoWiFi,
                     self.pendingSession != nil,
                     !self.workerIsRunning
                 else { return }
 
+                // Never cancel an active Stage 2 verification probe mid-flight.
+                if self.phase == .verifyingTunnel || self.serviceProbeTask != nil {
+                    try? await Task.sleep(for: .seconds(1))
+                    continue
+                }
+
                 self.resolvedService = nil
                 self.beginDiscovery(reportTimeout: false)
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(6))
             }
         }
     }

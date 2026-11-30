@@ -7021,6 +7021,71 @@
         }
       }
     },
+    "Cellular Only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתונים סלולריים בלבד"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات الخلوية فقط"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイル通信のみ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données cellulaires uniquement"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Mobilfunk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo datos móviles"
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "extractionState": "manual",
       "localizations": {
@@ -7151,6 +7216,71 @@
         }
       }
     },
+    "Checking Network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking Network"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检测网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在偵測網路"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק רשת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فحص الشبكة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークを確認中"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra mạng"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du réseau"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerk wird geprüft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando red"
+          }
+        }
+      }
+    },
     "Checking Tunnel & Pairing…": {
       "extractionState": "manual",
       "localizations": {
@@ -7277,6 +7407,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comprobando y activando el túnel VPN seleccionado."
+          }
+        }
+      }
+    },
+    "Checking current Wi-Fi and cellular status.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking current Wi-Fi and cellular status."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检测当前 Wi-Fi 与蜂窝数据状态。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在偵測目前的 Wi-Fi 與行動數據狀態。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק את מצב ה-Wi-Fi והנתונים הסלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحقق من حالة Wi-Fi والبيانات الخلوية الحالية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の Wi-Fi とモバイル通信の状態を確認しています。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra trạng thái Wi-Fi và dữ liệu di động hiện tại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification de l’état actuel du Wi-Fi et des données cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller WLAN- und Mobilfunkstatus wird geprüft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el estado actual de Wi-Fi y datos móviles."
           }
         }
       }
@@ -9361,6 +9556,71 @@
         }
       }
     },
+    "Connect to Wi-Fi when available for instant startup, or follow the brief mobile-data toggle prompt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to Wi-Fi when available for instant startup, or follow the brief mobile-data toggle prompt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件允许时连接 Wi-Fi 可免切换直接启动；纯蜂窝环境下按提示短暂开关一次即可。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "條件允許時連線 Wi-Fi 可免切換直接啟動；純行動網路下依提示短暫開關一次即可。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחבר ל-Wi-Fi כשאפשר להפעלה מיידית, או עקוב אחר ההנחיה לכיבוי קצר של הנתונים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصل بشبكة Wi-Fi عند توفرها للبدء الفوري، أو اتبع إرشاد إيقاف البيانات الخلوية مؤقتًا."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用可能なら Wi-Fi に接続すると即座に開始できます。モバイル通信のみの場合は案内に従って一時オフにしてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối Wi-Fi khi có thể để khởi động ngay, hoặc làm theo hướng dẫn tắt tạm dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous en Wi-Fi dès que possible pour un démarrage immédiat, ou suivez l’invite de coupure brève des données."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde dich nach Möglichkeit mit WLAN für den Sofortstart oder folge dem Hinweis zum kurzen Deaktivieren mobiler Daten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conéctate a Wi-Fi cuando puedas para iniciar al instante, o sigue la guía breve de desactivar datos móviles."
+          }
+        }
+      }
+    },
     "Connect your physical iPhone to create the pairing, or import an existing file.": {
       "extractionState": "manual",
       "localizations": {
@@ -11307,6 +11567,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ubicación actual y brújula"
+          }
+        }
+      }
+    },
+    "Current Network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Network"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前网络环境"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前網路環境"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת נוכחית"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشبكة الحالية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のネットワーク"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mạng hiện tại"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réseau actuel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelles Netzwerk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red actual"
           }
         }
       }
@@ -13582,6 +13907,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descartar mensaje"
+          }
+        }
+      }
+    },
+    "Dismiss network tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss network tip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭网络提示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉網路提示"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגור טיפ רשת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء نصيحة الشبكة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークのヒントを閉じる"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng gợi ý mạng"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer le conseil réseau"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerk-Hinweis schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar consejo de red"
           }
         }
       }
@@ -20411,6 +20801,71 @@
         }
       }
     },
+    "In offline mode, coordinates, Favourites, GPX, manual routes, and joystick all work locally without internet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In offline mode, coordinates, Favourites, GPX, manual routes, and joystick all work locally without internet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线状态下，输入经纬度、收藏与历史、GPX、手绘路线和摇杆均可在无网络时本地运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線狀態下，輸入經緯度、收藏與紀錄、GPX、手繪路線與搖桿皆可在無網路時本機運作。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במצב לא מקוון, קואורדינטות, מועדפים, GPX, מסלולים ידניים וג׳ויסטיק פועלים מקומית ללא אינטרנט."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في وضع عدم الاتصال، تعمل الإحداثيات والمفضلة وملفات GPX والمسارات اليدوية وعصا التحكم محليًا دون إنترنت."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフライン時は、座標入力、お気に入り、GPX、手動ルート、ジョイスティックを通信なしでローカル実行できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ở chế độ ngoại tuyến, nhập tọa độ, Mục yêu thích, GPX, lộ trình thủ công và cần điều khiển đều hoạt động cục bộ không cần mạng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hors ligne, les coordonnées, favoris, fichiers GPX, trajets manuels et le joystick fonctionnent localement sans Internet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Offline-Modus funktionieren Koordinaten, Favoriten, GPX, manuelle Routen und Joystick lokal ohne Internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión, las coordenadas, Favoritos, GPX, rutas manuales y joystick funcionan localmente sin Internet."
+          }
+        }
+      }
+    },
     "Inactive": {
       "extractionState": "manual",
       "localizations": {
@@ -22032,6 +22487,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantener ubicación simulada"
+          }
+        }
+      }
+    },
+    "Keep Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请保持 Wi-Fi 开关开启（无需连路由器）。可用经纬度、收藏、GPX、手绘路线或摇杆。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請保持 Wi-Fi 開關開啟（無需連路由器）。可用經緯度、收藏、GPX、手繪路線或搖桿。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאר את מתג ה-Wi-Fi דלוק (ללא צורך בנתב). השתמש בקואורדינטות, מועדפים, GPX, מסלול ידני או ג׳ויסטיק."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ مفتاح Wi-Fi قيد التشغيل (دون الحاجة لموجّه). استخدم الإحداثيات أو المفضلة أو GPX أو المسار اليدوي أو عصا التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi スイッチはオンのままに（ルーター不要）。座標・お気に入り・GPX・手動ルート・ジョイスティックが使えます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ công tắc Wi-Fi bật (không cần router). Dùng tọa độ, Mục yêu thích, GPX, lộ trình thủ công hoặc cần điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez le Wi-Fi activé (sans routeur). Utilisez coordonnées, favoris, GPX, trajets manuels ou joystick."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WLAN-Schalter anlassen (kein Router nötig). Nutze Koordinaten, Favoriten, GPX, manuelle Routen oder Joystick."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén encendido el Wi-Fi (sin router). Usa coordenadas, Favoritos, GPX, rutas manuales o joystick."
+          }
+        }
+      }
+    },
+    "Keep the Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick; place search and automatic road routing need internet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick; place search and automatic road routing need internet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议保持系统 Wi-Fi 开关处于开启状态（无需连路由器）。可使用经纬度、收藏、GPX、手绘路线或摇杆；在线搜索与自动路线规划需联网。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議保持系統 Wi-Fi 開關開啟（無需連路由器）。可使用經緯度、收藏、GPX、手繪路線或搖桿；線上搜尋與自動路線規劃需聯網。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאר את מתג ה-Wi-Fi דלוק (אין צורך בנתב). השתמש בקואורדינטות, מועדפים, GPX, מסלולים ידניים או ג׳ויסטיק; חיפוש ותכנון אוטומטי דורשים אינטרנט."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ مفتاح Wi-Fi قيد التشغيل (لا يلزم اتصال بموجّه). استخدم الإحداثيات أو المفضلة أو GPX أو المسارات اليدوية أو عصا التحكم؛ البحث والتوجيه التلقائي يتطلبان اتصالاً بالإنترنت."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの Wi-Fi スイッチはオンのままにしてください（ルーター接続不要）。座標、お気に入り、GPX、手動ルート、ジョイスティックが使えます。検索と自動ルート案内には通信が必要です。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy giữ công tắc Wi-Fi bật (không cần nối bộ định tuyến). Dùng tọa độ, Mục yêu thích, GPX, lộ trình thủ công hoặc cần điều khiển; tìm địa điểm và dẫn đường tự động cần mạng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez le commutateur Wi-Fi activé (sans routeur requis). Utilisez les coordonnées, favoris, GPX, trajets manuels ou joystick ; la recherche et l’itinéraire automatique nécessitent Internet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lasse den WLAN-Schalter aktiviert (kein Router nötig). Nutze Koordinaten, Favoriten, GPX, manuelle Routen oder Joystick; Suche und automatische Routenführung erfordern Internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén encendido el interruptor Wi-Fi (sin necesidad de router). Usa coordenadas, Favoritos, GPX, rutas manuales o joystick; buscar lugares y rutas automáticas requieren Internet."
           }
         }
       }
@@ -26781,6 +27366,201 @@
         }
       }
     },
+    "No Wi-Fi connected. Built-in VPN needs mobile data briefly turned off at startup, then restored.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Wi-Fi connected. Built-in VPN needs mobile data briefly turned off at startup, then restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接 Wi-Fi。使用内置 VPN 启动模拟时需短暂关闭蜂窝数据，启动后可立即恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線 Wi-Fi。使用內建 VPN 啟動模擬時需短暫關閉行動數據，啟動後可立即恢復。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין חיבור Wi-Fi. ה-VPN המובנה דורש כיבוי קצר של נתונים סלולריים בעת ההפעלה והפעלתם מחדש לאחר מכן."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد اتصال Wi-Fi. يتطلب VPN المدمج إيقاف البيانات الخلوية مؤقتًا عند البدء ثم إعادة تشغيلها."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 未接続です。内蔵 VPN の開始時にモバイル通信を一時オフにし、開始後に戻す必要があります。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa kết nối Wi-Fi. VPN tích hợp cần tắt tạm dữ liệu di động khi khởi động rồi bật lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun Wi-Fi connecté. Le VPN intégré demande de couper brièvement les données mobiles au démarrage puis de les réactiver."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein WLAN verbunden. Für das integrierte VPN müssen mobile Daten beim Start kurz deaktiviert und danach wieder aktiviert werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Wi-Fi conectado. La VPN integrada requiere desactivar brevemente los datos móviles al iniciar y luego reactivarlos."
+          }
+        }
+      }
+    },
+    "No Wi-Fi or cellular data is connected, but built-in VPN simulation still works offline. Keep the system Wi-Fi switch on (no router needed), or restart the built-in VPN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Wi-Fi or cellular data is connected, but built-in VPN simulation still works offline. Keep the system Wi-Fi switch on (no router needed), or restart the built-in VPN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前无 Wi-Fi 且无蜂窝数据，但内置 VPN 仍可离线模拟定位。请确认系统 Wi-Fi 开关处于开启状态（无需连接路由器），或尝试重启内置 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前無 Wi-Fi 且無行動數據，但內建 VPN 仍可離線模擬定位。請確認系統 Wi-Fi 開關處於開啟狀態（無需連線路由器），或嘗試重新啟動內建 VPN。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין חיבור Wi-Fi או סלולרי, אך הדמיית ה-VPN המובנה עדיין עובדת במצב לא מקוון. השאר את מתג ה-Wi-Fi דלוק (ללא נתב) או הפעל מחדש את ה-VPN המובנה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد اتصال Wi-Fi أو بيانات خلوية، لكن محاكاة VPN المدمج لا تزال تعمل دون إنترنت. أبقِ مفتاح Wi-Fi قيد التشغيل (دون الحاجة لموجّه) أو أعد تشغيل VPN المدمج."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi もモバイル通信も未接続ですが、内蔵 VPN による位置模擬はオフラインでも動作します。Wi-Fi スイッチをオンのまま（ルーター接続不要）にするか、内蔵 VPN を再起動してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có Wi-Fi hay dữ liệu di động, nhưng VPN tích hợp vẫn mô phỏng ngoại tuyến được. Hãy giữ công tắc Wi-Fi bật (không cần router) hoặc khởi động lại VPN tích hợp."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun Wi-Fi ni données cellulaires, mais la simulation par VPN intégré fonctionne hors ligne. Laissez le Wi-Fi activé (sans routeur) ou redémarrez le VPN intégré."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weder WLAN noch mobile Daten sind verbunden, doch die Simulation über das integrierte VPN funktioniert offline. Lasse den WLAN-Schalter aktiviert (kein Router nötig) oder starte das integrierte VPN neu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay Wi-Fi ni datos móviles, pero la simulación con VPN integrada funciona sin conexión. Mantén encendido el interruptor Wi-Fi (sin router) o reinicia la VPN integrada."
+          }
+        }
+      }
+    },
+    "No Wi-Fi or cellular data. Core location simulation still works locally on this iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Wi-Fi or cellular data. Core location simulation still works locally on this iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前无 Wi-Fi 且无蜂窝数据，核心定位模拟仍可在本机离线运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前無 Wi-Fi 且無行動數據，核心定位模擬仍可在本機離線運作。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין Wi-Fi או נתונים סלולריים. הדמיית המיקום הבסיסית עדיין פועלת מקומית ב-iPhone זה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد Wi-Fi أو بيانات خلوية. لا تزال محاكاة الموقع الأساسية تعمل محليًا على هذا الـ iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi・モバイル通信ともにオフです。基本的な位置情報シミュレーションはこの iPhone 上でオフライン実行できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có Wi-Fi hay dữ liệu di động. Mô phỏng vị trí cốt lõi vẫn hoạt động cục bộ trên iPhone này."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun Wi-Fi ni données cellulaires. La simulation de position reste fonctionnelle localement sur cet iPhone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein WLAN und keine mobilen Daten. Die grundlegende Standortsimulation funktioniert weiterhin lokal auf diesem iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Wi-Fi ni datos móviles. La simulación de ubicación principal sigue funcionando localmente en este iPhone."
+          }
+        }
+      }
+    },
     "No anonymous IDs, advertising IDs, or cross-session device fingerprints are created.": {
       "extractionState": "manual",
       "localizations": {
@@ -26842,6 +27622,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se crean identificadores anónimos, identificadores de publicidad ni huellas digitales de dispositivo entre sesiones."
+          }
+        }
+      }
+    },
+    "No cellular data active. Built-in VPN, search, and route planning all work smoothly over Wi-Fi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cellular data active. Built-in VPN, search, and route planning all work smoothly over Wi-Fi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前无蜂窝数据。内置 VPN、地点搜索和路线规划均可通过 Wi-Fi 顺畅使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前無行動數據。內建 VPN、地點搜尋與路線規劃皆可透過 Wi-Fi 順暢使用。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין נתונים סלולריים פעילים. ה-VPN המובנה, החיפוש ותכנון המסלולים עובדים בצורה חלקה דרך Wi-Fi."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد بيانات خلوية نشطة. يعمل VPN المدمج والبحث وتخطيط المسارات بسلاسة عبر Wi-Fi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイル通信はオフです。内蔵 VPN、場所検索、ルート計画はすべて Wi-Fi でスムーズに動作します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không bật dữ liệu di động. VPN tích hợp, tìm kiếm và lập lộ trình đều hoạt động mượt mà qua Wi-Fi."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée cellulaire active. Le VPN intégré, la recherche et les itinéraires fonctionnent sans accroc en Wi-Fi."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine mobilen Daten aktiv. Integriertes VPN, Suche und Routenplanung funktionieren reibungslos über WLAN."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin datos móviles activos. La VPN integrada, la búsqueda y las rutas funcionan perfectamente por Wi-Fi."
+          }
+        }
+      }
+    },
+    "No cellular needed — start simulation directly with full map search and routing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cellular needed — start simulation directly with full map search and routing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需蜂窝数据，可直接开始模拟，地图搜索与路线规划均正常可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無需行動數據，可直接開始模擬，地圖搜尋與路線規劃皆正常可用。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין צורך בנתונים סלולריים — התחל הדמיה ישירות עם חיפוש ומסלולים מלאים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا حاجة للبيانات الخلوية — ابدأ المحاكاة مباشرة مع كامل ميزات البحث والتوجيه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイル通信は不要です。検索やルート計画を含め、そのままシミュレーションを開始できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không cần dữ liệu di động — bắt đầu mô phỏng ngay với đầy đủ tìm kiếm và lập lộ trình."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée mobile requise — démarrez directement avec la recherche et les itinéraires complets."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine mobilen Daten nötig — starte direkt mit voller Kartensuche und Routenplanung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No necesitas datos móviles: inicia directamente con búsqueda y rutas completas."
           }
         }
       }
@@ -28471,6 +29381,331 @@
         }
       }
     },
+    "Offline Local Connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline Local Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线模式本地连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線模式本機連線"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיבור מקומי לא מקוון"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال محلي دون إنترنت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインローカル接続"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối cục bộ ngoại tuyến"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion locale hors ligne"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lokale Offline-Verbindung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión local sin conexión"
+          }
+        }
+      }
+    },
+    "Offline Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线模式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線模式"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב לא מקוון"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع عدم الاتصال"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインモード"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ ngoại tuyến"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode hors ligne"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Modus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo sin conexión"
+          }
+        }
+      }
+    },
+    "Offline Mode · Local Simulation Available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline Mode · Local Simulation Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线模式 · 可本地模拟定位"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線模式 · 可本機模擬定位"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב לא מקוון · הדמיה מקומית זמינה"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع عدم الاتصال · المحاكاة المحلية متاحة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインモード・ローカル模擬に対応"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ ngoại tuyến · Có thể mô phỏng cục bộ"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode hors ligne · Simulation locale active"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Modus · Lokale Simulation verfügbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión · Simulación local disponible"
+          }
+        }
+      }
+    },
+    "Offline mode: automatic road routing needs internet. Use Draw Manual Route, Import GPX, or Joystick to move offline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline mode: automatic road routing needs internet. Use Draw Manual Route, Import GPX, or Joystick to move offline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前处于离线模式，自动道路规划需要联网。可使用手绘/描点路线、导入 GPX 或虚拟摇杆进行离线移动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前處於離線模式，自動道路規劃需要聯網。可使用手繪/描點路線、匯入 GPX 或虛擬搖桿進行離線移動。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב לא מקוון: תכנון מסלול אוטומטי דורש אינטרנט. השתמש בציור מסלול ידני, ייבוא GPX או ג׳ויסטיק כדי לנוע ללא חיבור."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع عدم الاتصال: يتطلب التوجيه التلقائي للطرق اتصالاً بالإنترنت. استخدم رسم المسار اليدوي أو استيراد GPX أو عصا التحكم للحركة دون إنترنت."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインモードです。自動ルート計画には通信が必要です。手動ルート作成、GPX インポート、またはジョイスティックでオフライン移動できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ ngoại tuyến: lập lộ trình đường bộ tự động cần mạng. Hãy dùng Vẽ lộ trình thủ công, Nhập GPX hoặc Cần điều khiển để di chuyển ngoại tuyến."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode hors ligne : l’itinéraire automatique nécessite Internet. Utilisez Tracer un trajet manuel, Importer GPX ou le joystick hors ligne."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Modus: Automatische Routenführung erfordert Internet. Nutze Manuelle Route zeichnen, GPX importieren oder den Joystick für Offline-Bewegung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo sin conexión: las rutas automáticas requieren Internet. Usa Dibujar ruta manual, Importar GPX o Joystick para moverte sin conexión."
+          }
+        }
+      }
+    },
+    "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前处于离线模式，关键词搜索需要联网。可直接输入经纬度（如 39.9042, 116.4074）、在地图点选或从收藏中选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前處於離線模式，關鍵字搜尋需要聯網。可直接輸入經緯度（如 39.9042, 116.4074）、在地圖點選或從收藏中選擇。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב לא מקוון: חיפוש מקומות דורש אינטרנט. הזן קואורדינטות (למשל 39.9042, 116.4074), הצב סיכה במפה או בחר מהמועדפים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع عدم الاتصال: يتطلب البحث عن الأماكن اتصالاً بالإنترنت. أدخل الإحداثيات (مثل 39.9042, 116.4074) أو ضع دبوسًا أو اختر من المفضلة."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインモードです。場所名検索には通信が必要です。座標（例: 39.9042, 116.4074）の入力、マップへのピン配置、またはお気に入りから選択してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ ngoại tuyến: tìm kiếm địa điểm cần mạng. Hãy nhập tọa độ (ví dụ 39.9042, 116.4074), thả ghim trên bản đồ hoặc chọn từ Mục yêu thích."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode hors ligne : la recherche de lieux nécessite Internet. Saisissez des coordonnées (ex. 39.9042, 116.4074), placez un repère ou choisissez un favori."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Modus: Die Ortssuche erfordert Internet. Gib Koordinaten ein (z. B. 39.9042, 116.4074), setze eine Stecknadel oder wähle einen Favoriten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo sin conexión: buscar lugares requiere Internet. Introduce coordenadas (p. ej. 39.9042, 116.4074), coloca un marcador o elige en Favoritos."
+          }
+        }
+      }
+    },
     "On-Device Pairing & Recovery": {
       "extractionState": "manual",
       "localizations": {
@@ -29702,6 +30937,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre la configuración de enlace del dispositivo"
+          }
+        }
+      }
+    },
+    "Optimal setup — start location simulation directly without changing cellular settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimal setup — start location simulation directly without changing cellular settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前为最佳使用环境，可直接开始模拟定位，无需切换蜂窝设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前為最佳使用環境，可直接開始模擬定位，無需切換行動數據設定。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצורה מיטבית — ניתן להתחיל הדמיית מיקום ישירות ללא שינוי הגדרות סלולר."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعداد مثالي — ابدأ محاكاة الموقع مباشرة دون تغيير إعدادات البيانات الخلوية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最適な環境です。モバイル通信を切り替えることなく、そのまま位置シミュレーションを開始できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Môi trường tối ưu — bắt đầu mô phỏng vị trí trực tiếp mà không cần đổi cài đặt di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration idéale — démarrez la simulation directement sans toucher aux réglages cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimale Umgebung — starte die Standortsimulation direkt ohne Änderungen am Mobilfunk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuración óptima: inicia la simulación directamente sin cambiar los ajustes móviles."
           }
         }
       }
@@ -46866,6 +48166,71 @@
         }
       }
     },
+    "Start location simulation directly; no mobile-data toggle is needed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start location simulation directly; no mobile-data toggle is needed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可直接开始模拟定位，无需关闭蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可直接開始模擬定位，無需關閉行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחל הדמיית מיקום ישירות; אין צורך לכבות נתונים סלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابدأ محاكاة الموقع مباشرة؛ لا حاجة لتبديل البيانات الخلوية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイル通信を切り替えず、そのまま位置シミュレーションを開始できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu mô phỏng vị trí trực tiếp; không cần tắt bật dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrez la simulation directement ; il n’est pas nécessaire de couper les données mobiles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte die Standortsimulation direkt; mobile Daten müssen nicht umgeschaltet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia la simulación directamente; no hace falta desactivar los datos móviles."
+          }
+        }
+      }
+    },
     "Start when ready. Stop restores this iPhone's real location.": {
       "extractionState": "manual",
       "localizations": {
@@ -60906,6 +62271,71 @@
         }
       }
     },
+    "Wait a moment while Roam Control reads the current network state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait a moment while Roam Control reads the current network state."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请稍候，Roam Control 正在读取当前网络状态。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請稍候，Roam Control 正在讀取目前的網路狀態。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המתן רגע בזמן ש-Roam Control בודק את מצב הרשת הנוכחי."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتظر لحظة بينما يقرأ Roam Control حالة الشبكة الحالية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control が現在のネットワーク状態を読み取っています。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vui lòng đợi giây lát trong khi Roam Control đọc trạng thái mạng hiện tại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veuillez patienter pendant que Roam Control vérifie l’état du réseau."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte warte kurz, während Roam Control den aktuellen Netzwerkstatus prüft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera un momento mientras Roam Control comprueba el estado actual de la red."
+          }
+        }
+      }
+    },
     "Waiting for a fresh location from this iPhone. Other apps may also take time to update…": {
       "extractionState": "manual",
       "localizations": {
@@ -62007,6 +63437,266 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mientras una ruta o sesión de joystick está activa, el modo seguimiento mantiene el mapa centrado con suavidad en tu posición simulada. Arrastrar el mapa pausa el modo seguimiento hasta que vuelvas a tocar Seguir."
+          }
+        }
+      }
+    },
+    "Wi-Fi & Cellular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi & Cellular"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 与蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 與行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi ונתונים סלולריים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi والبيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi とモバイル通信"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi & Dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi et données cellulaires"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WLAN & Mobilfunk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi y datos móviles"
+          }
+        }
+      }
+    },
+    "Wi-Fi Only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅 Wi-Fi"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅 Wi-Fi"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi בלבד"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi فقط"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi のみ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ Wi-Fi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi uniquement"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur WLAN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo Wi-Fi"
+          }
+        }
+      }
+    },
+    "Wi-Fi Only · Ready for Direct Simulation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Only · Ready for Direct Simulation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅 Wi-Fi · 可直接开始模拟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅 Wi-Fi · 可直接開始模擬"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi בלבד · מוכן להדמיה ישירה"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi فقط · جاهز للمحاكاة المباشرة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi のみ・そのまま開始可能"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ Wi-Fi · Sẵn sàng mô phỏng ngay"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi uniquement · Prêt à simuler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur WLAN · Bereit zum Direktstart"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo Wi-Fi · Listo para simular"
+          }
+        }
+      }
+    },
+    "Wi-Fi is connected. Built-in VPN and all map features work normally.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi is connected. Built-in VPN and all map features work normally."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接 Wi-Fi，内置 VPN 与所有地图功能均可正常使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連線 Wi-Fi，內建 VPN 與所有地圖功能皆可正常使用。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi מחובר. ה-VPN המובנה וכל תכונות המפה פועלים כרגיל."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الاتصال بشبكة Wi-Fi. يعمل VPN المدمج وجميع ميزات الخريطة بشكل طبيعي."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi に接続されています。内蔵 VPN とすべてのマップ機能が正常に動作します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã kết nối Wi-Fi. VPN tích hợp và mọi tính năng bản đồ đều hoạt động bình thường."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Wi-Fi est connecté. Le VPN intégré et toutes les fonctions de carte fonctionnent normalement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WLAN ist verbunden. Integriertes VPN und alle Kartenfunktionen arbeiten normal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi conectado. La VPN integrada y todas las funciones del mapa funcionan con normalidad."
           }
         }
       }

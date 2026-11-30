@@ -95,7 +95,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         )
     }
 
-    func search() async {
+    func search(isOffline: Bool = false) async {
         let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedQuery.isEmpty else { return }
 
@@ -119,6 +119,14 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             return
         case .notCoordinates:
             break
+        }
+
+        if isOffline {
+            searchSuggestions = []
+            errorMessage = AppLocalization.string(
+                "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
+            )
+            return
         }
 
         await performSearch(for: trimmedQuery)
@@ -406,6 +414,13 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             resetSearchField()
         } catch is CancellationError {
             return
+        } catch let nsError as NSError where nsError.domain == NSURLErrorDomain
+            && (nsError.code == NSURLErrorNotConnectedToInternet
+                || nsError.code == NSURLErrorNetworkConnectionLost)
+        {
+            errorMessage = AppLocalization.string(
+                "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
+            )
         } catch {
             errorMessage = AppLocalization.string("Search is unavailable right now.")
         }

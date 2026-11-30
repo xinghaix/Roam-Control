@@ -90,6 +90,147 @@ enum TunnelStopPolicy {
     }
 }
 
+/// Pure policy governing built-in VPN startup ordering relative to Wi-Fi and cellular data.
+/// When Wi-Fi is unavailable and cellular data is active, iOS often fails to publish a fresh
+/// `_remotepairing._tcp.` announcement on a `utun` created while cellular was active; turning
+/// off cellular first (or automatically restarting the built-in VPN once cellular drops)
+/// ensures the `utun` comes up cleanly in the offline state.
+enum BuiltInCellularStartupDecision: Equatable, Sendable {
+    case startTunnelImmediately
+    case requireCellularOffBeforeStartingTunnel
+    case restartStaleTunnelNow
+}
+
+enum BuiltInCellularStartupPolicy {
+    static func decide(
+        isWiFiSatisfied: Bool,
+        isCellularSatisfied: Bool,
+        tunnelStartedWhileCellularActive: Bool,
+        tunnelCurrentlyConnected: Bool
+    ) -> BuiltInCellularStartupDecision {
+        if isWiFiSatisfied {
+            return .startTunnelImmediately
+        }
+        if isCellularSatisfied {
+            return .requireCellularOffBeforeStartingTunnel
+        }
+        if tunnelCurrentlyConnected && tunnelStartedWhileCellularActive {
+            return .restartStaleTunnelNow
+        }
+        return .startTunnelImmediately
+    }
+}
+
+/// Live network environment classification used for contextual guidance and
+/// friendly recommendations across Home, Settings, Connection Health, and startup flows.
+enum NetworkOperatingScenario: String, Equatable, Sendable {
+    case wifiOnly
+    case wifiAndCellular
+    case cellularOnly
+    case offlineNoNetwork
+    case checking
+
+    static func classify(
+        wifiKnown: Bool,
+        isWiFiSatisfied: Bool,
+        cellularKnown: Bool,
+        isCellularSatisfied: Bool
+    ) -> NetworkOperatingScenario {
+        guard wifiKnown || cellularKnown else { return .checking }
+        let hasWiFi = wifiKnown && isWiFiSatisfied
+        let hasCellular = cellularKnown && isCellularSatisfied
+        switch (hasWiFi, hasCellular) {
+        case (true, false): return .wifiOnly
+        case (true, true): return .wifiAndCellular
+        case (false, true): return .cellularOnly
+        case (false, false): return .offlineNoNetwork
+        }
+    }
+
+    var isOffline: Bool {
+        self == .offlineNoNetwork
+    }
+
+    var symbolName: String {
+        switch self {
+        case .wifiOnly: "wifi"
+        case .wifiAndCellular: "wifi"
+        case .cellularOnly: "antenna.radiowaves.left.and.right"
+        case .offlineNoNetwork: "wifi.slash"
+        case .checking: "network"
+        }
+    }
+
+    var localizedTitle: String {
+        switch self {
+        case .wifiOnly:
+            AppLocalization.string("Wi-Fi Only")
+        case .wifiAndCellular:
+            AppLocalization.string("Wi-Fi & Cellular")
+        case .cellularOnly:
+            AppLocalization.string("Cellular Only")
+        case .offlineNoNetwork:
+            AppLocalization.string("Offline Mode")
+        case .checking:
+            AppLocalization.string("Checking Network")
+        }
+    }
+
+    var localizedSummary: String {
+        switch self {
+        case .wifiOnly:
+            AppLocalization.string("No cellular data active. Built-in VPN, search, and route planning all work smoothly over Wi-Fi.")
+        case .wifiAndCellular:
+            AppLocalization.string("Wi-Fi is connected. Built-in VPN and all map features work normally.")
+        case .cellularOnly:
+            AppLocalization.string("No Wi-Fi connected. Built-in VPN needs mobile data briefly turned off at startup, then restored.")
+        case .offlineNoNetwork:
+            AppLocalization.string("No Wi-Fi or cellular data. Core location simulation still works locally on this iPhone.")
+        case .checking:
+            AppLocalization.string("Checking current Wi-Fi and cellular status.")
+        }
+    }
+
+    var localizedSuggestion: String {
+        switch self {
+        case .wifiOnly:
+            AppLocalization.string("Optimal setup — start location simulation directly without changing cellular settings.")
+        case .wifiAndCellular:
+            AppLocalization.string("Start location simulation directly; no mobile-data toggle is needed.")
+        case .cellularOnly:
+            AppLocalization.string("Connect to Wi-Fi when available for instant startup, or follow the brief mobile-data toggle prompt.")
+        case .offlineNoNetwork:
+            AppLocalization.string("Keep the Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick; place search and automatic road routing need internet.")
+        case .checking:
+            AppLocalization.string("Wait a moment while Roam Control reads the current network state.")
+        }
+    }
+
+    /// Compact banner headline for HomeView (shown for Wi-Fi Only and Offline Mode).
+    var localizedHomeBannerTitle: String? {
+        switch self {
+        case .wifiOnly:
+            AppLocalization.string("Wi-Fi Only · Ready for Direct Simulation")
+        case .offlineNoNetwork:
+            AppLocalization.string("Offline Mode · Local Simulation Available")
+        case .wifiAndCellular, .cellularOnly, .checking:
+            nil
+        }
+    }
+
+    /// Compact actionable advice paired with `localizedHomeBannerTitle`.
+    var localizedHomeBannerDetail: String? {
+        switch self {
+        case .wifiOnly:
+            AppLocalization.string("No cellular needed — start simulation directly with full map search and routing.")
+        case .offlineNoNetwork:
+            AppLocalization.string("Keep Wi-Fi switch on (no router needed). Use coordinates, Favourites, GPX, manual routes, or joystick.")
+        case .wifiAndCellular, .cellularOnly, .checking:
+            nil
+        }
+    }
+}
+
 enum TunnelVerificationState: Equatable, Sendable {
     case unverified
     case verifying(String)

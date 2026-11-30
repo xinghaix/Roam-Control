@@ -96,7 +96,8 @@ final class WalkingRoutePlanner {
     func preview(
         to target: LocationTarget,
         from source: LocationTarget? = nil,
-        mode: RouteMovementMode? = nil
+        mode: RouteMovementMode? = nil,
+        isOffline: Bool = false
     ) async -> PlannedRoute? {
         let resolvedMode = mode ?? selectedMode
         selectedMode = resolvedMode
@@ -106,6 +107,14 @@ final class WalkingRoutePlanner {
         plannedRoute = nil
         destination = target
         errorMessage = nil
+
+        if isOffline {
+            errorMessage = AppLocalization.string(
+                "Offline mode: automatic road routing needs internet. Use Draw Manual Route, Import GPX, or Joystick to move offline."
+            )
+            return nil
+        }
+
         isLoading = true
 
         let request = MKDirections.Request()

@@ -4,6 +4,7 @@ struct MobileDataGuidanceView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let guidance: MobileDataGuidance
+    let sessionPhase: DeviceSessionPhase
     let tunnelProvider: TunnelProviderChoice
     let onRestartOrOpenTunnel: () -> Void
     let onSwitchToBuiltInVPN: () -> Void
@@ -105,10 +106,39 @@ struct MobileDataGuidanceView: View {
 
                 Button("Cancel", role: .cancel, action: onCancel)
                     .foregroundStyle(.secondary)
+            } else if guidance == .offlineNoWiFi {
+                HStack(spacing: 9) {
+                    ProgressView()
+                    Text(mobileDataDetectionStatusText)
+                        .font(.subheadline.weight(.semibold))
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 11)
+                .roamGlassSubcard(cornerRadius: 999)
+
+                Label(
+                    "In offline mode, coordinates, Favourites, GPX, manual routes, and joystick all work locally without internet.",
+                    systemImage: "wifi.slash"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+                Button("Try Again", action: onRetry)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+
+                Button("Restart Built-in VPN", action: onRestartOrOpenTunnel)
+                    .buttonStyle(.bordered)
+
+                Button("Cancel", role: .cancel, action: onCancel)
+                    .foregroundStyle(.secondary)
             } else if guidance == .turnOff {
                 HStack(spacing: 9) {
                     ProgressView()
-                    Text("Detecting this iPhone…")
+                    Text(mobileDataDetectionStatusText)
                         .font(.subheadline.weight(.semibold))
                 }
                 .padding(.horizontal, 18)
@@ -147,6 +177,19 @@ struct MobileDataGuidanceView: View {
         }
     }
 
+    private var mobileDataDetectionStatusText: String {
+        switch sessionPhase {
+        case .startingTunnel:
+            AppLocalization.string("Starting VPN Tunnel…")
+        case .verifyingTunnel:
+            AppLocalization.string("Verifying VPN Tunnel…")
+        case .connecting:
+            AppLocalization.string("Starting Location…")
+        default:
+            AppLocalization.string("Detecting this iPhone…")
+        }
+    }
+
     private var connectionHelpCaption: String {
         if tunnelProvider.isBuiltIn {
             return AppLocalization.string("Roam Control has not verified the built-in VPN tunnel yet.")
@@ -162,6 +205,8 @@ struct MobileDataGuidanceView: View {
         switch guidance {
         case .connectionHelp:
             AppLocalization.string("Still Verifying VPN")
+        case .offlineNoWiFi:
+            AppLocalization.string("Offline Local Connection")
         case .turnOff:
             AppLocalization.string("Turn Mobile Data Off")
         case .turnBackOn:
@@ -182,6 +227,10 @@ struct MobileDataGuidanceView: View {
                 tunnelProvider.localizedShortTitle,
                 BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
             )
+        case .offlineNoWiFi:
+            return AppLocalization.string(
+                "No Wi-Fi or cellular data is connected, but built-in VPN simulation still works offline. Keep the system Wi-Fi switch on (no router needed), or restart the built-in VPN."
+            )
         case .turnOff:
             return AppLocalization.string(
                 "With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control."
@@ -196,6 +245,7 @@ struct MobileDataGuidanceView: View {
     private var iconColours: [Color] {
         switch guidance {
         case .connectionHelp: [.purple, .indigo]
+        case .offlineNoWiFi: [.orange, .indigo]
         case .turnOff: [.indigo, .blue]
         case .turnBackOn: [.green, .teal]
         }
@@ -204,6 +254,7 @@ struct MobileDataGuidanceView: View {
     private var iconSymbol: String {
         switch guidance {
         case .connectionHelp: "lock.shield.fill"
+        case .offlineNoWiFi: "wifi.slash"
         case .turnOff: "antenna.radiowaves.left.and.right"
         case .turnBackOn: "checkmark"
         }

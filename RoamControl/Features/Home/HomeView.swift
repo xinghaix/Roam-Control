@@ -37,6 +37,7 @@ struct HomeView: View {
     @State private var isPreparingRecoveredSession = false
     @State private var recoveredSessionError: String?
     @State private var hasDeferredUpdatePanel = false
+    @State private var dismissedNetworkBannerScenario: NetworkOperatingScenario?
     @FocusState private var isSearchFocused: Bool
 
     init(
@@ -60,7 +61,11 @@ struct HomeView: View {
                     isFocused: $isSearchFocused,
                     isSearching: mapModel.isSearching,
                     onSubmit: {
-                        Task { await mapModel.search() }
+                        Task {
+                            await mapModel.search(
+                                isOffline: appModel.deviceSession.networkScenario.isOffline
+                            )
+                        }
                     },
                     onClear: mapModel.clearSearch
                 )
@@ -85,6 +90,10 @@ struct HomeView: View {
 
                     if needsPairingPrompt {
                         pairingPromptBanner
+                    }
+
+                    if shouldShowNetworkScenarioBanner {
+                        networkScenarioBanner
                     }
 
                     Spacer()
@@ -124,6 +133,7 @@ struct HomeView: View {
                     Spacer()
                     MobileDataGuidanceView(
                         guidance: guidance,
+                        sessionPhase: appModel.deviceSession.phase,
                         tunnelProvider: appModel.deviceSession.currentTunnelProvider,
                         onRestartOrOpenTunnel: appModel.deviceSession.restartOrOpenTunnel,
                         onSwitchToBuiltInVPN: appModel.deviceSession.switchToBuiltInVPNAndRetry,
@@ -295,6 +305,11 @@ struct HomeView: View {
         .onChange(of: appModel.movementSpeeds) { _, newSpeeds in
             guard walkingSimulation.phase == .idle, walkingSimulation.plannedRoute != nil else { return }
             walkingSimulation.targetSpeedMetresPerSecond = newSpeeds.speed(for: walkingSimulation.mode)
+        }
+        .onChange(of: appModel.deviceSession.networkScenario) { oldScenario, newScenario in
+            if oldScenario != newScenario && dismissedNetworkBannerScenario != newScenario {
+                dismissedNetworkBannerScenario = nil
+            }
         }
         .onChange(of: mapModel.selectedLocation?.id) { _, selectedLocationID in
             guard !walkingSimulation.locksDestination, !walkingRoutePlanner.isDrawingManualRoute else { return }
@@ -615,6 +630,59 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
+    private var shouldShowNetworkScenarioBanner: Bool {
+        let scenario = appModel.deviceSession.networkScenario
+        guard scenario.localizedHomeBannerTitle != nil else { return false }
+        guard dismissedNetworkBannerScenario != scenario else { return false }
+        guard !needsPairingPrompt, !appModel.deviceSession.isRecoveringConnection else { return false }
+        return true
+    }
+
+    @ViewBuilder
+    private var networkScenarioBanner: some View {
+        let scenario = appModel.deviceSession.networkScenario
+        if let title = scenario.localizedHomeBannerTitle,
+           let detail = scenario.localizedHomeBannerDetail
+        {
+            let accent: Color = scenario == .offlineNoNetwork ? .orange : .teal
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: scenario.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 24, height: 24)
+                    .padding(.top, 1)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(detail)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 4)
+
+                Button {
+                    dismissedNetworkBannerScenario = scenario
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss network tip")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .roamGlassCard(cornerRadius: 16, tint: accent.opacity(0.08))
+            .transition(.opacity)
+        }
+    }
+
     private var floatingMapControlsRow: some View {
         HStack {
             Spacer()
@@ -859,7 +927,8 @@ struct HomeView: View {
             if let route = await walkingRoutePlanner.preview(
                 to: target,
                 from: activeSource,
-                mode: mode
+                mode: mode,
+                isOffline: appModel.deviceSession.networkScenario.isOffline
             ) {
                 walkingSimulation.prepare(
                     route: route,
