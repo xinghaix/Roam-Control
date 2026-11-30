@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 
-struct BackgroundSessionTelemetry: Sendable {
+struct BackgroundSessionDiagnostics: Sendable {
     let status: BackgroundKeepAliveStatus
     let started: Bool
     // Registration availability, not a guarantee that iOS would launch a task.
@@ -15,7 +15,7 @@ enum BackgroundKeepAliveStatus: String, Sendable {
 }
 
 /// Receives updates solely to maintain an active session. Coordinates are never
-/// stored, injected, or passed to analytics. DVT remains the simulation source.
+/// stored, injected, or sent externally. DVT remains the simulation source.
 @MainActor
 @Observable
 final class BackgroundLocationKeepAlive: NSObject, @preconcurrency CLLocationManagerDelegate {

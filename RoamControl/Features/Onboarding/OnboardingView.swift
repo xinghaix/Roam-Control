@@ -128,7 +128,6 @@ struct OnboardingView: View {
 }
 
 private struct OnboardingPageView: View {
-    @Environment(AppModel.self) private var appModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let page: OnboardingPage
 
@@ -177,8 +176,8 @@ private struct OnboardingPageView: View {
                     }
                     .padding(.horizontal, 28)
 
-                    if page.showsUsageStatisticsControl {
-                        usageStatisticsCard
+                    if page.showsLocalPrivacyHighlights {
+                        localPrivacyCard
                             .padding(.horizontal, 24)
                     }
 
@@ -190,30 +189,30 @@ private struct OnboardingPageView: View {
         }
     }
 
-    private var usageStatisticsCard: some View {
+    private var localPrivacyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle(
-                "Share Anonymous Usage Statistics",
-                isOn: Binding(
-                    get: { appModel.sharesAnonymousUsageStatistics },
-                    set: appModel.setSharesAnonymousUsageStatistics
-                )
-            )
-            .font(.headline)
+            Label {
+                Text("100% Local on This iPhone")
+                    .font(.headline)
+            } icon: {
+                Image(systemName: "checkmark.shield.fill")
+                    .foregroundStyle(.green)
+            }
 
             Label {
-                Text("Off by default. Never includes locations, searches, routes, pairing data or personal information.")
+                Text("Zero analytics, zero tracking, and zero external data collection. Locations, searches, routes and pairing records never leave your device.")
             } icon: {
                 Image(systemName: "hand.raised.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.indigo)
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -222,20 +221,20 @@ private struct OnboardingPage {
     let title: String
     let message: String
     let colors: [Color]
-    let showsUsageStatisticsControl: Bool
+    let showsLocalPrivacyHighlights: Bool
 
     init(
         symbol: String,
         title: String,
         message: String,
         colors: [Color],
-        showsUsageStatisticsControl: Bool = false
+        showsLocalPrivacyHighlights: Bool = false
     ) {
         self.symbol = symbol
         self.title = title
         self.message = message
         self.colors = colors
-        self.showsUsageStatisticsControl = showsUsageStatisticsControl
+        self.showsLocalPrivacyHighlights = showsLocalPrivacyHighlights
     }
 
     static let pages: [OnboardingPage] = [
@@ -260,9 +259,9 @@ private struct OnboardingPage {
         OnboardingPage(
             symbol: "hand.raised.fill",
             title: "Private by design",
-            message: "Choose whether to help improve Roam Control with anonymous activity counts. Sharing starts only if you switch it on and can be changed later in Settings.",
+            message: "Roam Control runs completely on your iPhone with no tracking, no analytics, and no external data collection.",
             colors: [.indigo, .purple],
-            showsUsageStatisticsControl: true
+            showsLocalPrivacyHighlights: true
         )
     ]
 }

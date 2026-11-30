@@ -48,7 +48,6 @@ final class BGTaskScheduler {
         registrations += 1; callback = launchHandler; return accepts
     }
 }
-enum UsageAnalyticsEvent { case backgroundSchedulerObserved }
 enum Phase { case idle, connecting }
 '''
 harness = '''
@@ -58,8 +57,6 @@ final class SessionHarness {
     var taskConfigurationStatus = BackgroundTaskConfigurationStatus.notChecked
     var taskRegistrationStatus = BackgroundTaskRegistrationStatus.notAttempted
     var schedulerRegistrationAccepted = false
-    var backgroundTelemetry = 0
-    var onBackgroundEvent: ((UsageAnalyticsEvent, Int) -> Void)?
     var workers = 0, failures = 0, observedFailures = 0
     func runNativeLocationSession() { workers += 1 }
     func fail(_ message: String) { failures += 1 }

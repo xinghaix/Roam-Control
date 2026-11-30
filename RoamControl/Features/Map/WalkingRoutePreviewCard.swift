@@ -303,7 +303,7 @@ struct WalkingRoutePreviewCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
         case .paused:
-            Text("Your spoofed location is being held here until you resume.")
+            Text("Your simulated location is being held here until you resume.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
