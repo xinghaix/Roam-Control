@@ -37,7 +37,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ipv4Settings.includedRoutes = [
             NEIPv4Route(destinationAddress: Self.peerAddress, subnetMask: Self.peerSubnetMask)
         ]
-        ipv4Settings.excludedRoutes = [.default()]
 
         let networkSettings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: Self.peerAddress)
         networkSettings.ipv4Settings = ipv4Settings
@@ -95,8 +94,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// swapping src and dst words because 16-bit one's-complement addition commutes.
     static func reflectIPv4Packet(_ packet: Data) -> Data? {
         guard packet.count >= 20 else { return nil }
-        let version = packet[0] >> 4
-        let headerLength = Int(packet[0] & 0x0F) * 4
+        let firstByte = packet[packet.startIndex]
+        let version = firstByte >> 4
+        let headerLength = Int(firstByte & 0x0F) * 4
         guard version == 4, headerLength >= 20, headerLength <= packet.count else { return nil }
 
         var modified = packet

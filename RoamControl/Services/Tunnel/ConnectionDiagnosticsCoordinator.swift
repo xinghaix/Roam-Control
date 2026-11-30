@@ -96,9 +96,9 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                 AppLocalization.string("Step 1/2: Checking and starting Built-in VPN…")
             )
             await builtInTunnel.refresh()
-            let wasAlreadyConnected = builtInTunnel.isConnected
+            let wasAlreadyConnected = builtInTunnel.isConnected && !builtInTunnel.needsConfigurationUpdate
             if !wasAlreadyConnected {
-                startedBuiltInTemporarily = true
+                startedBuiltInTemporarily = !builtInTunnel.isConnected
                 let connected = await builtInTunnel.ensureConnectedForSession()
                 guard connected, builtInTunnel.isConnected else {
                     startedBuiltInTemporarily = false

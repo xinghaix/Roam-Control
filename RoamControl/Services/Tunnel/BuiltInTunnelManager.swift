@@ -58,6 +58,10 @@ final class BuiltInTunnelManager {
 
     private static let localAddressKey = "builtInTunnelLocalAddress"
     private static let tunnelDisplayName = "Roam Control Tunnel"
+    /// Must NOT be the peer IP ("10.7.0.1"): iOS NetworkExtension treats an IP literal in
+    /// `NETunnelProviderProtocol.serverAddress` as the external VPN gateway and routes it
+    /// outside the tunnel, which breaks 10.7.0.1 local reflection.
+    static let tunnelServerAddress = "Roam Control local device"
 
     private let preferences: UserDefaults
     private var manager: NETunnelProviderManager?
@@ -207,7 +211,7 @@ final class BuiltInTunnelManager {
         guard !Task.isCancelled, currentStartID == startID else { return false }
         guard lastError == nil else { return false }
 
-        if status == .connected {
+        if status == .connected && !needsConfigurationUpdate {
             return true
         }
 
@@ -252,7 +256,7 @@ final class BuiltInTunnelManager {
         keepRunningAfterSession = true
         startedForSession = false
 
-        if status == .connected {
+        if status == .connected && !needsConfigurationUpdate {
             return true
         }
 
@@ -356,22 +360,38 @@ final class BuiltInTunnelManager {
         return false
     }
 
+    var needsConfigurationUpdate: Bool {
+        guard let tunnel = manager else { return true }
+        let savedProtocol = tunnel.protocolConfiguration as? NETunnelProviderProtocol
+        let savedAddress = savedProtocol?.providerConfiguration?["localAddress"] as? String
+        return !tunnel.isEnabled
+            || savedProtocol?.providerBundleIdentifier != providerBundleIdentifier
+            || savedProtocol?.serverAddress != Self.tunnelServerAddress
+            || savedAddress != localAddress
+            || tunnel.localizedDescription != Self.tunnelDisplayName
+    }
+
     private func startTunnel(startID: UUID, allowStaleRetry: Bool = true) async {
         do {
             let tunnel = manager ?? NETunnelProviderManager()
-            let savedProtocol = tunnel.protocolConfiguration as? NETunnelProviderProtocol
-            let savedAddress = savedProtocol?.providerConfiguration?["localAddress"] as? String
-            let needsSave = manager == nil
-                || !tunnel.isEnabled
-                || savedProtocol?.providerBundleIdentifier != providerBundleIdentifier
-                || savedProtocol?.serverAddress != BuiltInTunnelAddressValidator.peerAddress
-                || savedAddress != localAddress
-                || tunnel.localizedDescription != Self.tunnelDisplayName
+            let needsSave = needsConfigurationUpdate
 
             if needsSave {
+                if tunnel.connection.status == .connected
+                    || tunnel.connection.status == .connecting
+                    || tunnel.connection.status == .reasserting
+                {
+                    tunnel.connection.stopVPNTunnel()
+                    for _ in 0..<16 {
+                        if tunnel.connection.status == .disconnected || tunnel.connection.status == .invalid {
+                            break
+                        }
+                        try? await Task.sleep(for: .milliseconds(150))
+                    }
+                }
                 let configuration = NETunnelProviderProtocol()
                 configuration.providerBundleIdentifier = providerBundleIdentifier
-                configuration.serverAddress = BuiltInTunnelAddressValidator.peerAddress
+                configuration.serverAddress = Self.tunnelServerAddress
                 configuration.providerConfiguration = ["localAddress": localAddress]
                 tunnel.protocolConfiguration = configuration
                 tunnel.localizedDescription = Self.tunnelDisplayName
