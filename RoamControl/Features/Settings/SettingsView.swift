@@ -2,10 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     private static let bugReportURL = URL(
-        string: "https://github.com/seanhowarthdev/Roam-Control/issues/new?template=bug_report.yml"
+        string: "https://github.com/xinghaix/Roam-Control/issues/new?template=bug_report.yml"
     )!
     private static let featureRequestURL = URL(
-        string: "https://github.com/seanhowarthdev/Roam-Control/issues/new?template=feature_request.yml"
+        string: "https://github.com/xinghaix/Roam-Control/issues/new?template=feature_request.yml"
     )!
 
     @Environment(AppModel.self) private var appModel
@@ -15,7 +15,6 @@ struct SettingsView: View {
     @State private var isReplayingOnboarding = false
     @State private var isConfirmingReset = false
     @State private var resetError: String?
-    @State private var releaseUpdateStatus: ReleaseUpdateStatus = .idle
 
     var body: some View {
         NavigationStack {
@@ -59,20 +58,15 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(
-                        "Share Anonymous Usage Statistics",
-                        isOn: anonymousUsageStatisticsBinding
-                    )
-
                     NavigationLink {
-                        UsageStatisticsPrivacyView()
+                        LocalPrivacyView()
                     } label: {
-                        Label("What Is Shared", systemImage: "hand.raised.fill")
+                        Label("Privacy Details", systemImage: "hand.raised.fill")
                     }
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("Optional and off by default. Helps estimate activity from participating installations. Locations, searches and pairing data are never included.")
+                    Text("Roam Control runs 100% locally on this iPhone with zero analytics, zero tracking, and zero external data collection.")
                 }
 
                 Section("About") {
@@ -106,7 +100,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Updates")
                 } footer: {
-                    Text("Checks the public GitHub release only when you tap it. Roam Control never sends location, pairing or diagnostic data with this request.")
+                    Text("Checks public GitHub releases for Roam Control. No location, pairing, identifier or diagnostic data is ever sent.")
                 }
 
                 Section {
@@ -265,11 +259,8 @@ struct SettingsView: View {
         )
     }
 
-    private var anonymousUsageStatisticsBinding: Binding<Bool> {
-        Binding(
-            get: { appModel.sharesAnonymousUsageStatistics },
-            set: appModel.setSharesAnonymousUsageStatistics
-        )
+    private var releaseUpdateStatus: ReleaseUpdateStatus {
+        appModel.updateCoordinator.status
     }
 
     private var versionText: String {
@@ -348,22 +339,7 @@ struct SettingsView: View {
 
     @MainActor
     private func checkForUpdates() async {
-        releaseUpdateStatus = .checking
-
-        do {
-            let release = try await ReleaseUpdateChecker().latestRelease()
-            if VersionComparison.isRemoteVersionNewer(release.version, than: versionText) {
-                releaseUpdateStatus = .updateAvailable(release)
-            } else if VersionComparison.isRemoteVersionNewer(versionText, than: release.version) {
-                releaseUpdateStatus = .newerLocalBuild(release)
-            } else {
-                releaseUpdateStatus = .current(release)
-            }
-        } catch ReleaseUpdateCheckError.noPublishedRelease {
-            releaseUpdateStatus = .noPublishedRelease
-        } catch {
-            releaseUpdateStatus = .unavailable
-        }
+        await appModel.updateCoordinator.checkManually()
     }
 
     private var isShowingResetError: Binding<Bool> {

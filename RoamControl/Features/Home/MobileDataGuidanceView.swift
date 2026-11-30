@@ -153,7 +153,7 @@ struct MobileDataGuidanceView: View {
         case .turnOff:
             "Make sure LocalDevVPN is connected, switch mobile data off briefly, then return to Roam Control."
         case .turnBackOn:
-            "The secure location session is ready. You can restore mobile data now; spoofing will continue over 5G."
+            "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G."
         }
     }
 

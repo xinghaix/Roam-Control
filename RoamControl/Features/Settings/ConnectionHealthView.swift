@@ -336,7 +336,7 @@ struct ConnectionHealthView: View {
         Background keep-alive: coreLocation
         Background keep-alive status: \(appModel.deviceSession.backgroundKeepAlive.status.rawValue)
         Background keep-alive started: \(appModel.deviceSession.backgroundKeepAlive.started)
-        Location BG scheduler available: \(appModel.deviceSession.backgroundTelemetry.schedulerAvailable)
+        Location BG scheduler available: \(appModel.deviceSession.backgroundSessionDiagnostics.schedulerAvailable)
         Restoration: \(appModel.deviceSession.restorationStatus)
         Last connection check: \(checked)
         Connection check result: \(diagnosticResultStatus)

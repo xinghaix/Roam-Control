@@ -60,6 +60,7 @@
 				A00000000000000000000008 /* Sources */,
 				A00000000000000000000003 /* Frameworks */,
 				A00000000000000000000009 /* Resources */,
+				A00000000000000000000010 /* Stamp Build Timestamp */,
 			);
 			buildRules = (
 			);
@@ -115,6 +116,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A00000000000000000000010 /* Stamp Build Timestamp */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Stamp Build Timestamp";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nTIMESTAMP=\"$(date -u +\"%Y-%m-%dT%H:%M:%SZ\")\"\nif [ -f \"$PLIST\" ]; then\n\t/usr/libexec/PlistBuddy -c \"Set :RoamControlBuildTimestamp ${TIMESTAMP}\" \"$PLIST\" 2>/dev/null || /usr/libexec/PlistBuddy -c \"Add :RoamControlBuildTimestamp string ${TIMESTAMP}\" \"$PLIST\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A00000000000000000000008 /* Sources */ = {
@@ -182,7 +206,6 @@
 				MARKETING_VERSION = 0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sean.roamcontrol;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				ROAMCONTROL_BUILD_TIMESTAMP = "2026-09-14T20:11:19Z";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -207,7 +230,6 @@
 				MARKETING_VERSION = 0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sean.roamcontrol;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				ROAMCONTROL_BUILD_TIMESTAMP = "2026-09-14T20:11:19Z";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
