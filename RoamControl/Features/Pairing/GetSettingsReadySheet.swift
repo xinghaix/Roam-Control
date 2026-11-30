@@ -176,8 +176,10 @@ struct GetSettingsReadySheet: View {
     }
 
     private func stepRow(number: Int, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
+        let localizedTitle = AppLocalization.string(title)
+        let localizedDetail = AppLocalization.string(detail)
+        return HStack(alignment: .top, spacing: 12) {
+            Text(verbatim: "\(number)")
                 .font(.caption.bold())
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
@@ -185,18 +187,18 @@ struct GetSettingsReadySheet: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(localizedTitle)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(detail)
+                Text(localizedDetail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(number). \(title). \(detail)")
+        .accessibilityLabel(AppLocalization.format("Step %lld. %@. %@", number, localizedTitle, localizedDetail))
     }
 
     private var groupedBackground: Color {

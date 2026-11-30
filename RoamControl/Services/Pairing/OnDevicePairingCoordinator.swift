@@ -383,8 +383,8 @@ final class OnDevicePairingCoordinator {
     private func postPairingExpiredNotification(body: String) {
         guard UIApplication.shared.applicationState != .active else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Pairing Timed Out"
-        content.body = body
+        content.title = AppLocalization.string("Pairing Timed Out")
+        content.body = AppLocalization.string(body)
         content.sound = .default
         let request = UNNotificationRequest(
             identifier: Self.pairingExpiredNotificationIdentifier,

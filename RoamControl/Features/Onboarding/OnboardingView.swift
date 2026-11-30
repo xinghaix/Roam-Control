@@ -87,7 +87,10 @@ struct OnboardingView: View {
                 backupErrorMessage = nil
             }
         } message: {
-            Text(backupErrorMessage ?? "Please select a valid Roam Control backup file.")
+            Text(
+                backupErrorMessage.map { AppLocalization.string($0) }
+                    ?? AppLocalization.string("Please select a valid Roam Control backup file.")
+            )
         }
     }
 
@@ -95,7 +98,7 @@ struct OnboardingView: View {
 
     private var headerBar: some View {
         ZStack {
-            Text("ROAM CONTROL")
+            Text(verbatim: "ROAM CONTROL")
                 .font(.caption.weight(.bold))
                 .tracking(2.2)
                 .foregroundStyle(.secondary)
@@ -160,7 +163,7 @@ struct OnboardingView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Page \(selectedPage + 1) of \(pages.count)")
+            .accessibilityLabel(AppLocalization.format("Page %lld of %lld", selectedPage + 1, pages.count))
 
             VStack(spacing: 10) {
                 Button {
@@ -220,8 +223,8 @@ struct OnboardingView: View {
     }
 
     private var finalButtonTitle: String {
-        if !isLastPage { return "Continue" }
-        return isReplay ? "Done" : "Set Up This iPhone"
+        if !isLastPage { return AppLocalization.string("Continue") }
+        return isReplay ? AppLocalization.string("Done") : AppLocalization.string("Set Up This iPhone")
     }
 
     private var finalButtonSymbol: String {
@@ -324,12 +327,12 @@ private struct OnboardingPageView: View {
                         .accessibilityHidden(true)
 
                     VStack(spacing: 12) {
-                        Text(page.title)
+                        Text(AppLocalization.string(page.title))
                             .font(.largeTitle.bold())
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(page.message)
+                        Text(AppLocalization.string(page.message))
                             .font(.body)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -353,6 +356,8 @@ private struct OnboardingPageView: View {
     private func highlightsCard(_ items: [OnboardingHighlight], accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                let localizedTitle = AppLocalization.string(item.title)
+                let localizedDetail = AppLocalization.string(item.detail)
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: item.symbol)
                         .font(.subheadline.weight(.semibold))
@@ -362,16 +367,16 @@ private struct OnboardingPageView: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
+                        Text(localizedTitle)
                             .font(.subheadline.weight(.semibold))
-                        Text(item.detail)
+                        Text(localizedDetail)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(item.title). \(item.detail)")
+                .accessibilityLabel(AppLocalization.format("%@. %@", localizedTitle, localizedDetail))
 
                 if index < items.count - 1 {
                     Divider()
@@ -563,14 +568,25 @@ private struct OnboardingBackupConfirmationSheet: View {
                     .accessibilityElement(children: .combine)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        summaryRow("File", value: pending.fileName)
-                        Divider()
                         summaryRow(
-                            "Created",
-                            value: pending.summary.createdAt.formatted(date: .abbreviated, time: .shortened)
+                            AppLocalization.string("File"),
+                            value: BiDiIsolation.isolateLTR(pending.fileName)
                         )
                         Divider()
-                        summaryRow("Format", value: "Schema v\(pending.summary.schemaVersion)")
+                        summaryRow(
+                            AppLocalization.string("Created"),
+                            value: pending.summary.createdAt.formatted(
+                                Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale)
+                            )
+                        )
+                        Divider()
+                        summaryRow(
+                            AppLocalization.string("Format"),
+                            value: AppLocalization.format(
+                                "Schema %@",
+                                BiDiIsolation.isolateLTR("v\(pending.summary.schemaVersion)")
+                            )
+                        )
                     }
                     .padding(14)
                     .roamGlassSubcard(cornerRadius: 16)
@@ -580,21 +596,21 @@ private struct OnboardingBackupConfirmationSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
 
-                        summaryRow("Favourites", value: "\(pending.summary.favouritesCount)")
+                        summaryRow(AppLocalization.string("Favourites"), value: "\(pending.summary.favouritesCount)")
                         Divider()
-                        summaryRow("Location history", value: "\(pending.summary.historyCount)")
+                        summaryRow(AppLocalization.string("Location history"), value: "\(pending.summary.historyCount)")
                         Divider()
-                        summaryRow("Appearance", value: pending.summary.appearance.title)
+                        summaryRow(AppLocalization.string("Appearance"), value: pending.summary.appearance.localizedTitle)
                         Divider()
-                        summaryRow("Map style", value: pending.summary.mapDisplayStyle.title)
+                        summaryRow(AppLocalization.string("Map style"), value: pending.summary.mapDisplayStyle.localizedTitle)
                         Divider()
-                        summaryRow("Route units", value: pending.summary.routeUnit.title)
+                        summaryRow(AppLocalization.string("Route units"), value: pending.summary.routeUnit.localizedTitle)
                         Divider()
-                        summaryRow("Location compatibility", value: pending.summary.locationCompatibilityMode.title)
+                        summaryRow(AppLocalization.string("Location compatibility"), value: pending.summary.locationCompatibilityMode.localizedTitle)
                         Divider()
-                        summaryRow("App language", value: pending.summary.appLanguage.englishTitle)
+                        summaryRow(AppLocalization.string("App language"), value: pending.summary.appLanguage.localizedTitle)
                         Divider()
-                        summaryRow("Movement speeds", value: formattedSpeedsSummary)
+                        summaryRow(AppLocalization.string("Movement speeds"), value: formattedSpeedsSummary)
                     }
                     .padding(14)
                     .roamGlassSubcard(cornerRadius: 16)
@@ -659,7 +675,7 @@ private struct OnboardingBackupConfirmationSheet: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 }
 

@@ -55,7 +55,12 @@ struct MovementSpeedsView: View {
                 Text("Custom Target Speeds")
                     .font(.headline)
 
-                Text("Adjust the target cruising speed used for Walking, Cycling, and Driving routes. Speeds are displayed in \(unit.speedUnitSymbol) and included in Roam Control backups.")
+                Text(
+                    AppLocalization.format(
+                        "Adjust the target cruising speed used for Walking, Cycling, and Driving routes. Speeds are displayed in %@ and included in Roam Control backups.",
+                        unit.localizedSpeedUnitSymbol
+                    )
+                )
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -82,7 +87,7 @@ struct MovementSpeedsView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(mode.defaultTitle)
+                        Text(mode.localizedTitle)
                             .font(.headline)
 
                         if isCustomized {
@@ -95,7 +100,7 @@ struct MovementSpeedsView: View {
                         }
                     }
 
-                    Text("Default \(formattedSpeed(mode.defaultSpeedMetresPerSecond))")
+                    Text(AppLocalization.format("Default %@", formattedSpeed(mode.defaultSpeedMetresPerSecond)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -117,7 +122,7 @@ struct MovementSpeedsView: View {
                 in: minDisplay...maxDisplay
             )
             .tint(accentColor(for: mode))
-            .accessibilityLabel("\(mode.defaultTitle) target speed")
+            .accessibilityLabel(AppLocalization.format("%@ target speed", mode.localizedTitle))
             .accessibilityValue(formattedSpeed(currentMPS))
 
             HStack {
@@ -129,7 +134,7 @@ struct MovementSpeedsView: View {
                 Spacer()
 
                 if isCustomized {
-                    Button("Reset \(mode.defaultTitle)") {
+                    Button(AppLocalization.format("Reset %@", mode.localizedTitle)) {
                         speeds.reset(mode: mode)
                     }
                     .font(.caption.weight(.semibold))
@@ -283,11 +288,11 @@ struct MovementSpeedsView: View {
     private func modeDescription(for mode: RouteMovementMode) -> String {
         switch mode {
         case .walking:
-            "Steady target walking speed used along Apple Maps, manual, freehand, and GPX walking routes."
+            AppLocalization.string("Steady target walking speed used along Apple Maps, manual, freehand, and GPX walking routes.")
         case .cycling:
-            "Cruising cycling speed. Roam Control automatically slows around bends and approaching manoeuvres."
+            AppLocalization.string("Cruising cycling speed. Roam Control automatically slows around bends and approaching manoeuvres.")
         case .driving:
-            "Top cruising speed. Driving simulation accelerates smoothly, slows for turns, and pauses briefly at sharp intersections."
+            AppLocalization.string("Top cruising speed. Driving simulation accelerates smoothly, slows for turns, and pauses briefly at sharp intersections.")
         }
     }
 }

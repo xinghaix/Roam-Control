@@ -184,7 +184,11 @@ struct LocalPrivacyView: View {
                     symbol: "lock.shield",
                     tint: .blue,
                     title: "Built-in local VPN tunnel",
-                    subtitle: "Routes only \(BiDiIsolation.isolateLTR("10.7.0.1/32")) locally on-device for iOS developer services. No internet traffic is proxied off your iPhone."
+                    subtitle: AppLocalization.format(
+                        "Routes only %@ locally on-device for iOS developer services. No internet traffic is proxied off your iPhone.",
+                        BiDiIsolation.isolateLTR("10.7.0.1/32")
+                    ),
+                    subtitleAlreadyLocalized: true
                 )
                 Divider()
                 privacyRow(
@@ -198,7 +202,11 @@ struct LocalPrivacyView: View {
                     symbol: "arrow.down.circle",
                     tint: .orange,
                     title: "Public GitHub release checks",
-                    subtitle: "Update checks read only the public GitHub releases feed for \(BiDiIsolation.isolateLTR("xinghaix/Roam-Control")). No locations, pairing records, identifiers, or diagnostics are ever sent."
+                    subtitle: AppLocalization.format(
+                        "Update checks read only the public GitHub releases feed for %@. No locations, pairing records, identifiers, or diagnostics are ever sent.",
+                        BiDiIsolation.isolateLTR("xinghaix/Roam-Control")
+                    ),
+                    subtitleAlreadyLocalized: true
                 )
             }
             .padding(14)
@@ -216,9 +224,12 @@ struct LocalPrivacyView: View {
         symbol: String,
         tint: Color,
         title: String,
-        subtitle: String
+        subtitle: String,
+        subtitleAlreadyLocalized: Bool = false
     ) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        let localizedTitle = AppLocalization.string(title)
+        let localizedSubtitle = subtitleAlreadyLocalized ? subtitle : AppLocalization.string(subtitle)
+        return HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
@@ -227,16 +238,16 @@ struct LocalPrivacyView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(localizedTitle)
                     .font(.subheadline.weight(.semibold))
-                Text(subtitle)
+                Text(localizedSubtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(subtitle)")
+        .accessibilityLabel(AppLocalization.format("%@. %@", localizedTitle, localizedSubtitle))
     }
 
     private var groupedBackground: Color {

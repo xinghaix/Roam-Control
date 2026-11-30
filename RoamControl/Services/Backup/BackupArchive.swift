@@ -127,25 +127,55 @@ enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .emptyData:
-            "The selected backup file is empty."
+            return AppLocalization.string("The selected backup file is empty.")
         case .invalidJSON(let detail):
-            "The backup file could not be decoded (\(detail))."
+            return AppLocalization.format("The backup file could not be decoded (%@).", detail)
         case .unsupportedSchemaVersion(let version):
-            "Backup schema version \(version) is not supported by this version of Roam Control."
+            return AppLocalization.format(
+                "Backup schema version %lld is not supported by this version of Roam Control.",
+                version
+            )
         case .invalidAppearance(let value):
-            "The backup contains an unrecognised appearance preference (\(value))."
+            return AppLocalization.format(
+                "The backup contains an unrecognised appearance preference (%@).",
+                BiDiIsolation.isolateLTR(value)
+            )
         case .invalidMapDisplayStyle(let value):
-            "The backup contains an unrecognised map display style (\(value))."
+            return AppLocalization.format(
+                "The backup contains an unrecognised map display style (%@).",
+                BiDiIsolation.isolateLTR(value)
+            )
         case .invalidRouteUnit(let value):
-            "The backup contains an unrecognised route unit preference (\(value))."
+            return AppLocalization.format(
+                "The backup contains an unrecognised route unit preference (%@).",
+                BiDiIsolation.isolateLTR(value)
+            )
         case .invalidLocationCompatibility(let value):
-            "The backup contains an unrecognised location compatibility mode (\(value))."
+            return AppLocalization.format(
+                "The backup contains an unrecognised location compatibility mode (%@).",
+                BiDiIsolation.isolateLTR(value)
+            )
         case .invalidLanguageCode(let value):
-            "The backup contains an unrecognised language code (\(value))."
+            return AppLocalization.format(
+                "The backup contains an unrecognised language code (%@).",
+                BiDiIsolation.isolateLTR(value)
+            )
         case .invalidLocationCoordinate(let section, let index):
-            "The backup contains an invalid coordinate in \(section) at item \(index + 1)."
+            let localizedSection = section == "favourites"
+                ? AppLocalization.string("Favourites")
+                : (section == "history" ? AppLocalization.string("History") : section)
+            return AppLocalization.format(
+                "The backup contains an invalid coordinate in %@ at item %lld.",
+                localizedSection,
+                index + 1
+            )
         case .invalidMovementSpeed(let mode, let value):
-            "The backup contains an out-of-range \(mode.defaultTitle.lowercased()) speed (\(value) m/s)."
+            let formattedValue = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
+            return AppLocalization.format(
+                "The backup contains an out-of-range %@ speed (%@ m/s).",
+                mode.localizedTitle,
+                BiDiIsolation.isolateLTR(formattedValue)
+            )
         }
     }
 }

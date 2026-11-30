@@ -47,10 +47,14 @@ struct SettingsView: View {
         .sheet(isPresented: $isShowingDeviceSetup) {
             PairingSetupView()
                 .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .fullScreenCover(isPresented: $isReplayingOnboarding) {
             OnboardingView(isReplay: true)
                 .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .confirmationDialog(
             "Reset Roam Control?",
@@ -68,7 +72,7 @@ struct SettingsView: View {
                 resetError = nil
             }
         } message: {
-            Text(resetError ?? "Please try again.")
+            Text(resetError.map { AppLocalization.string($0) } ?? AppLocalization.string("Please try again."))
         }
     }
 
@@ -102,7 +106,7 @@ struct SettingsView: View {
                 LanguagePickerView(selectedLanguage: appLanguageBinding)
             } label: {
                 settingsDetailRow(
-                    title: "Language",
+                    title: AppLocalization.string("Language"),
                     detail: languageDisplaySummary,
                     symbol: "globe",
                     tint: .purple
@@ -135,8 +139,10 @@ struct SettingsView: View {
                 )
             } label: {
                 settingsDetailRow(
-                    title: "Movement Speeds",
-                    detail: appModel.movementSpeeds.hasCustomSpeeds ? "Custom" : "Default",
+                    title: AppLocalization.string("Movement Speeds"),
+                    detail: appModel.movementSpeeds.hasCustomSpeeds
+                        ? AppLocalization.string("Custom")
+                        : AppLocalization.string("Default"),
                     symbol: "gauge.with.dots.needle.67percent",
                     tint: .orange
                 )
@@ -154,7 +160,7 @@ struct SettingsView: View {
         Section {
             Picker(selection: locationCompatibilityBinding) {
                 ForEach(LocationCompatibilityMode.allCases) { mode in
-                    Label(mode.title, systemImage: mode.systemImage)
+                    Label(mode.localizedTitle, systemImage: mode.systemImage)
                         .tag(mode)
                 }
             } label: {
@@ -181,7 +187,7 @@ struct SettingsView: View {
                     .environment(appModel)
             } label: {
                 settingsDetailRow(
-                    title: "Connection Health",
+                    title: AppLocalization.string("Connection Health"),
                     detail: sessionBadgeLabel,
                     symbol: "stethoscope",
                     tint: .teal
@@ -193,8 +199,8 @@ struct SettingsView: View {
                     .environment(appModel)
             } label: {
                 settingsDetailRow(
-                    title: "Built-in VPN Tunnel",
-                    detail: appModel.deviceSession.builtInTunnel.statusTitle,
+                    title: AppLocalization.string("Built-in VPN Tunnel"),
+                    detail: appModel.deviceSession.builtInTunnel.localizedStatusTitle,
                     symbol: "lock.shield",
                     tint: .blue
                 )
@@ -251,7 +257,7 @@ struct SettingsView: View {
                 )
             } label: {
                 settingsDetailRow(
-                    title: "Backup & Restore",
+                    title: AppLocalization.string("Backup & Restore"),
                     detail: backupSummaryBadge,
                     symbol: "externaldrive.badge.checkmark",
                     tint: .indigo
@@ -279,7 +285,7 @@ struct SettingsView: View {
             }
 
             LabeledContent("Version", value: BiDiIsolation.isolateLTR(versionText))
-            LabeledContent("Build", value: BiDiIsolation.isolateLTR(buildNumberText))
+            LabeledContent("Build", value: buildNumberDisplayText)
             LabeledContent("Built", value: buildDateText)
 
             Button {
@@ -326,7 +332,7 @@ struct SettingsView: View {
                     resetDismissedUpdate()
                 } label: {
                     settingsDetailRow(
-                        title: "Reset Dismissed Update",
+                        title: AppLocalization.string("Reset Dismissed Update"),
                         detail: BiDiIsolation.isolateLTR(dismissedVersion),
                         symbol: "arrow.uturn.backward.circle",
                         tint: .orange
@@ -459,7 +465,7 @@ struct SettingsView: View {
         if dynamicTypeSize.isAccessibilitySize {
             Picker("Theme", selection: appearanceBinding) {
                 ForEach(AppAppearance.allCases) { appearance in
-                    Label(appearance.title, systemImage: appearance.systemImage)
+                    Label(appearance.localizedTitle, systemImage: appearance.systemImage)
                         .tag(appearance)
                 }
             }
@@ -467,7 +473,7 @@ struct SettingsView: View {
         } else {
             Picker("Theme", selection: appearanceBinding) {
                 ForEach(AppAppearance.allCases) { appearance in
-                    Label(appearance.title, systemImage: appearance.systemImage)
+                    Label(appearance.localizedTitle, systemImage: appearance.systemImage)
                         .tag(appearance)
                 }
             }
@@ -481,14 +487,14 @@ struct SettingsView: View {
         if dynamicTypeSize.isAccessibilitySize {
             Picker("Map Style", selection: mapStyleBinding) {
                 ForEach(MapDisplayStyle.allCases) { style in
-                    Text(style.title).tag(style)
+                    Text(style.localizedTitle).tag(style)
                 }
             }
             .pickerStyle(.menu)
         } else {
             Picker("Map Style", selection: mapStyleBinding) {
                 ForEach(MapDisplayStyle.allCases) { style in
-                    Text(style.title).tag(style)
+                    Text(style.localizedTitle).tag(style)
                 }
             }
             .pickerStyle(.segmented)
@@ -501,14 +507,14 @@ struct SettingsView: View {
         if dynamicTypeSize.isAccessibilitySize {
             Picker("Route Units", selection: routeUnitBinding) {
                 ForEach(RouteUnitPreference.allCases) { unit in
-                    Text(unit.title).tag(unit)
+                    Text(unit.localizedTitle).tag(unit)
                 }
             }
             .pickerStyle(.menu)
         } else {
             Picker("Route Units", selection: routeUnitBinding) {
                 ForEach(RouteUnitPreference.allCases) { unit in
-                    Text(unit.title).tag(unit)
+                    Text(unit.localizedTitle).tag(unit)
                 }
             }
             .pickerStyle(.segmented)
@@ -571,43 +577,43 @@ struct SettingsView: View {
     private var languageDisplaySummary: String {
         let language = appModel.appLanguage
         if language == .system {
-            return language.englishTitle
+            return language.localizedTitle
         }
-        if language.nativeSubtitle == language.englishTitle {
-            return language.englishTitle
+        if language.nativeSubtitle == language.localizedTitle {
+            return language.nativeSubtitle
         }
-        return "\(language.englishTitle) (\(language.nativeSubtitle))"
+        return AppLocalization.format("%@ (%@)", language.localizedTitle, language.nativeSubtitle)
     }
 
     private var backupSummaryBadge: String {
         let count = appModel.favouriteLocations.count
-        return count == 0 ? "JSON" : "\(count) saved"
+        return count == 0 ? "JSON" : AppLocalization.format("%lld saved", count)
     }
 
     private var connectionLabel: String {
         if appModel.onDevicePairing.didExpirePairing {
-            return "Timed out"
+            return AppLocalization.string("Timed out")
         }
         switch appModel.connectionState {
-        case .notConfigured: return "Not paired"
-        case .ready: return "Ready"
-        case .connecting: return "Connecting"
-        case .active: return "Active"
-        case .failed: return "Problem"
+        case .notConfigured: return AppLocalization.string("Not paired")
+        case .ready: return AppLocalization.string("Ready")
+        case .connecting: return AppLocalization.string("Connecting")
+        case .active: return AppLocalization.string("Active")
+        case .failed: return AppLocalization.string("Problem")
         }
     }
 
     private var sessionBadgeLabel: String {
         if appModel.deviceSession.isRecoveringConnection {
-            return "Reconnecting"
+            return AppLocalization.string("Reconnecting")
         }
         switch appModel.deviceSession.phase {
-        case .idle: return "Idle"
-        case .startingTunnel: return "Starting VPN"
-        case .discovering, .connecting: return "Connecting"
-        case .active: return "Active"
-        case .stopping: return "Stopping"
-        case .failed: return "Issue"
+        case .idle: return AppLocalization.string("Idle")
+        case .startingTunnel: return AppLocalization.string("Starting VPN")
+        case .discovering, .connecting: return AppLocalization.string("Connecting")
+        case .active: return AppLocalization.string("Active")
+        case .stopping: return AppLocalization.string("Stopping")
+        case .failed: return AppLocalization.string("Issue")
         }
     }
 
@@ -626,43 +632,51 @@ struct SettingsView: View {
         return (trimmed?.isEmpty == false) ? trimmed! : "1.0"
     }
 
-    private var buildNumberText: String {
+    private var buildNumberText: String? {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         let trimmed = build?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (trimmed?.isEmpty == false) ? trimmed! : "Unknown"
+        return (trimmed?.isEmpty == false) ? trimmed : nil
+    }
+
+    private var buildNumberDisplayText: String {
+        if let buildNumberText {
+            return BiDiIsolation.isolateLTR(buildNumberText)
+        }
+        return AppLocalization.string("Unknown")
     }
 
     private var localVersionSummary: String {
         let semantic = BiDiIsolation.isolateLTR(VersionComparison.canonicalVersion(from: versionText))
-        if buildNumberText == "Unknown" {
+        guard let buildNumberText else {
             return semantic
         }
-        return "\(semantic) (Build \(BiDiIsolation.isolateLTR(buildNumberText)))"
+        return AppLocalization.format("%@ (Build %@)", semantic, BiDiIsolation.isolateLTR(buildNumberText))
     }
 
     private var buildDateText: String {
+        let style = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: appModel.resolvedLocale)
         if
             let timestamp = Bundle.main.object(
                 forInfoDictionaryKey: "RoamControlBuildTimestamp"
             ) as? String,
             let buildDate = ISO8601DateFormatter().date(from: timestamp)
         {
-            return buildDate.formatted(date: .abbreviated, time: .shortened)
+            return buildDate.formatted(style)
         }
 
         guard
             let executableURL = Bundle.main.executableURL,
             let values = try? executableURL.resourceValues(forKeys: [.contentModificationDateKey]),
             let buildDate = values.contentModificationDate
-        else { return "Unknown" }
+        else { return AppLocalization.string("Unknown") }
 
-        return buildDate.formatted(date: .abbreviated, time: .shortened)
+        return buildDate.formatted(style)
     }
 
     private var updateCheckTitle: String {
         switch releaseUpdateStatus {
-        case .checking: "Checking for Updates…"
-        default: "Check for Updates"
+        case .checking: AppLocalization.string("Checking for Updates…")
+        default: AppLocalization.string("Check for Updates")
         }
     }
 

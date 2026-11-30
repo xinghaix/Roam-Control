@@ -186,17 +186,20 @@ enum PairingServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notAPropertyList:
-            "That file is not a valid property list."
+            AppLocalization.string("That file is not a valid property list.")
         case .notRPPairing:
-            "That is not a valid RPPairing file."
+            AppLocalization.string("That is not a valid RPPairing file.")
         case .keyMismatch:
-            "The pairing file's public and private keys do not match."
+            AppLocalization.string("The pairing file's public and private keys do not match.")
         case .invalidHostIdentity:
-            "The generated pairing identity was not valid."
+            AppLocalization.string("The generated pairing identity was not valid.")
         case .corruptStoredRecord:
-            "The stored pairing record could not be read."
+            AppLocalization.string("The stored pairing record could not be read.")
         case .keychain(let status):
-            "The pairing record could not be stored securely (Keychain error \(status))."
+            AppLocalization.format(
+                "The pairing record could not be stored securely (Keychain error %lld).",
+                Int(status)
+            )
         }
     }
 }

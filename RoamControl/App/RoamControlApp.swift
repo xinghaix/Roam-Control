@@ -21,6 +21,7 @@ struct RoamControlApp: App {
                         .transition(.opacity)
                 }
             }
+                .id(appModel.appLanguage)
                 .environment(appModel)
                 .environment(\.locale, appModel.resolvedLocale)
                 .environment(\.layoutDirection, appModel.layoutDirection)

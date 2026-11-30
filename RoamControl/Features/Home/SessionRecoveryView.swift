@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SessionRecoveryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     let recovery: SessionRecoveryRecord
     let isPaired: Bool
@@ -84,7 +85,7 @@ struct SessionRecoveryView: View {
             VStack(spacing: 10) {
                 if let modeLabel = sessionModeLabel {
                     recoveryDetail(
-                        title: "Session mode",
+                        title: AppLocalization.string("Session mode"),
                         value: modeLabel,
                         symbol: heroSymbol
                     )
@@ -98,15 +99,17 @@ struct SessionRecoveryView: View {
 
                 if let destination = recovery.destination, recovery.isRouteSession {
                     recoveryDetail(
-                        title: "Destination",
+                        title: AppLocalization.string("Destination"),
                         value: destination.name,
                         symbol: "flag.checkered"
                     )
                 }
 
                 recoveryDetail(
-                    title: "Last active",
-                    value: recovery.updatedAt.formatted(date: .abbreviated, time: .shortened),
+                    title: AppLocalization.string("Last active"),
+                    value: recovery.updatedAt.formatted(
+                        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale)
+                    ),
                     symbol: "clock"
                 )
             }
@@ -118,7 +121,7 @@ struct SessionRecoveryView: View {
                     ProgressView()
                     Text(
                         isRestoring
-                            ? "Restoring this iPhone's real location…"
+                            ? AppLocalization.string("Restoring this iPhone's real location…")
                             : resumingProgressText
                     )
                     .font(.subheadline.weight(.semibold))
@@ -159,7 +162,7 @@ struct SessionRecoveryView: View {
             }
 
             if let errorMessage {
-                Text(errorMessage)
+                Text(AppLocalization.string(errorMessage))
                     .font(.caption)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
@@ -196,28 +199,28 @@ struct SessionRecoveryView: View {
             if let origin = recovery.routeOrigin {
                 switch origin {
                 case .appleMaps:
-                    return "\(mode.defaultTitle) Route"
+                    return AppLocalization.format("%@ Route", mode.localizedTitle)
                 case .manualPoints:
-                    return "\(mode.defaultTitle) (Manual Route)"
+                    return AppLocalization.format("%@ (Manual Route)", mode.localizedTitle)
                 case .freehand:
-                    return "\(mode.defaultTitle) (Freehand Route)"
+                    return AppLocalization.format("%@ (Freehand Route)", mode.localizedTitle)
                 case .gpx:
-                    return "\(mode.defaultTitle) (GPX Route)"
+                    return AppLocalization.format("%@ (GPX Route)", mode.localizedTitle)
                 }
             }
-            return "\(mode.defaultTitle) Route"
+            return AppLocalization.format("%@ Route", mode.localizedTitle)
         }
         if recovery.isJoystickSession {
-            return "Joystick"
+            return AppLocalization.string("Joystick")
         }
         return nil
     }
 
     private var lastPointLabel: String {
         if recovery.isRouteSession || recovery.isJoystickSession {
-            return "Last saved point"
+            return AppLocalization.string("Last saved point")
         }
-        return "Last location"
+        return AppLocalization.string("Last location")
     }
 
     private var lastLocationValue: String {
@@ -233,25 +236,44 @@ struct SessionRecoveryView: View {
 
     private var summaryText: String {
         if recovery.isRouteSession, let mode = recovery.resolvedMovementMode {
-            let destinationLabel = recovery.destination?.name ?? "your destination"
-            return "Roam Control closed before it could confirm that the simulated \(mode.defaultTitle.lowercased()) route to \(destinationLabel) ended. Continue from the last saved point or restore this iPhone's real location."
+            let destinationLabel = recovery.destination?.name ?? AppLocalization.string("your destination")
+            switch mode {
+            case .walking:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated walking route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            case .cycling:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated cycling route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            case .driving:
+                return AppLocalization.format(
+                    "Roam Control closed before it could confirm that the simulated driving route to %@ ended. Continue from the last saved point or restore this iPhone's real location.",
+                    destinationLabel
+                )
+            }
         }
 
         if recovery.isJoystickSession {
-            return "Roam Control closed before it could confirm that the joystick session ended. Resume joystick control from the last saved point or restore this iPhone's real location."
+            return AppLocalization.string("Roam Control closed before it could confirm that the joystick session ended. Resume joystick control from the last saved point or restore this iPhone's real location.")
         }
 
-        return "Roam Control closed before it could confirm that the simulated location at \(lastLocationValue) ended. Choose what this iPhone should do next."
+        return AppLocalization.format(
+            "Roam Control closed before it could confirm that the simulated location at %@ ended. Choose what this iPhone should do next.",
+            lastLocationValue
+        )
     }
 
     private var resumeTitle: String {
         if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
-            return mode.defaultResumeActionTitle
+            return mode.localizedResumeActionTitle
         }
         if recovery.isJoystickSession {
-            return "Resume Joystick"
+            return AppLocalization.string("Resume Joystick")
         }
-        return "Resume Location"
+        return AppLocalization.string("Resume Location")
     }
 
     private var resumeSymbol: String {
@@ -266,12 +288,19 @@ struct SessionRecoveryView: View {
 
     private var resumingProgressText: String {
         if let mode = recovery.resolvedMovementMode, recovery.isRouteSession {
-            return "Preparing remaining \(mode.defaultTitle.lowercased()) route…"
+            switch mode {
+            case .walking:
+                return AppLocalization.string("Preparing remaining walking route…")
+            case .cycling:
+                return AppLocalization.string("Preparing remaining cycling route…")
+            case .driving:
+                return AppLocalization.string("Preparing remaining driving route…")
+            }
         }
         if recovery.isJoystickSession {
-            return "Resuming joystick session…"
+            return AppLocalization.string("Resuming joystick session…")
         }
-        return "Resuming location…"
+        return AppLocalization.string("Resuming location…")
     }
 
     private func recoveryDetail(title: String, value: String, symbol: String) -> some View {
@@ -311,6 +340,6 @@ struct SessionRecoveryView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 }

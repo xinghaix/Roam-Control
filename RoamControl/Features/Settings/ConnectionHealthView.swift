@@ -38,6 +38,8 @@ struct ConnectionHealthView: View {
         .sheet(isPresented: $isShowingDeviceSetup) {
             PairingSetupView()
                 .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .sheet(isPresented: $isShowingDiagnosticsReview) {
             DiagnosticsReviewSheet(
@@ -46,6 +48,8 @@ struct ConnectionHealthView: View {
                     didCopyDiagnostics = true
                 }
             )
+            .environment(\.locale, appModel.resolvedLocale)
+            .environment(\.layoutDirection, appModel.layoutDirection)
         }
     }
 
@@ -60,7 +64,7 @@ struct ConnectionHealthView: View {
             VStack(alignment: .leading, spacing: 12) {
                 // Pairing
                 healthRow(
-                    title: "Pairing",
+                    title: AppLocalization.string("Pairing"),
                     value: pairingValue,
                     symbol: pairingSymbol,
                     color: pairingColor
@@ -95,19 +99,22 @@ struct ConnectionHealthView: View {
 
                 // Built-in VPN Tunnel + interface-bound probe
                 healthRow(
-                    title: "Built-in VPN Tunnel",
+                    title: AppLocalization.string("Built-in VPN Tunnel"),
                     value: builtInVPNValue,
                     symbol: builtInVPNSymbol,
                     color: builtInVPNColor
                 )
 
                 detailMetaRow(
-                    label: "Tunnel status",
-                    value: "\(tunnel.statusTitle) · \(BiDiIsolation.isolateLTR(tunnel.localAddress))"
+                    label: AppLocalization.string("Tunnel status"),
+                    value: "\(tunnel.localizedStatusTitle) · \(BiDiIsolation.isolateLTR(tunnel.localAddress))"
                 )
 
                 detailMetaRow(
-                    label: "Interface-bound probe (\(BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)))",
+                    label: AppLocalization.format(
+                        "Interface-bound probe (%@)",
+                        BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
+                    ),
                     value: probeStatusSummary
                 )
 
@@ -115,7 +122,7 @@ struct ConnectionHealthView: View {
 
                 // Location Session
                 healthRow(
-                    title: "Location Session",
+                    title: AppLocalization.string("Location Session"),
                     value: sessionValue,
                     symbol: sessionSymbol,
                     color: sessionColor
@@ -137,8 +144,10 @@ struct ConnectionHealthView: View {
 
                 if let lastWriteDate = appModel.deviceSession.lastLocationWriteDate {
                     detailMetaRow(
-                        label: "Last location update",
-                        value: lastWriteDate.formatted(date: .omitted, time: .standard)
+                        label: AppLocalization.string("Last location update"),
+                        value: lastWriteDate.formatted(
+                            Date.FormatStyle(date: .omitted, time: .standard, locale: appModel.resolvedLocale)
+                        )
                     )
                 }
 
@@ -153,7 +162,7 @@ struct ConnectionHealthView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Last location write issue")
                                 .font(.caption.weight(.semibold))
-                            Text(writeError)
+                            Text(AppLocalization.string(writeError))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -191,7 +200,11 @@ struct ConnectionHealthView: View {
                     } else {
                         Image(systemName: "play.circle.fill")
                     }
-                    Text(diagnostics.state == .running ? "Checking Tunnel & Pairing…" : "Run Connection Check")
+                    Text(
+                        diagnostics.state == .running
+                            ? AppLocalization.string("Checking Tunnel & Pairing…")
+                            : AppLocalization.string("Run Connection Check")
+                    )
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -207,7 +220,7 @@ struct ConnectionHealthView: View {
                         .padding(.top, 1)
                         .accessibilityHidden(true)
 
-                    Text(resultMessage)
+                    Text(AppLocalization.string(resultMessage))
                         .font(.subheadline)
                         .foregroundStyle(resultColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -219,8 +232,10 @@ struct ConnectionHealthView: View {
 
             if let lastChecked = diagnostics.lastChecked {
                 detailMetaRow(
-                    label: "Last checked",
-                    value: lastChecked.formatted(date: .omitted, time: .shortened)
+                    label: AppLocalization.string("Last checked"),
+                    value: lastChecked.formatted(
+                        Date.FormatStyle(date: .omitted, time: .shortened, locale: appModel.resolvedLocale)
+                    )
                 )
             }
 
@@ -257,24 +272,29 @@ struct ConnectionHealthView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                keyValueRow("Place", value: shownLocationTarget?.name ?? "None")
+                keyValueRow(
+                    AppLocalization.string("Place"),
+                    value: shownLocationTarget?.name ?? AppLocalization.string("None")
+                )
 
                 if let area = shownLocationTarget?.subtitle, !area.isEmpty {
                     Divider()
-                    keyValueRow("Area", value: area)
+                    keyValueRow(AppLocalization.string("Area"), value: area)
                 }
 
                 Divider()
                 keyValueRow(
-                    appModel.isCoordinateCorrectionActive ? "Map Coordinates" : "Coordinates",
+                    appModel.isCoordinateCorrectionActive
+                        ? AppLocalization.string("Map Coordinates")
+                        : AppLocalization.string("Coordinates"),
                     value: displayCoordinatesValue,
                     monospaced: shownLocationTarget != nil
                 )
 
                 Divider()
                 keyValueRow(
-                    "Coordinate Compatibility",
-                    value: appModel.locationCompatibilityMode.title
+                    AppLocalization.string("Coordinate Compatibility"),
+                    value: appModel.locationCompatibilityMode.localizedTitle
                 )
             }
             .padding(14)
@@ -288,12 +308,12 @@ struct ConnectionHealthView: View {
                         .foregroundStyle(.cyan)
 
                     keyValueRow(
-                        "Device Coordinates (WGS-84)",
+                        AppLocalization.string("Device Coordinates (WGS-84)"),
                         value: isolatedCoordinates(for: deviceTarget),
                         monospaced: true
                     )
 
-                    Text("Mainland China compatibility (\(appModel.locationCompatibilityMode.title)) converts the map coordinate (GCJ-02) to WGS-84 only for the simulated device location while keeping your map pin unchanged.")
+                    Text("Mainland China compatibility (\(appModel.locationCompatibilityMode.localizedTitle)) converts the map coordinate (GCJ-02) to WGS-84 only for the simulated device location while keeping your map pin unchanged.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -317,7 +337,10 @@ struct ConnectionHealthView: View {
                 .foregroundStyle(.orange)
 
             VStack(alignment: .leading, spacing: 8) {
-                keyValueRow("Status", value: appModel.deviceSession.restorationStatus)
+                keyValueRow(
+                    AppLocalization.string("Status"),
+                    value: AppLocalization.string(appModel.deviceSession.restorationStatus)
+                )
                 Divider()
                 Text("An inactive session means Roam Control's location worker has ended and asked iOS to stop simulating. Other apps may briefly show a stale simulated position while iOS reacquires your real GPS and Wi-Fi location.")
                     .font(.caption)
@@ -347,7 +370,9 @@ struct ConnectionHealthView: View {
                     didCopyDiagnostics = true
                 } label: {
                     Label(
-                        didCopyDiagnostics ? "Diagnostics Copied" : "Copy Diagnostics",
+                        didCopyDiagnostics
+                            ? AppLocalization.string("Diagnostics Copied")
+                            : AppLocalization.string("Copy Diagnostics"),
                         systemImage: didCopyDiagnostics ? "checkmark.circle.fill" : "doc.on.doc"
                     )
                     .frame(maxWidth: .infinity)
@@ -388,22 +413,26 @@ struct ConnectionHealthView: View {
                 vpnNoteRow(
                     symbol: "checkmark.shield.fill",
                     tint: .green,
-                    title: "Compatible Personal VPNs",
-                    detail: "Personal VPNs (for example IKEv2 or IPsec) can stay connected alongside Roam Control. Reachability probes and tunnel connections bind directly to the local tunnel interface so they bypass Personal VPN routing."
+                    title: AppLocalization.string("Compatible Personal VPNs"),
+                    detail: AppLocalization.string("Personal VPNs (for example IKEv2 or IPsec) can stay connected alongside Roam Control. Reachability probes and tunnel connections bind directly to the local tunnel interface so they bypass Personal VPN routing.")
                 )
                 Divider()
                 vpnNoteRow(
                     symbol: "exclamationmark.shield.fill",
                     tint: .orange,
-                    title: "Other Device VPNs",
-                    detail: "iOS allows only one active Device VPN (Packet Tunnel) at a time. Starting Roam Control's built-in VPN disconnects another active Device VPN (such as proxy apps) while the location session runs."
+                    title: AppLocalization.string("Other Device VPNs"),
+                    detail: AppLocalization.string("iOS allows only one active Device VPN (Packet Tunnel) at a time. Starting Roam Control's built-in VPN disconnects another active Device VPN (such as proxy apps) while the location session runs.")
                 )
                 Divider()
                 vpnNoteRow(
                     symbol: "doc.plaintext",
                     tint: .blue,
-                    title: "Proxy Plugins (\(BiDiIsolation.isolateLTR("ProxyPlugins/")))",
-                    detail: "For advanced setups using Surge, Loon, Shadowrocket, or sing-box, see the \(BiDiIsolation.isolateLTR("ProxyPlugins/")) folder in the Roam Control repository for \(BiDiIsolation.isolateLTR("10.7.0.1/32")) local packet-reflection references."
+                    title: AppLocalization.format("Proxy Plugins (%@)", BiDiIsolation.isolateLTR("ProxyPlugins/")),
+                    detail: AppLocalization.format(
+                        "For advanced setups using Surge, Loon, Shadowrocket, or sing-box, see the %@ folder in the Roam Control repository for %@ local packet-reflection references.",
+                        BiDiIsolation.isolateLTR("ProxyPlugins/"),
+                        BiDiIsolation.isolateLTR("10.7.0.1/32")
+                    )
                 )
             }
             .padding(14)
@@ -441,7 +470,7 @@ struct ConnectionHealthView: View {
                             Text("Built-in VPN Tunnel")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.primary)
-                            Text(tunnel.statusTitle)
+                            Text(tunnel.localizedStatusTitle)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -504,16 +533,16 @@ struct ConnectionHealthView: View {
 
     private var currentLocationBadgeTitle: String? {
         if appModel.activeDisplayTarget != nil || activeTarget != nil {
-            return "Simulating"
+            return AppLocalization.string("Simulating")
         }
         if appModel.selectedTarget != nil {
-            return "Selected"
+            return AppLocalization.string("Selected")
         }
         return nil
     }
 
     private var displayCoordinatesValue: String {
-        guard let target = shownLocationTarget else { return "None" }
+        guard let target = shownLocationTarget else { return AppLocalization.string("None") }
         return isolatedCoordinates(for: target)
     }
 
@@ -527,7 +556,7 @@ struct ConnectionHealthView: View {
         return BiDiIsolation.isolateLTR(formatted)
     }
 
-    private var pairingValue: String {
+    private var canonicalPairingValue: String {
         if appModel.onDevicePairing.didExpirePairing {
             return "Timed out"
         }
@@ -538,6 +567,10 @@ struct ConnectionHealthView: View {
         case .paired: return "Ready"
         case .failed: return "Problem"
         }
+    }
+
+    private var pairingValue: String {
+        AppLocalization.string(canonicalPairingValue)
     }
 
     private var pairingSymbol: String {
@@ -566,14 +599,16 @@ struct ConnectionHealthView: View {
 
     private var pairingExpiryGuidanceText: String {
         if let guidance = appModel.onDevicePairing.expiryRecoveryGuidance, !guidance.isEmpty {
-            return guidance
+            return AppLocalization.string(guidance)
         }
-        return OnDevicePairingCoordinator.expiryDetails(
-            for: appModel.onDevicePairing.lastActivePhaseBeforeExpiry
-        ).guidance
+        return AppLocalization.string(
+            OnDevicePairingCoordinator.expiryDetails(
+                for: appModel.onDevicePairing.lastActivePhaseBeforeExpiry
+            ).guidance
+        )
     }
 
-    private var builtInVPNValue: String {
+    private var canonicalBuiltInVPNValue: String {
         switch diagnostics.state {
         case .notRun:
             return tunnel.statusTitle
@@ -586,12 +621,16 @@ struct ConnectionHealthView: View {
         }
     }
 
+    private var builtInVPNValue: String {
+        AppLocalization.string(canonicalBuiltInVPNValue)
+    }
+
     private var probeStatusSummary: String {
         switch diagnostics.state {
-        case .notRun: "Not checked yet"
-        case .running: "Probing over tunnel interface…"
-        case .passed: "Reachable via local tunnel"
-        case .failed: "Unreachable"
+        case .notRun: AppLocalization.string("Not checked yet")
+        case .running: AppLocalization.string("Probing over tunnel interface…")
+        case .passed: AppLocalization.string("Reachable via local tunnel")
+        case .failed: AppLocalization.string("Unreachable")
         }
     }
 
@@ -619,7 +658,7 @@ struct ConnectionHealthView: View {
         }
     }
 
-    private var sessionValue: String {
+    private var canonicalSessionValue: String {
         if appModel.deviceSession.isRecoveringConnection {
             return "Reconnecting"
         }
@@ -632,6 +671,10 @@ struct ConnectionHealthView: View {
         case .stopping: return "Stopping"
         case .failed: return "Failed"
         }
+    }
+
+    private var sessionValue: String {
+        AppLocalization.string(canonicalSessionValue)
     }
 
     private var sessionSymbol: String {
@@ -719,7 +762,7 @@ struct ConnectionHealthView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 
     private func detailMetaRow(label: String, value: String) -> some View {
@@ -747,7 +790,7 @@ struct ConnectionHealthView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", label, value))
     }
 
     private func keyValueRow(
@@ -781,7 +824,7 @@ struct ConnectionHealthView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 
     private func vpnNoteRow(
@@ -808,7 +851,7 @@ struct ConnectionHealthView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(detail)")
+        .accessibilityLabel(AppLocalization.format("%@. %@", title, detail))
     }
 
     // MARK: - Actions & Redacted Diagnostics
@@ -839,25 +882,26 @@ struct ConnectionHealthView: View {
         let permittedBackgroundTasks = (
             Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         )?.joined(separator: ", ") ?? "None"
-        let checked = diagnostics.lastChecked?.formatted(date: .numeric, time: .standard) ?? "Not run"
+        let posixStyle = Date.FormatStyle(date: .numeric, time: .standard, locale: Locale(identifier: "en_US_POSIX"))
+        let checked = diagnostics.lastChecked?.formatted(posixStyle) ?? "Not run"
 
         return """
         Roam Control Diagnostics
-        Generated: \(Date().formatted(date: .numeric, time: .standard))
+        Generated: \(Date().formatted(posixStyle))
         App: \(appVersion) (\(build))
         iOS: \(UIDevice.current.systemVersion)
         Runtime bundle identifier: \(runtimeBundleIdentifier)
         Runtime permitted background tasks: \(permittedBackgroundTasks)
-        Pairing: \(pairingValue)
+        Pairing: \(canonicalPairingValue)
         Pairing expired (this launch): \(appModel.onDevicePairing.didExpirePairing)
         Last pairing failure stage (this launch): \(appModel.onDevicePairing.lastFailureStage?.rawValue ?? "None")
         Pairing scheduler reason (this launch): \(appModel.onDevicePairing.schedulerFailureReason?.rawValue ?? "None")
         Pairing task configuration: \(appModel.onDevicePairing.taskConfigurationStatus.rawValue)
         Pairing task registration: \(appModel.onDevicePairing.taskRegistrationStatus.rawValue)
-        Built-in VPN: \(builtInVPNValue)
+        Built-in VPN: \(canonicalBuiltInVPNValue)
         Built-in VPN status: \(tunnel.statusTitle)
         Built-in VPN local IP: \(tunnel.localAddress)
-        Session: \(sessionValue)
+        Session: \(canonicalSessionValue)
         Session recovering connection: \(appModel.deviceSession.isRecoveringConnection)
         Last location write recorded: \(appModel.deviceSession.lastLocationWriteDate != nil ? "Yes" : "No")
         Last location write issue recorded: \(appModel.deviceSession.lastLocationWriteError != nil ? "Yes" : "No")
@@ -955,7 +999,7 @@ private struct DiagnosticsReviewSheet: View {
                         cleanupTemporaryFile(at: session.url)
                         exportSession = nil
                         exportError = nil
-                        exportNotice = "Exported \(fileName)."
+                        exportNotice = AppLocalization.format("Exported %@.", BiDiIsolation.isolateLTR(fileName))
                     },
                     onCancel: {
                         cleanupTemporaryFile(at: session.url)
@@ -1031,7 +1075,9 @@ private struct DiagnosticsReviewSheet: View {
                 onCopied()
             } label: {
                 Label(
-                    didCopy ? "Diagnostics Copied" : "Copy Diagnostics",
+                    didCopy
+                        ? AppLocalization.string("Diagnostics Copied")
+                        : AppLocalization.string("Copy Diagnostics"),
                     systemImage: didCopy ? "checkmark.circle.fill" : "doc.on.doc"
                 )
                 .frame(maxWidth: .infinity)
@@ -1075,7 +1121,10 @@ private struct DiagnosticsReviewSheet: View {
             try Data(diagnosticsText.utf8).write(to: fileURL, options: [.atomic])
             exportSession = DiagnosticsExportSession(url: fileURL, fileName: fileName)
         } catch {
-            exportError = "Could not prepare diagnostics file: \(error.localizedDescription)"
+            exportError = AppLocalization.format(
+                "Could not prepare diagnostics file: %@",
+                error.localizedDescription
+            )
         }
     }
 

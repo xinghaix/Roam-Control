@@ -90,7 +90,7 @@ struct LocationSelectionCard: View {
                     }
 
                     if let routeError {
-                        Text(routeError)
+                        Text(AppLocalization.string(routeError))
                             .font(.caption)
                             .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -120,7 +120,7 @@ struct LocationSelectionCard: View {
                 }
 
                 if let routeError {
-                    Text(routeError)
+                    Text(AppLocalization.string(routeError))
                         .font(.caption)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -343,7 +343,7 @@ struct LocationSelectionCard: View {
 
                     Spacer(minLength: 6)
 
-                    Text(selectedMovementMode.defaultTitle)
+                    Text(selectedMovementMode.localizedTitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
@@ -355,8 +355,12 @@ struct LocationSelectionCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Route Planning, \(selectedMovementMode.defaultTitle)")
-            .accessibilityHint(isRoutePlanningExpanded ? "Collapses route planning options" : "Expands route planning options")
+            .accessibilityLabel(AppLocalization.format("Route Planning, %@", selectedMovementMode.localizedTitle))
+            .accessibilityHint(
+                isRoutePlanningExpanded
+                    ? AppLocalization.string("Collapses route planning options")
+                    : AppLocalization.string("Expands route planning options")
+            )
 
             if isRoutePlanningExpanded {
                 VStack(alignment: .leading, spacing: 10) {
@@ -371,11 +375,7 @@ struct LocationSelectionCard: View {
                                 } else {
                                     Image(systemName: selectedMovementMode.systemImage)
                                 }
-                                Text(
-                                    isPreviewingRoute
-                                        ? "Planning \(selectedMovementMode.defaultTitle) Route…"
-                                        : "Preview \(selectedMovementMode.defaultTitle) Route"
-                                )
+                                Text(previewRouteButtonTitle)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -410,14 +410,14 @@ struct LocationSelectionCard: View {
         if dynamicTypeSize.isAccessibilitySize {
             Picker("Movement mode", selection: $selectedMovementMode) {
                 ForEach(RouteMovementMode.allCases) { mode in
-                    Label(mode.defaultTitle, systemImage: mode.systemImage).tag(mode)
+                    Label(mode.localizedTitle, systemImage: mode.systemImage).tag(mode)
                 }
             }
             .pickerStyle(.menu)
         } else {
             Picker("Movement mode", selection: $selectedMovementMode) {
                 ForEach(RouteMovementMode.allCases) { mode in
-                    Label(mode.defaultTitle, systemImage: mode.systemImage).tag(mode)
+                    Label(mode.localizedTitle, systemImage: mode.systemImage).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
@@ -555,25 +555,38 @@ struct LocationSelectionCard: View {
         return false
     }
 
+    private var previewRouteButtonTitle: String {
+        switch (selectedMovementMode, isPreviewingRoute) {
+        case (.walking, true): AppLocalization.string("Planning Walking Route…")
+        case (.walking, false): AppLocalization.string("Preview Walking Route")
+        case (.cycling, true): AppLocalization.string("Planning Cycling Route…")
+        case (.cycling, false): AppLocalization.string("Preview Cycling Route")
+        case (.driving, true): AppLocalization.string("Planning Driving Route…")
+        case (.driving, false): AppLocalization.string("Preview Driving Route")
+        }
+    }
+
     private var primaryTitle: String {
         if isRecoveringConnection {
-            return "Reconnecting…"
+            return AppLocalization.string("Reconnecting…")
         }
         switch sessionPhase {
         case .startingTunnel:
-            return "Starting Built-in VPN…"
+            return AppLocalization.string("Starting Built-in VPN…")
         case .discovering:
-            return "Finding This iPhone…"
+            return AppLocalization.string("Finding This iPhone…")
         case .connecting:
-            return "Starting Location…"
+            return AppLocalization.string("Starting Location…")
         case .active:
-            return isShowingActiveTarget ? "Stop & Restore" : "Update Location"
+            return isShowingActiveTarget
+                ? AppLocalization.string("Stop & Restore")
+                : AppLocalization.string("Update Location")
         case .stopping:
-            return "Restoring Real Location…"
+            return AppLocalization.string("Restoring Real Location…")
         case .failed:
-            return "Try Again"
+            return AppLocalization.string("Try Again")
         case .idle:
-            return "Start Location"
+            return AppLocalization.string("Start Location")
         }
     }
 
@@ -610,29 +623,36 @@ struct LocationSelectionCard: View {
 
     private var statusMessage: String {
         if isRecoveringConnection {
-            return "Reconnecting the active location session through the built-in VPN tunnel."
+            return AppLocalization.string("Reconnecting the active location session through the built-in VPN tunnel.")
         }
         switch sessionPhase {
         case .idle:
             return isPaired
-                ? "Start when ready. Stop restores this iPhone's real location."
-                : "Pair this iPhone before starting location control."
+                ? AppLocalization.string("Start when ready. Stop restores this iPhone's real location.")
+                : AppLocalization.string("Pair this iPhone before starting location control.")
         case .startingTunnel:
-            return "Starting Roam Control's built-in local VPN tunnel."
+            return AppLocalization.string("Starting Roam Control's built-in local VPN tunnel.")
         case .discovering:
-            return "Finding the paired iPhone through the private local tunnel."
+            return AppLocalization.string("Finding the paired iPhone through the private local tunnel.")
         case .connecting:
-            return "Opening the secure location session."
+            return AppLocalization.string("Opening the secure location session.")
         case .active(let activeDeviceTarget):
             let activeName = (activeDisplayTarget ?? activeDeviceTarget).name
             if !isShowingActiveTarget, let location {
-                return "Currently using \(activeName). Update to move to \(location.name)."
+                return AppLocalization.format(
+                    "Currently using %@. Update to move to %@.",
+                    activeName,
+                    location.name
+                )
             }
-            return "This iPhone is using \(activeName). Stop & Restore ends the simulation and restores its real location."
+            return AppLocalization.format(
+                "This iPhone is using %@. Stop & Restore ends the simulation and restores its real location.",
+                activeName
+            )
         case .stopping:
-            return "Restoring this iPhone's real location. Keep Roam Control open until this finishes."
+            return AppLocalization.string("Restoring this iPhone's real location. Keep Roam Control open until this finishes.")
         case .failed(let message):
-            return message
+            return AppLocalization.string(message)
         }
     }
 

@@ -9,7 +9,7 @@ final class WalkingRoutePlanner {
     var selectedMode: RouteMovementMode = .walking
     private(set) var plannedRoute: PlannedRoute?
     private(set) var destination: LocationTarget?
-    private(set) var routeStartLabel = "Current Location"
+    private(set) var routeStartLabel = AppLocalization.string("Current Location")
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
@@ -114,10 +114,10 @@ final class WalkingRoutePlanner {
                 location: CLLocation(latitude: source.latitude, longitude: source.longitude),
                 address: nil
             )
-            routeStartLabel = source.name.isEmpty ? "Simulated Location" : source.name
+            routeStartLabel = source.name.isEmpty ? AppLocalization.string("Simulated Location") : source.name
         } else {
             request.source = .forCurrentLocation()
-            routeStartLabel = "Current Location"
+            routeStartLabel = AppLocalization.string("Current Location")
         }
 
         request.destination = MKMapItem(
@@ -143,7 +143,14 @@ final class WalkingRoutePlanner {
             guard let preferredRoute = response.routes.first,
                   let built = PlannedRoute.fromMKRoute(preferredRoute, destinationName: target.name)
             else {
-                errorMessage = "No \(resolvedMode.defaultTitle.lowercased()) route was found for this destination."
+                switch resolvedMode {
+                case .walking:
+                    errorMessage = AppLocalization.string("No walking route was found for this destination.")
+                case .cycling:
+                    errorMessage = AppLocalization.string("No cycling route was found for this destination.")
+                case .driving:
+                    errorMessage = AppLocalization.string("No driving route was found for this destination.")
+                }
                 return nil
             }
 
@@ -153,7 +160,14 @@ final class WalkingRoutePlanner {
             return nil
         } catch {
             guard directions === calculation else { return nil }
-            errorMessage = "\(resolvedMode.defaultTitle) directions are unavailable here. Check Location access and internet connection, or draw a manual route."
+            switch resolvedMode {
+            case .walking:
+                errorMessage = AppLocalization.string("Walking directions are unavailable here. Check Location access and internet connection, or draw a manual route.")
+            case .cycling:
+                errorMessage = AppLocalization.string("Cycling directions are unavailable here. Check Location access and internet connection, or draw a manual route.")
+            case .driving:
+                errorMessage = AppLocalization.string("Driving directions are unavailable here. Check Location access and internet connection, or draw a manual route.")
+            }
             return nil
         }
     }
@@ -295,7 +309,7 @@ final class WalkingRoutePlanner {
         }
 
         guard let route = builtRoute, let endCoordinate = route.endCoordinate else {
-            errorMessage = "Add at least two distinct points to create a route."
+            errorMessage = AppLocalization.string("Add at least two distinct points to create a route.")
             return nil
         }
 
@@ -304,7 +318,9 @@ final class WalkingRoutePlanner {
             resolvedDestination = fixedDestination
         } else {
             resolvedDestination = LocationTarget(
-                name: manualDrawingMode == .freehand ? "Freehand Destination" : "Manual Destination",
+                name: manualDrawingMode == .freehand
+                    ? AppLocalization.string("Freehand Destination")
+                    : AppLocalization.string("Manual Destination"),
                 subtitle: BiDiIsolation.isolateCoordinate(
                     latitude: endCoordinate.latitude,
                     longitude: endCoordinate.longitude
@@ -316,7 +332,9 @@ final class WalkingRoutePlanner {
         }
 
         let startLabel = manualStartAnchor?.name
-            ?? (manualDrawingMode == .freehand ? "Freehand Start" : "Route Start")
+            ?? (manualDrawingMode == .freehand
+                ? AppLocalization.string("Freehand Start")
+                : AppLocalization.string("Route Start"))
 
         cancelManualRoute()
         plannedRoute = route
@@ -343,7 +361,7 @@ final class WalkingRoutePlanner {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            errorMessage = "Could not read the selected GPX file."
+            errorMessage = AppLocalization.string("Could not read the selected GPX file.")
             return nil
         }
 
@@ -363,7 +381,7 @@ final class WalkingRoutePlanner {
         }
 
         let routeTitle = parsed.name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedName = (routeTitle?.isEmpty == false) ? routeTitle! : "GPX Destination"
+        let resolvedName = (routeTitle?.isEmpty == false) ? routeTitle! : AppLocalization.string("GPX Destination")
         let resolvedDestination = LocationTarget(
             name: resolvedName,
             subtitle: BiDiIsolation.isolateCoordinate(
@@ -377,7 +395,7 @@ final class WalkingRoutePlanner {
 
         plannedRoute = route
         destination = resolvedDestination
-        routeStartLabel = "GPX Start"
+        routeStartLabel = AppLocalization.string("GPX Start")
         errorMessage = nil
         return (route, resolvedDestination)
     }
@@ -407,7 +425,7 @@ final class WalkingRoutePlanner {
         cancelManualRoute()
         plannedRoute = nil
         destination = nil
-        routeStartLabel = "Current Location"
+        routeStartLabel = AppLocalization.string("Current Location")
         isLoading = false
         errorMessage = nil
     }

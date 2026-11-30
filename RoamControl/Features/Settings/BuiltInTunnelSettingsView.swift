@@ -47,7 +47,7 @@ struct BuiltInTunnelSettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Built-in Local VPN")
                         .font(.headline)
-                    Text(tunnel.statusTitle)
+                    Text(tunnel.localizedStatusTitle)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(statusColor == .secondary ? .secondary : statusColor)
                 }
@@ -61,11 +61,21 @@ struct BuiltInTunnelSettingsView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                detailRow("Peer Address", value: BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddressCIDR))
+                detailRow(
+                    AppLocalization.string("Peer Address"),
+                    value: BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddressCIDR)
+                )
                 Divider()
-                detailRow("Local Tunnel IP", value: BiDiIsolation.isolateLTR(tunnel.localAddress))
+                detailRow(
+                    AppLocalization.string("Local Tunnel IP"),
+                    value: BiDiIsolation.isolateLTR(tunnel.localAddress)
+                )
                 Divider()
-                detailRow("Extension ID", value: BiDiIsolation.isolateLTR(tunnel.providerBundleIdentifier), captionStyle: true)
+                detailRow(
+                    AppLocalization.string("Extension ID"),
+                    value: BiDiIsolation.isolateLTR(tunnel.providerBundleIdentifier),
+                    captionStyle: true
+                )
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +85,9 @@ struct BuiltInTunnelSettingsView: View {
                 Task { await toggleTunnel() }
             } label: {
                 Label(
-                    tunnel.isConnected ? "Disconnect Built-in VPN" : "Connect Built-in VPN",
+                    tunnel.isConnected
+                        ? AppLocalization.string("Disconnect Built-in VPN")
+                        : AppLocalization.string("Connect Built-in VPN"),
                     systemImage: tunnel.isConnected ? "stop.circle" : "play.circle.fill"
                 )
                 .frame(maxWidth: .infinity)
@@ -91,7 +103,7 @@ struct BuiltInTunnelSettingsView: View {
                         .foregroundStyle(.red)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
-                    Text(error)
+                    Text(AppLocalization.string(error))
                         .font(.caption)
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
@@ -117,7 +129,7 @@ struct BuiltInTunnelSettingsView: View {
                 .font(.headline)
                 .foregroundStyle(.indigo)
 
-            TextField("10.7.0.2/30", text: $localAddressDraft)
+            TextField("", text: $localAddressDraft, prompt: Text(verbatim: "10.7.0.2/30"))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.numbersAndPunctuation)
@@ -231,7 +243,7 @@ struct BuiltInTunnelSettingsView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 
     private var groupedBackground: Color {
@@ -276,7 +288,12 @@ struct BuiltInTunnelSettingsView: View {
             didSaveAddress = true
         } else {
             didSaveAddress = false
-            addressValidationMessage = "Enter a valid non-loopback IPv4 CIDR address other than 10.7.0.1 (for example 10.7.0.2/30 or 10.7.1.1/32)."
+            addressValidationMessage = AppLocalization.format(
+                "Enter a valid non-loopback IPv4 CIDR address other than %@ (for example %@ or %@).",
+                BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
+                BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.defaultLocalAddress),
+                BiDiIsolation.isolateLTR("10.7.1.1/32")
+            )
         }
     }
 }

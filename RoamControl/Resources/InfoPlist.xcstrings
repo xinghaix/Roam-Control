@@ -1,0 +1,266 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم Roam Control الشبكة المحلية للاقتران بهذا الـ iPhone والتحكم فيه بأمان عبر نفق VPN المحلي المدمج."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control nutzt das lokale Netzwerk, um dieses iPhone über seinen integrierten lokalen VPN-Tunnel sicher zu koppeln und zu steuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control uses the local network to securely pair with and control this iPhone through its built-in local VPN tunnel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control utiliza la red local para enlazar y controlar de forma segura este iPhone a través de su túnel VPN local integrado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control utilise le réseau local pour jumeler et contrôler cet iPhone en toute sécurité via son tunnel VPN local intégré."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control משתמש ברשת המקומית כדי לקשר ולשלוט באופן מאובטח ב-iPhone זה דרך מנהרת ה-VPN המקומית המובנית שלו."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Controlは、内蔵ローカルVPNトンネルを通じてこのiPhoneと安全にペアリングおよび制御するためにローカルネットワークを使用します。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control sử dụng mạng cục bộ để ghép nối và điều khiển an toàn chiếc iPhone này thông qua đường hầm VPN cục bộ tích hợp."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control 使用本地网络通过内置本地 VPN 隧道与此 iPhone 安全配对并进行控制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control 使用區域網路透過內建本機 VPN 通道與此 iPhone 安全配對並進行控制。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم Roam Control تحديثات الموقع لإبقاء جلسات الموقع الثابت والحركة قيد التشغيل في الخلفية، ولإعادة التوسيط على موقعك الحقيقي بعد إيقاف الجلسة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control verwendet Standortaktualisierungen, um feste Standort- und Bewegungssitzungen im Hintergrund aktiv zu halten und nach dem Beenden wieder auf deine echte Position zu zentrieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control uses location updates to keep fixed and walking sessions running in the background, and to recenter on your real position after a session stops."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control usa las actualizaciones de ubicación para mantener activas en segundo plano las sesiones fijas y de recorrido, y para volver a centrar el mapa en tu posición real al detener la sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control utilise les mises à jour de position pour maintenir les sessions fixes et de trajet actives en arrière-plan, et pour recentrer la carte sur votre position réelle à la fin d’une session."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control משתמש בעדכוני מיקום כדי לשמור על פעילות של הפעלות מיקום קבוע ותנועה ברקע, וכדי למרכז מחדש על המיקום האמיתי שלך לאחר עצירת ההפעלה."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Controlは、固定位置および移動セッションをバックグラウンドで維持し、セッション終了後に実際の現在地へ地図を再中心化するために位置情報の更新を使用します。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control sử dụng cập nhật vị trí để duy trì các phiên vị trí cố định và di chuyển chạy trong nền, đồng thời căn giữa lại vào vị trí thực của bạn sau khi dừng phiên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control 使用位置更新在后台保持固定位置与路线模拟会话持续运行，并在会话停止后将地图重新定位到你的真实位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roam Control 使用位置更新於背景維持固定位置與路線模擬工作階段持續運作，並在工作階段停止後將地圖重新置中於你的真實位置。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

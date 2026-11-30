@@ -162,7 +162,11 @@ struct AboutRoamControlView: View {
                         "Automatic Local Packet Tunnel",
                         symbol: "network",
                         tint: .blue,
-                        text: "Roam Control includes its own built-in local VPN tunnel that starts automatically for location sessions and disconnects when real location is restored. Only \(BiDiIsolation.isolateLTR("10.7.0.1/32")) is reflected locally — no internet traffic leaves your iPhone."
+                        text: AppLocalization.format(
+                            "Roam Control includes its own built-in local VPN tunnel that starts automatically for location sessions and disconnects when real location is restored. Only %@ is reflected locally — no internet traffic leaves your iPhone.",
+                            BiDiIsolation.isolateLTR("10.7.0.1/32")
+                        ),
+                        textAlreadyLocalized: true
                     )
                     Divider()
                     guideRow(
@@ -176,7 +180,11 @@ struct AboutRoamControlView: View {
                         "Other Device VPNs & Proxy Plugins",
                         symbol: "arrow.triangle.branch",
                         tint: .orange,
-                        text: "iOS allows only one active Device VPN at a time, so starting Roam Control's built-in VPN disconnects another Device VPN while active. Advanced proxy users can inspect the repository's \(BiDiIsolation.isolateLTR("ProxyPlugins/")) folder for Surge, Loon, Shadowrocket, and sing-box reference configurations."
+                        text: AppLocalization.format(
+                            "iOS allows only one active Device VPN at a time, so starting Roam Control's built-in VPN disconnects another Device VPN while active. Advanced proxy users can inspect the repository's %@ folder for Surge, Loon, Shadowrocket, and sing-box reference configurations.",
+                            BiDiIsolation.isolateLTR("ProxyPlugins/")
+                        ),
+                        textAlreadyLocalized: true
                     )
                 }
 
@@ -327,9 +335,10 @@ struct AboutRoamControlView: View {
         tint: Color,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let localizedTitle = AppLocalization.string(title)
+        return VStack(alignment: .leading, spacing: 12) {
             Label {
-                Text(title)
+                Text(localizedTitle)
                     .font(.headline)
             } icon: {
                 Image(systemName: symbol)
@@ -347,11 +356,12 @@ struct AboutRoamControlView: View {
     }
 
     private func capabilityChip(_ title: String, symbol: String, tint: Color) -> some View {
-        HStack(spacing: 5) {
+        let localizedTitle = AppLocalization.string(title)
+        return HStack(spacing: 5) {
             Image(systemName: symbol)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(tint)
-            Text(title)
+            Text(localizedTitle)
                 .font(.caption2.weight(.semibold))
                 .lineLimit(1)
         }
@@ -360,29 +370,38 @@ struct AboutRoamControlView: View {
         .frame(maxWidth: .infinity)
         .roamGlassSubcard(cornerRadius: 999, tint: tint)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
+        .accessibilityLabel(localizedTitle)
     }
 
     private func stepRow(_ number: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
+        let localizedText = AppLocalization.string(text)
+        return HStack(alignment: .top, spacing: 12) {
+            Text(verbatim: "\(number)")
                 .font(.caption.bold())
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
                 .background(.blue, in: Circle())
                 .accessibilityHidden(true)
 
-            Text(text)
+            Text(localizedText)
                 .font(.subheadline)
                 .padding(.top, 2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(number). \(text)")
+        .accessibilityLabel(AppLocalization.format("Step %lld. %@", number, localizedText))
     }
 
-    private func guideRow(_ title: String, symbol: String, tint: Color, text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+    private func guideRow(
+        _ title: String,
+        symbol: String,
+        tint: Color,
+        text: String,
+        textAlreadyLocalized: Bool = false
+    ) -> some View {
+        let localizedTitle = AppLocalization.string(title)
+        let localizedText = textAlreadyLocalized ? text : AppLocalization.string(text)
+        return HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
@@ -391,17 +410,17 @@ struct AboutRoamControlView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(localizedTitle)
                     .font(.subheadline.weight(.semibold))
 
-                Text(text)
+                Text(localizedText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(text)")
+        .accessibilityLabel(AppLocalization.format("%@. %@", localizedTitle, localizedText))
     }
 
     private var groupedBackground: Color {

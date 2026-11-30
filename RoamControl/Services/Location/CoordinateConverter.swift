@@ -26,6 +26,10 @@ enum LocationCompatibilityMode: String, CaseIterable, Codable, Identifiable, Sen
         }
     }
 
+    var localizedTitle: String {
+        AppLocalization.string(title)
+    }
+
     var titleKey: String {
         switch self {
         case .off:

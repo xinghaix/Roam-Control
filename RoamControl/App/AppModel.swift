@@ -93,9 +93,11 @@ final class AppModel {
             rawValue: preferences.string(forKey: Self.locationCompatibilityModeKey) ?? ""
         ) ?? .automatic
         self.movementSpeeds = Self.movementSpeeds(in: preferences)
-        self.appLanguage = AppLanguage(
+        let initialLanguage = AppLanguage(
             rawValue: preferences.string(forKey: Self.appLanguageKey) ?? ""
         ) ?? .system
+        self.appLanguage = initialLanguage
+        AppLocalization.setActiveLanguage(initialLanguage)
         self.interruptedSession = Self.recoveryRecord(in: preferences)
 
         deviceSession.onPhaseChange = { [weak self] phase in
@@ -255,6 +257,7 @@ final class AppModel {
     }
 
     func setAppLanguage(_ language: AppLanguage) {
+        AppLocalization.setActiveLanguage(language)
         appLanguage = language
         preferences.set(language.rawValue, forKey: Self.appLanguageKey)
     }
@@ -349,6 +352,7 @@ final class AppModel {
         routeUnit = RouteUnitPreference.defaultForLocale(.current)
         locationCompatibilityMode = .automatic
         movementSpeeds = .default
+        AppLocalization.setActiveLanguage(.system)
         appLanguage = .system
         interruptedSession = nil
         activeSessionRecovery = nil
@@ -553,7 +557,7 @@ final class AppModel {
     func restoreRealLocationFromInterruptedSession() async {
         guard let recovery = interruptedSession else { return }
         guard case .paired = pairingStatus else {
-            interruptedSessionError = "Pair this iPhone before restoring its real location."
+            interruptedSessionError = AppLocalization.string("Pair this iPhone before restoring its real location.")
             return
         }
 
@@ -572,7 +576,7 @@ final class AppModel {
                 isRestoringInterruptedSession = false
                 pendingDisplayTarget = nil
                 pendingDeviceTarget = nil
-                interruptedSessionError = "The saved pairing record is unavailable. Pair this iPhone again."
+                interruptedSessionError = AppLocalization.string("The saved pairing record is unavailable. Pair this iPhone again.")
                 return
             }
             deviceSession.start(

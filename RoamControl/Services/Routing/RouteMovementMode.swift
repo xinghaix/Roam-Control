@@ -165,6 +165,18 @@ enum RouteMovementMode: String, CaseIterable, Codable, Identifiable, Sendable {
             "Resume Driving"
         }
     }
+
+    var localizedTitle: String {
+        AppLocalization.string(defaultTitle)
+    }
+
+    var localizedReturnTripActionTitle: String {
+        AppLocalization.string(defaultReturnTripActionTitle)
+    }
+
+    var localizedResumeActionTitle: String {
+        AppLocalization.string(defaultResumeActionTitle)
+    }
 }
 
 /// Persisted custom target speeds for Walking, Cycling, and Driving (0.9.9).

@@ -17,6 +17,10 @@ enum ManualDrawingMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var localizedTitle: String {
+        AppLocalization.string(title)
+    }
+
     var systemImage: String {
         switch self {
         case .points:
@@ -136,13 +140,13 @@ struct ManualRouteDrawingCard: View {
 
             Spacer(minLength: 6)
 
-            Label(movementMode.defaultTitle, systemImage: movementMode.systemImage)
+            Label(movementMode.localizedTitle, systemImage: movementMode.systemImage)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.blue)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .roamGlassSubcard(cornerRadius: 999, tint: .blue)
-                .accessibilityLabel("Movement mode: \(movementMode.defaultTitle)")
+                .accessibilityLabel(AppLocalization.format("Movement mode: %@", movementMode.localizedTitle))
         }
     }
 
@@ -151,14 +155,14 @@ struct ManualRouteDrawingCard: View {
         if dynamicTypeSize.isAccessibilitySize {
             Picker("Drawing mode", selection: $drawingMode) {
                 ForEach(ManualDrawingMode.allCases) { mode in
-                    Label(mode.title, systemImage: mode.systemImage).tag(mode)
+                    Label(mode.localizedTitle, systemImage: mode.systemImage).tag(mode)
                 }
             }
             .pickerStyle(.menu)
         } else {
             Picker("Drawing mode", selection: $drawingMode) {
                 ForEach(ManualDrawingMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
+                    Text(mode.localizedTitle).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
@@ -201,7 +205,12 @@ struct ManualRouteDrawingCard: View {
 
     private var progressMetric: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Label(drawingMode == .freehand ? "Strokes" : "Points", systemImage: drawingMode.systemImage)
+            Label(
+                drawingMode == .freehand
+                    ? AppLocalization.string("Strokes")
+                    : AppLocalization.string("Points"),
+                systemImage: drawingMode.systemImage
+            )
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -236,7 +245,7 @@ struct ManualRouteDrawingCard: View {
         .padding(10)
         .roamGlassSubcard(cornerRadius: 13)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Total distance, \(formattedDistance)")
+        .accessibilityLabel(AppLocalization.format("Total distance, %@", formattedDistance))
     }
 
     @ViewBuilder
@@ -268,7 +277,11 @@ struct ManualRouteDrawingCard: View {
         .buttonStyle(.bordered)
         .controlSize(.large)
         .disabled(!canUndo)
-        .accessibilityLabel(drawingMode == .freehand ? "Undo last stroke" : "Undo last point")
+        .accessibilityLabel(
+            drawingMode == .freehand
+                ? AppLocalization.string("Undo last stroke")
+                : AppLocalization.string("Undo last point")
+        )
     }
 
     private var clearButton: some View {
@@ -305,11 +318,11 @@ struct ManualRouteDrawingCard: View {
     private var headerTitle: String {
         switch movementMode {
         case .walking:
-            "Build Walking Route"
+            AppLocalization.string("Build Walking Route")
         case .cycling:
-            "Build Cycling Route"
+            AppLocalization.string("Build Cycling Route")
         case .driving:
-            "Build Driving Route"
+            AppLocalization.string("Build Driving Route")
         }
     }
 
@@ -317,11 +330,11 @@ struct ManualRouteDrawingCard: View {
         switch drawingMode {
         case .points:
             if fixedDestinationName != nil {
-                return "Tap the map to insert waypoints along your path before the fixed destination."
+                return AppLocalization.string("Tap the map to insert waypoints along your path before the fixed destination.")
             }
-            return "Tap the map to add points along the path you want to follow. The final point becomes the destination."
+            return AppLocalization.string("Tap the map to add points along the path you want to follow. The final point becomes the destination.")
         case .freehand:
-            return "Draw with one finger directly on the map. Use two fingers to pan, zoom, or rotate the map."
+            return AppLocalization.string("Draw with one finger directly on the map. Use two fingers to pan, zoom, or rotate the map.")
         }
     }
 
@@ -329,19 +342,21 @@ struct ManualRouteDrawingCard: View {
         switch drawingMode {
         case .points:
             if pointCount == 0 {
-                return "No points yet"
+                return AppLocalization.string("No points yet")
             } else if pointCount == 1 {
-                return "1 route point"
+                return AppLocalization.string("1 route point")
             } else {
-                return "\(pointCount) route points"
+                return AppLocalization.format("%lld route points", pointCount)
             }
         case .freehand:
             if strokeCount == 0 {
-                return pointCount > 0 ? "\(pointCount) pts" : "No strokes yet"
+                return pointCount > 0
+                    ? AppLocalization.format("%lld pts", pointCount)
+                    : AppLocalization.string("No strokes yet")
             } else if strokeCount == 1 {
-                return "1 stroke (\(pointCount) pts)"
+                return AppLocalization.format("1 stroke (%lld pts)", pointCount)
             } else {
-                return "\(strokeCount) strokes (\(pointCount) pts)"
+                return AppLocalization.format("%lld strokes (%lld pts)", strokeCount, pointCount)
             }
         }
     }

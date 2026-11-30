@@ -79,6 +79,21 @@ enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// Display title localized into the active interface language.
+    var localizedTitle: String {
+        AppLocalization.string(englishTitle)
+    }
+
+    /// Subtitle localized for `.system`, or the native autonym for explicit languages.
+    var localizedSubtitle: String {
+        switch self {
+        case .system:
+            AppLocalization.string("Follow Device Language")
+        default:
+            nativeSubtitle
+        }
+    }
+
     /// Canonical BCP-47 locale identifier for explicit languages, or `nil` for `.system`.
     var localeIdentifier: String? {
         switch self {
@@ -230,5 +245,136 @@ enum BiDiIsolation: Sendable {
     /// Isolates a URL string in LTR order.
     static func isolateURL(_ url: URL) -> String {
         isolateLTR(url.absoluteString)
+    }
+}
+
+/// Fast, thread-safe bundle-backed localization lookup that accurately resolves
+/// exact `.lproj` bundles inside `Bundle.main` (distinguishing `zh-Hans` vs `zh-Hant`)
+/// so dynamic `String` properties, ViewModels, Models, Coordinators, error descriptions,
+/// and notifications update immediately without restarting the app.
+enum AppLocalization: Sendable {
+    static let preferenceKey = "appLanguagePreference"
+
+    private final class State: @unchecked Sendable {
+        let lock = NSLock()
+        var activeLanguage: AppLanguage
+        var bundleCache: [String: Bundle] = [:]
+
+        init() {
+            if let raw = UserDefaults.standard.string(forKey: AppLocalization.preferenceKey),
+               let saved = AppLanguage(rawValue: raw)
+            {
+                self.activeLanguage = saved
+            } else {
+                self.activeLanguage = .system
+            }
+        }
+    }
+
+    private static let state = State()
+
+    /// Currently active user-selected language preference (`.system` or explicit).
+    static var activeLanguage: AppLanguage {
+        state.lock.withLock { state.activeLanguage }
+    }
+
+    /// Updates the active language immediately so all dynamic string lookups reflect
+    /// the new language before SwiftUI re-renders.
+    static func setActiveLanguage(_ language: AppLanguage) {
+        state.lock.withLock {
+            state.activeLanguage = language
+        }
+    }
+
+    /// Concrete resolved language (never `.system`).
+    static var resolvedLanguage: AppLanguage {
+        activeLanguage.resolvedLanguage()
+    }
+
+    /// Concrete resolved `Locale` matching `activeLanguage`.
+    static var resolvedLocale: Locale {
+        activeLanguage.resolvedLocale()
+    }
+
+    /// Resolves the exact `.lproj` bundle inside `baseBundle` for `language`,
+    /// accurately distinguishing `zh-Hans` from `zh-Hant`.
+    static func bundle(
+        for language: AppLanguage? = nil,
+        in baseBundle: Bundle = .main
+    ) -> Bundle {
+        let effective = (language ?? activeLanguage).resolvedLanguage()
+        let code = effective.localeIdentifier ?? "en"
+
+        if baseBundle === Bundle.main,
+           let cached = state.lock.withLock({ state.bundleCache[code] })
+        {
+            return cached
+        }
+
+        let resolved = resolveLprojBundle(code: code, in: baseBundle)
+        if baseBundle === Bundle.main {
+            state.lock.withLock {
+                state.bundleCache[code] = resolved
+            }
+        }
+        return resolved
+    }
+
+    private static func resolveLprojBundle(code: String, in baseBundle: Bundle) -> Bundle {
+        let candidates: [String]
+        switch code {
+        case "zh-Hans":
+            candidates = ["zh-Hans", "zh_Hans", "zh-CN"]
+        case "zh-Hant":
+            candidates = ["zh-Hant", "zh_Hant", "zh-TW"]
+        case "he":
+            candidates = ["he", "iw"]
+        default:
+            candidates = [code, code.lowercased()]
+        }
+
+        for candidate in candidates {
+            if let path = baseBundle.path(forResource: candidate, ofType: "lproj"),
+               let lprojBundle = Bundle(path: path)
+            {
+                return lprojBundle
+            }
+        }
+
+        if code != "en",
+           let englishPath = baseBundle.path(forResource: "en", ofType: "lproj"),
+           let englishBundle = Bundle(path: englishPath)
+        {
+            return englishBundle
+        }
+
+        return baseBundle
+    }
+
+    /// Looks up a localized string for `key` in the resolved `.lproj` bundle.
+    /// Returns `defaultValue ?? key` when no `.lproj` bundle or entry exists.
+    static func string(
+        _ key: String,
+        defaultValue: String? = nil,
+        language: AppLanguage? = nil,
+        table: String? = nil,
+        comment: String = ""
+    ) -> String {
+        _ = comment
+        let targetBundle = bundle(for: language)
+        let fallback = defaultValue ?? key
+        return targetBundle.localizedString(forKey: key, value: fallback, table: table)
+    }
+
+    /// Formats a localized format template using the active language's resolved `Locale`.
+    static func format(
+        _ key: String,
+        language: AppLanguage? = nil,
+        table: String? = nil,
+        _ arguments: any CVarArg...
+    ) -> String {
+        let effective = (language ?? activeLanguage).resolvedLanguage()
+        let template = string(key, language: effective, table: table)
+        return String(format: template, locale: effective.resolvedLocale(), arguments: arguments)
     }
 }

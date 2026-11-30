@@ -103,7 +103,7 @@ struct HomeView: View {
             if let message = activeTransientErrorMessage {
                 VStack {
                     Spacer()
-                    Text(message)
+                    Text(AppLocalization.string(message))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
@@ -318,10 +318,14 @@ struct HomeView: View {
         .sheet(isPresented: $isShowingDeviceSetup) {
             PairingSetupView()
                 .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .sheet(isPresented: $isShowingSettings) {
             SettingsView()
                 .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .sheet(isPresented: $isShowingSavedPlaces) {
             SavedPlacesView(
@@ -342,6 +346,8 @@ struct HomeView: View {
                 onClearFavourites: appModel.clearFavouriteLocations,
                 onClearHistory: appModel.clearLocationHistory
             )
+            .environment(\.locale, appModel.resolvedLocale)
+            .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .sheet(isPresented: $isShowingGPXImporter) {
             CopyDocumentImportPicker(
@@ -386,7 +392,7 @@ struct HomeView: View {
                                 )
 
                             if let startCoord = route.startCoordinate {
-                                Annotation("Start", coordinate: startCoord) {
+                                Annotation(AppLocalization.string("Start"), coordinate: startCoord) {
                                     RouteEndpointBadge(kind: .start)
                                 }
                             }
@@ -394,7 +400,7 @@ struct HomeView: View {
                             if let endCoord = route.endCoordinate {
                                 let endName = walkingSimulation.destination?.name
                                     ?? walkingRoutePlanner.destination?.name
-                                    ?? "Destination"
+                                    ?? AppLocalization.string("Destination")
                                 Annotation(endName, coordinate: endCoord) {
                                     RouteEndpointBadge(kind: .end)
                                 }
@@ -418,14 +424,14 @@ struct HomeView: View {
                             }
 
                             if let startAnchor = walkingRoutePlanner.manualStartAnchor {
-                                Annotation("Start", coordinate: startAnchor.coordinate) {
+                                Annotation(AppLocalization.string("Start"), coordinate: startAnchor.coordinate) {
                                     RouteEndpointBadge(kind: .start)
                                 }
                             }
 
                             if walkingRoutePlanner.manualDrawingMode == .points {
                                 ForEach(Array(walkingRoutePlanner.manualWaypoints.enumerated()), id: \.offset) { index, coord in
-                                    Annotation("Waypoint \(index + 1)", coordinate: coord) {
+                                    Annotation(AppLocalization.format("Waypoint %lld", index + 1), coordinate: coord) {
                                         ManualWaypointDot(index: index + 1)
                                     }
                                 }
@@ -943,7 +949,7 @@ struct HomeView: View {
             startTarget = selected
         } else if let realCoordinate = mapModel.lastKnownRealLocationCoordinate {
             startTarget = LocationTarget(
-                name: "Current Location",
+                name: AppLocalization.string("Current Location"),
                 subtitle: BiDiIsolation.isolateCoordinate(
                     latitude: realCoordinate.latitude,
                     longitude: realCoordinate.longitude
@@ -954,7 +960,7 @@ struct HomeView: View {
             )
         } else if let mapCenter = mapModel.visibleCamera?.centerCoordinate {
             startTarget = LocationTarget(
-                name: "Map Center",
+                name: AppLocalization.string("Map Center"),
                 subtitle: BiDiIsolation.isolateCoordinate(
                     latitude: mapCenter.latitude,
                     longitude: mapCenter.longitude
@@ -964,7 +970,7 @@ struct HomeView: View {
                 coordinateSource: .mapSelection
             )
         } else {
-            mapModel.errorMessage = "Choose a location on the map before starting the joystick."
+            mapModel.errorMessage = AppLocalization.string("Choose a location on the map before starting the joystick.")
             return
         }
 
@@ -1073,7 +1079,7 @@ struct HomeView: View {
            let endCoord = recoveredRoute.endCoordinate
         {
             let destination = recovery.destination ?? LocationTarget(
-                name: recoveredRoute.destinationName ?? "Destination",
+                name: recoveredRoute.destinationName ?? AppLocalization.string("Destination"),
                 subtitle: BiDiIsolation.isolateCoordinate(
                     latitude: endCoord.latitude,
                     longitude: endCoord.longitude
@@ -1138,8 +1144,16 @@ struct HomeView: View {
             }
 
             guard let route = plannedRoute else {
-                recoveredSessionError = walkingRoutePlanner.errorMessage
-                    ?? "The remaining \(mode.defaultTitle.lowercased()) route could not be prepared."
+                let fallbackError: String
+                switch mode {
+                case .walking:
+                    fallbackError = AppLocalization.string("The remaining walking route could not be prepared.")
+                case .cycling:
+                    fallbackError = AppLocalization.string("The remaining cycling route could not be prepared.")
+                case .driving:
+                    fallbackError = AppLocalization.string("The remaining driving route could not be prepared.")
+                }
+                recoveredSessionError = walkingRoutePlanner.errorMessage ?? fallbackError
                 isPreparingRecoveredSession = false
                 return
             }
@@ -1187,13 +1201,22 @@ struct HomeView: View {
         if joystickController.isActive,
            let coord = joystickController.interpolatedCoordinate(at: date)
         {
-            return (coord, "gamecontroller.fill", "Joystick location", .indigo)
+            return (coord, "gamecontroller.fill", AppLocalization.string("Joystick location"), .indigo)
         }
         if let coord = walkingSimulation.interpolatedCoordinate(at: date) {
+            let label: String
+            switch walkingSimulation.mode {
+            case .walking:
+                label = AppLocalization.string("Walking location")
+            case .cycling:
+                label = AppLocalization.string("Cycling location")
+            case .driving:
+                label = AppLocalization.string("Driving location")
+            }
             return (
                 coord,
                 walkingSimulation.mode.systemImage,
-                "\(walkingSimulation.mode.defaultTitle) location",
+                label,
                 .green
             )
         }
@@ -1366,7 +1389,7 @@ private struct ManualWaypointDot: View {
                         .strokeBorder(.white, lineWidth: 2)
                 }
                 .overlay {
-                    Text("\(index)")
+                    Text(verbatim: "\(index)")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                 }
@@ -1384,17 +1407,17 @@ private struct CompassRoseDial: View {
             Circle()
                 .strokeBorder(.primary.opacity(0.28), lineWidth: 0.8)
 
-            Text("N")
+            Text(AppLocalization.string("N"))
                 .foregroundStyle(.red)
                 .offset(y: -10.5)
 
-            Text("E")
+            Text(AppLocalization.string("E"))
                 .offset(x: 10.5)
 
-            Text("S")
+            Text(AppLocalization.string("S"))
                 .offset(y: 10.5)
 
-            Text("W")
+            Text(AppLocalization.string("W"))
                 .offset(x: -10.5)
 
             Circle()
@@ -1404,6 +1427,7 @@ private struct CompassRoseDial: View {
         .font(.system(size: 7.5, weight: .bold, design: .rounded))
         .foregroundStyle(.primary.opacity(0.78))
         .frame(width: 34, height: 34)
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 

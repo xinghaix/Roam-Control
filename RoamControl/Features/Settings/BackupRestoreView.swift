@@ -99,8 +99,11 @@ struct BackupRestoreView: View {
                     exportSession = nil
                     feedbackBanner = FeedbackBanner(
                         kind: .success,
-                        title: "Backup Created",
-                        message: "Saved \(fileName). Keep this file in a safe place outside Roam Control."
+                        title: AppLocalization.string("Backup Created"),
+                        message: AppLocalization.format(
+                            "Saved %@. Keep this file in a safe place outside Roam Control.",
+                            BiDiIsolation.isolateLTR(fileName)
+                        )
                     )
                 },
                 onCancel: {
@@ -216,49 +219,49 @@ struct BackupRestoreView: View {
                 checklistRow(
                     symbol: "heart.fill",
                     tint: .pink,
-                    title: "Favourites",
-                    detail: favouriteCount.map { "\($0) saved" }
+                    title: AppLocalization.string("Favourites"),
+                    detail: favouriteCount.map { AppLocalization.format("%lld saved", $0) }
                 )
                 Divider()
                 checklistRow(
                     symbol: "clock.arrow.circlepath",
                     tint: .blue,
-                    title: "Location history",
-                    detail: historyCount.map { "\($0) recent" }
+                    title: AppLocalization.string("Location history"),
+                    detail: historyCount.map { AppLocalization.format("%lld recent", $0) }
                 )
                 Divider()
                 checklistRow(
                     symbol: "paintbrush.fill",
                     tint: .indigo,
-                    title: "Appearance & map style",
+                    title: AppLocalization.string("Appearance & map style"),
                     detail: nil
                 )
                 Divider()
                 checklistRow(
                     symbol: "ruler",
                     tint: .teal,
-                    title: "Route units",
-                    detail: "Miles / Kilometres"
+                    title: AppLocalization.string("Route units"),
+                    detail: AppLocalization.string("Miles / Kilometres")
                 )
                 Divider()
                 checklistRow(
                     symbol: "globe.asia.australia",
                     tint: .cyan,
-                    title: "Location compatibility",
+                    title: AppLocalization.string("Location compatibility"),
                     detail: nil
                 )
                 Divider()
                 checklistRow(
                     symbol: "gauge.with.dots.needle.67percent",
                     tint: .orange,
-                    title: "Custom movement speeds",
-                    detail: "Walking, Cycling & Driving"
+                    title: AppLocalization.string("Custom movement speeds"),
+                    detail: AppLocalization.string("Walking, Cycling & Driving")
                 )
                 Divider()
                 checklistRow(
                     symbol: "globe",
                     tint: .purple,
-                    title: "App language",
+                    title: AppLocalization.string("App language"),
                     detail: nil
                 )
             }
@@ -279,20 +282,20 @@ struct BackupRestoreView: View {
             VStack(spacing: 10) {
                 excludedRow(
                     symbol: "key.fill",
-                    title: "Pairing records (Keychain)",
-                    subtitle: "Kept strictly inside this iPhone's Keychain. Re-pair after moving to a new installation."
+                    title: AppLocalization.string("Pairing records (Keychain)"),
+                    subtitle: AppLocalization.string("Kept strictly inside this iPhone's Keychain. Re-pair after moving to a new installation.")
                 )
                 Divider()
                 excludedRow(
                     symbol: "location.fill.viewfinder",
-                    title: "Active or interrupted sessions",
-                    subtitle: "Live location sessions and recovery records remain local to the current install."
+                    title: AppLocalization.string("Active or interrupted sessions"),
+                    subtitle: AppLocalization.string("Live location sessions and recovery records remain local to the current install.")
                 )
                 Divider()
                 excludedRow(
                     symbol: "stethoscope",
-                    title: "Diagnostics",
-                    subtitle: "Connection checks and diagnostic snapshots are never written into backups."
+                    title: AppLocalization.string("Diagnostics"),
+                    subtitle: AppLocalization.string("Connection checks and diagnostic snapshots are never written into backups.")
                 )
             }
             .padding(14)
@@ -448,13 +451,13 @@ struct BackupRestoreView: View {
         } catch let codecError as BackupCodecError {
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Couldn't Create Backup",
+                title: AppLocalization.string("Couldn't Create Backup"),
                 message: codecError.localizedDescription
             )
         } catch {
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Couldn't Create Backup",
+                title: AppLocalization.string("Couldn't Create Backup"),
                 message: error.localizedDescription
             )
         }
@@ -477,13 +480,13 @@ struct BackupRestoreView: View {
         } catch let codecError as BackupCodecError {
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Invalid Backup File",
+                title: AppLocalization.string("Invalid Backup File"),
                 message: codecError.localizedDescription
             )
         } catch {
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Couldn't Read Backup File",
+                title: AppLocalization.string("Couldn't Read Backup File"),
                 message: error.localizedDescription
             )
         }
@@ -495,21 +498,25 @@ struct BackupRestoreView: View {
             pendingRestore = nil
             feedbackBanner = FeedbackBanner(
                 kind: .success,
-                title: "Backup Restored",
-                message: "Restored \(summary.favouritesCount) favourites, \(summary.historyCount) recent locations, and supported preferences."
+                title: AppLocalization.string("Backup Restored"),
+                message: AppLocalization.format(
+                    "Restored %lld favourites, %lld recent locations, and supported preferences.",
+                    summary.favouritesCount,
+                    summary.historyCount
+                )
             )
         } catch let codecError as BackupCodecError {
             pendingRestore = nil
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Restore Failed",
+                title: AppLocalization.string("Restore Failed"),
                 message: codecError.localizedDescription
             )
         } catch {
             pendingRestore = nil
             feedbackBanner = FeedbackBanner(
                 kind: .error,
-                title: "Restore Failed",
+                title: AppLocalization.string("Restore Failed"),
                 message: error.localizedDescription
             )
         }
@@ -640,14 +647,25 @@ private struct BackupRestoreConfirmationSheet: View {
                     .padding(.top, 4)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        summaryRow("File", value: pending.fileName)
-                        Divider()
                         summaryRow(
-                            "Created",
-                            value: pending.summary.createdAt.formatted(date: .abbreviated, time: .shortened)
+                            AppLocalization.string("File"),
+                            value: BiDiIsolation.isolateLTR(pending.fileName)
                         )
                         Divider()
-                        summaryRow("Format", value: "Schema v\(pending.summary.schemaVersion)")
+                        summaryRow(
+                            AppLocalization.string("Created"),
+                            value: pending.summary.createdAt.formatted(
+                                Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale)
+                            )
+                        )
+                        Divider()
+                        summaryRow(
+                            AppLocalization.string("Format"),
+                            value: AppLocalization.format(
+                                "Schema %@",
+                                BiDiIsolation.isolateLTR("v\(pending.summary.schemaVersion)")
+                            )
+                        )
                     }
                     .padding(14)
                     .roamGlassSubcard(cornerRadius: 16)
@@ -657,21 +675,21 @@ private struct BackupRestoreConfirmationSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
 
-                        summaryRow("Favourites", value: "\(pending.summary.favouritesCount)")
+                        summaryRow(AppLocalization.string("Favourites"), value: "\(pending.summary.favouritesCount)")
                         Divider()
-                        summaryRow("Location history", value: "\(pending.summary.historyCount)")
+                        summaryRow(AppLocalization.string("Location history"), value: "\(pending.summary.historyCount)")
                         Divider()
-                        summaryRow("Appearance", value: pending.summary.appearance.title)
+                        summaryRow(AppLocalization.string("Appearance"), value: pending.summary.appearance.localizedTitle)
                         Divider()
-                        summaryRow("Map style", value: pending.summary.mapDisplayStyle.title)
+                        summaryRow(AppLocalization.string("Map style"), value: pending.summary.mapDisplayStyle.localizedTitle)
                         Divider()
-                        summaryRow("Route units", value: pending.summary.routeUnit.title)
+                        summaryRow(AppLocalization.string("Route units"), value: pending.summary.routeUnit.localizedTitle)
                         Divider()
-                        summaryRow("Location compatibility", value: pending.summary.locationCompatibilityMode.title)
+                        summaryRow(AppLocalization.string("Location compatibility"), value: pending.summary.locationCompatibilityMode.localizedTitle)
                         Divider()
-                        summaryRow("App language", value: pending.summary.appLanguage.englishTitle)
+                        summaryRow(AppLocalization.string("App language"), value: pending.summary.appLanguage.localizedTitle)
                         Divider()
-                        summaryRow("Movement speeds", value: formattedSpeedsSummary)
+                        summaryRow(AppLocalization.string("Movement speeds"), value: formattedSpeedsSummary)
                     }
                     .padding(14)
                     .roamGlassSubcard(cornerRadius: 16)
@@ -736,7 +754,7 @@ private struct BackupRestoreConfirmationSheet: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 }
 

@@ -94,12 +94,12 @@ struct PairingSetupView: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(statusTitle). \(statusMessage)")
+            .accessibilityLabel(AppLocalization.format("%@. %@", statusTitle, statusMessage))
 
             if case .paired(let summary) = appModel.pairingStatus {
                 VStack(alignment: .leading, spacing: 10) {
                     pairingDetail(
-                        title: "Fingerprint",
+                        title: AppLocalization.string("Fingerprint"),
                         value: BiDiIsolation.isolateLTR(summary.fingerprint),
                         monospaced: true
                     )
@@ -107,8 +107,10 @@ struct PairingSetupView: View {
                     Divider()
 
                     pairingDetail(
-                        title: "Added",
-                        value: summary.importedAt.formatted(date: .abbreviated, time: .shortened)
+                        title: AppLocalization.string("Added"),
+                        value: summary.importedAt.formatted(
+                            Date.FormatStyle(date: .abbreviated, time: .shortened, locale: appModel.resolvedLocale)
+                        )
                     )
                 }
                 .padding(14)
@@ -266,7 +268,9 @@ struct PairingSetupView: View {
                     .lineLimit(1)
                     .environment(\.layoutDirection, .leftToRight)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityLabel("Pairing code \(pin)")
+                    .accessibilityLabel(
+                        AppLocalization.format("Pairing code %@", BiDiIsolation.isolatePairingPIN(pin))
+                    )
 
                 Text("The code is generated on this iPhone and expires with this pairing attempt.")
                     .font(.caption)
@@ -343,7 +347,8 @@ struct PairingSetupView: View {
     }
 
     private func requirementRow(number: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        let localizedText = AppLocalization.string(text)
+        return HStack(alignment: .top, spacing: 12) {
             Text(number)
                 .font(.caption.bold())
                 .foregroundStyle(.white)
@@ -351,28 +356,29 @@ struct PairingSetupView: View {
                 .background(.blue, in: Circle())
                 .accessibilityHidden(true)
 
-            Text(text)
+            Text(localizedText)
                 .font(.subheadline)
                 .padding(.top, 2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(number). \(text)")
+        .accessibilityLabel(AppLocalization.format("Step %@. %@", number, localizedText))
     }
 
     private func instructionRow(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        let localizedText = AppLocalization.string(text)
+        return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
                 .foregroundStyle(.blue)
                 .padding(.top, 3)
                 .accessibilityHidden(true)
-            Text(text)
+            Text(localizedText)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
+        .accessibilityLabel(localizedText)
     }
 
     private func pairingDetail(
@@ -404,7 +410,7 @@ struct PairingSetupView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(AppLocalization.format("%@, %@", title, value))
     }
 
     @MainActor
@@ -460,11 +466,13 @@ struct PairingSetupView: View {
 
     private var expiryRecoveryGuidanceText: String {
         if let guidance = appModel.onDevicePairing.expiryRecoveryGuidance, !guidance.isEmpty {
-            return guidance
+            return AppLocalization.string(guidance)
         }
-        return OnDevicePairingCoordinator.expiryDetails(
-            for: appModel.onDevicePairing.lastActivePhaseBeforeExpiry
-        ).guidance
+        return AppLocalization.string(
+            OnDevicePairingCoordinator.expiryDetails(
+                for: appModel.onDevicePairing.lastActivePhaseBeforeExpiry
+            ).guidance
+        )
     }
 
     private var statusSymbol: String {
@@ -513,59 +521,59 @@ struct PairingSetupView: View {
 
     private var statusTitle: String {
         if appModel.onDevicePairing.didExpirePairing {
-            return "Pairing timed out"
+            return AppLocalization.string("Pairing timed out")
         }
 
         switch appModel.onDevicePairing.phase {
-        case .preparing: return "Preparing pairing"
-        case .waitingForSettings: return "Ready in Settings"
-        case .showingPIN: return "Pairing code ready"
-        case .storing: return "Finishing pairing"
-        case .cancelling: return "Stopping pairing"
-        case .failed: return "Pairing problem"
+        case .preparing: return AppLocalization.string("Preparing pairing")
+        case .waitingForSettings: return AppLocalization.string("Ready in Settings")
+        case .showingPIN: return AppLocalization.string("Pairing code ready")
+        case .storing: return AppLocalization.string("Finishing pairing")
+        case .cancelling: return AppLocalization.string("Stopping pairing")
+        case .failed: return AppLocalization.string("Pairing problem")
         case .idle, .success: break
         }
 
         switch appModel.pairingStatus {
-        case .checking: return "Checking this iPhone"
-        case .importing: return "Checking pairing file"
-        case .notPaired: return "Pairing required"
-        case .paired: return "Pairing file ready"
-        case .failed: return "Pairing problem"
+        case .checking: return AppLocalization.string("Checking this iPhone")
+        case .importing: return AppLocalization.string("Checking pairing file")
+        case .notPaired: return AppLocalization.string("Pairing required")
+        case .paired: return AppLocalization.string("Pairing file ready")
+        case .failed: return AppLocalization.string("Pairing problem")
         }
     }
 
     private var statusMessage: String {
         switch appModel.onDevicePairing.phase {
         case .preparing:
-            return "Starting a private session on this iPhone."
+            return AppLocalization.string("Starting a private session on this iPhone.")
         case .waitingForSettings:
-            return "Roam Control is visible to the iOS pairing screen."
+            return AppLocalization.string("Roam Control is visible to the iOS pairing screen.")
         case .showingPIN:
-            return "Enter the six-digit code in Settings to confirm."
+            return AppLocalization.string("Enter the six-digit code in Settings to confirm.")
         case .storing:
-            return "The handshake worked. Saving its keys securely."
+            return AppLocalization.string("The handshake worked. Saving its keys securely.")
         case .cancelling:
-            return "Closing the local session and advertisement."
+            return AppLocalization.string("Closing the local session and advertisement.")
         case .failed(let message):
-            return message
+            return AppLocalization.string(message)
         case .idle, .success:
             break
         }
 
         switch appModel.pairingStatus {
         case .checking:
-            return "Looking for a securely stored pairing record."
+            return AppLocalization.string("Looking for a securely stored pairing record.")
         case .importing:
-            return "Validating the record and its keys."
+            return AppLocalization.string("Validating the record and its keys.")
         case .notPaired:
             return appModel.onDevicePairing.isAvailableOnThisDevice
-                ? "Create the pairing securely on this iPhone, or import an existing file."
-                : "Connect your physical iPhone to create the pairing, or import an existing file."
+                ? AppLocalization.string("Create the pairing securely on this iPhone, or import an existing file.")
+                : AppLocalization.string("Connect your physical iPhone to create the pairing, or import an existing file.")
         case .paired:
-            return "Roam Control will start its built-in local VPN automatically when you begin a location session."
+            return AppLocalization.string("Roam Control will start its built-in local VPN automatically when you begin a location session.")
         case .failed(let message):
-            return message
+            return AppLocalization.string(message)
         }
     }
 }

@@ -15,6 +15,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         }
     }
 
+    var localizedTitle: String {
+        AppLocalization.string(title)
+    }
+
     var systemImage: String {
         switch self {
         case .automatic: "circle.lefthalf.filled"
@@ -37,5 +41,9 @@ enum MapDisplayStyle: String, CaseIterable, Identifiable {
         case .satellite: "Satellite"
         case .hybrid: "Hybrid"
         }
+    }
+
+    var localizedTitle: String {
+        AppLocalization.string(title)
     }
 }

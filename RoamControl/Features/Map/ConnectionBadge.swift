@@ -28,19 +28,19 @@ struct ConnectionBadge: View {
         .frame(minHeight: 44)
         .roamGlassPill(tint: isRecoveringConnection ? .orange.opacity(0.15) : nil, interactive: true)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Connection status: \(label)")
+        .accessibilityLabel(AppLocalization.format("Connection status: %@", label))
     }
 
     private var label: String {
         if isRecoveringConnection {
-            return "Reconnecting…"
+            return AppLocalization.string("Reconnecting…")
         }
         switch state {
-        case .notConfigured: return "Set up iPhone"
-        case .ready: return "Ready"
-        case .connecting: return "Connecting…"
-        case .active: return "Session active"
-        case .failed: return "Connection error"
+        case .notConfigured: return AppLocalization.string("Set up iPhone")
+        case .ready: return AppLocalization.string("Ready")
+        case .connecting: return AppLocalization.string("Connecting…")
+        case .active: return AppLocalization.string("Session active")
+        case .failed: return AppLocalization.string("Connection error")
         }
     }
 

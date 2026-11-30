@@ -22,21 +22,21 @@ struct StatusCard: View {
 
     private var title: String {
         switch state {
-        case .notConfigured: "Not configured"
-        case .ready: "Ready"
-        case .connecting: "Connecting"
-        case .active: "Location session active"
-        case .failed: "Connection error"
+        case .notConfigured: AppLocalization.string("Not configured")
+        case .ready: AppLocalization.string("Ready")
+        case .connecting: AppLocalization.string("Connecting")
+        case .active: AppLocalization.string("Location session active")
+        case .failed: AppLocalization.string("Connection error")
         }
     }
 
     private var detail: String {
         switch state {
-        case .notConfigured: "Pairing support has not been added yet."
-        case .ready: "The paired device is available."
-        case .connecting: "Roam Control is preparing the secure device session."
-        case .active: "Roam Control is controlling the session."
-        case .failed(let message): message
+        case .notConfigured: AppLocalization.string("Pairing support has not been added yet.")
+        case .ready: AppLocalization.string("The paired device is available.")
+        case .connecting: AppLocalization.string("Roam Control is preparing the secure device session.")
+        case .active: AppLocalization.string("Roam Control is controlling the session.")
+        case .failed(let message): AppLocalization.string(message)
         }
     }
 

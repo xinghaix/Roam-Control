@@ -135,22 +135,22 @@ struct MobileDataGuidanceView: View {
     private var title: String {
         switch guidance {
         case .connectionHelp:
-            "Still Connecting"
+            AppLocalization.string("Still Connecting")
         case .turnOff:
-            "Turn Mobile Data Off"
+            AppLocalization.string("Turn Mobile Data Off")
         case .turnBackOn:
-            "Turn Mobile Data Back On"
+            AppLocalization.string("Turn Mobile Data Back On")
         }
     }
 
     private var message: String {
         switch guidance {
         case .connectionHelp:
-            "If you're on Wi‑Fi, try restarting the built-in VPN tunnel and retry. Choose mobile data only when you're actually using 4G or 5G."
+            AppLocalization.string("If you're on Wi‑Fi, try restarting the built-in VPN tunnel and retry. Choose mobile data only when you're actually using 4G or 5G.")
         case .turnOff:
-            "With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control."
+            AppLocalization.string("With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control.")
         case .turnBackOn:
-            "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G."
+            AppLocalization.string("The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G.")
         }
     }
 

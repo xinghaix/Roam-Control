@@ -73,7 +73,7 @@ final class WalkingSimulationController {
     }
 
     var returnTripTitle: String {
-        mode.defaultReturnTripActionTitle
+        mode.localizedReturnTripActionTitle
     }
 
     var isActivelyMoving: Bool {
@@ -126,8 +126,8 @@ final class WalkingSimulationController {
 
         if let startCoordinate = route.startCoordinate {
             routeStart = LocationTarget(
-                name: "Route Start",
-                subtitle: "Starting point for \(destination.name)",
+                name: AppLocalization.string("Route Start"),
+                subtitle: AppLocalization.format("Starting point for %@", destination.name),
                 latitude: startCoordinate.latitude,
                 longitude: startCoordinate.longitude,
                 coordinateSource: route.origin == .gpx ? .gpxImport : .mapSelection
@@ -138,7 +138,7 @@ final class WalkingSimulationController {
 
         phase = route.isValid
             ? .idle
-            : .failed("This route does not contain enough detail to simulate movement.")
+            : .failed(AppLocalization.string("This route does not contain enough detail to simulate movement."))
     }
 
     func prepareReturnTrip() -> (route: PlannedRoute, destination: LocationTarget)? {
@@ -200,7 +200,14 @@ final class WalkingSimulationController {
         else { return }
 
         guard case .paired = appModel.pairingStatus else {
-            phase = .failed("Pair this iPhone before starting a \(mode.defaultTitle.lowercased()) session.")
+            switch mode {
+            case .walking:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a walking session."))
+            case .cycling:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a cycling session."))
+            case .driving:
+                phase = .failed(AppLocalization.string("Pair this iPhone before starting a driving session."))
+            }
             return
         }
 
@@ -238,7 +245,14 @@ final class WalkingSimulationController {
             phase = .walking
             beginMovement(using: appModel)
         } else if case .idle = appModel.deviceSession.phase, phase == .preparing {
-            phase = .failed("Roam Control could not start the \(mode.defaultTitle.lowercased()) session.")
+            switch mode {
+            case .walking:
+                phase = .failed(AppLocalization.string("Roam Control could not start the walking session."))
+            case .cycling:
+                phase = .failed(AppLocalization.string("Roam Control could not start the cycling session."))
+            case .driving:
+                phase = .failed(AppLocalization.string("Roam Control could not start the driving session."))
+            }
         }
     }
 
@@ -409,10 +423,10 @@ final class WalkingSimulationController {
                     if appModel.deviceSession.isRecoveringConnection {
                         continue
                     }
-                    self.phase = .failed("The active location session ended before the route finished.")
+                    self.phase = .failed(AppLocalization.string("The active location session ended before the route finished."))
                     return
                 case .failed:
-                    self.phase = .failed("Roam Control could not update the active location.")
+                    self.phase = .failed(AppLocalization.string("Roam Control could not update the active location."))
                     return
                 }
 
@@ -449,16 +463,19 @@ final class WalkingSimulationController {
         at coordinate: CLLocationCoordinate2D,
         destination: LocationTarget
     ) -> LocationTarget {
-        let verb: String
+        let name: String
         switch mode {
-        case .walking: verb = "Walking"
-        case .cycling: verb = "Cycling"
-        case .driving: verb = "Driving"
+        case .walking:
+            name = AppLocalization.format("Walking to %@", destination.name)
+        case .cycling:
+            name = AppLocalization.format("Cycling to %@", destination.name)
+        case .driving:
+            name = AppLocalization.format("Driving to %@", destination.name)
         }
 
         return LocationTarget(
-            name: "\(verb) to \(destination.name)",
-            subtitle: "\(Int((progress * 100).rounded()))% complete",
+            name: name,
+            subtitle: AppLocalization.format("%lld%% complete", Int((progress * 100).rounded())),
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
             coordinateSource: routeCoordinateSource

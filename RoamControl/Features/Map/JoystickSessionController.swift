@@ -162,7 +162,7 @@ final class JoystickSessionController {
             return initialTarget
         }
         return LocationTarget(
-            name: "Joystick Location",
+            name: AppLocalization.string("Joystick Location"),
             subtitle: BiDiIsolation.isolateCoordinate(
                 latitude: coordinate.latitude,
                 longitude: coordinate.longitude
@@ -263,7 +263,7 @@ final class JoystickSessionController {
                 self.hasMovedSinceOpen = true
 
                 let updatedTarget = LocationTarget(
-                    name: "Joystick Location",
+                    name: AppLocalization.string("Joystick Location"),
                     subtitle: BiDiIsolation.isolateCoordinate(
                         latitude: step.coordinate.latitude,
                         longitude: step.coordinate.longitude
@@ -283,12 +283,12 @@ final class JoystickSessionController {
                     }
                     self.isSessionRunning = false
                     self.currentSpeedMetresPerSecond = 0
-                    self.errorMessage = "The active location session ended."
+                    self.errorMessage = AppLocalization.string("The active location session ended.")
                     return
                 case .failed:
                     self.isSessionRunning = false
                     self.currentSpeedMetresPerSecond = 0
-                    self.errorMessage = "Roam Control could not update the joystick location."
+                    self.errorMessage = AppLocalization.string("Roam Control could not update the joystick location.")
                     return
                 }
             }

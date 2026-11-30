@@ -88,8 +88,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     func selectDroppedPin(at coordinate: CLLocationCoordinate2D) async {
         await selectCoordinate(
             coordinate,
-            fallbackName: "Dropped Pin",
-            fallbackDescription: "Selected from the map",
+            fallbackName: AppLocalization.string("Dropped Pin"),
+            fallbackDescription: AppLocalization.string("Selected from the map"),
             coordinateSource: .mapSelection,
             recenter: false
         )
@@ -106,8 +106,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             resetSearchField()
             await selectCoordinate(
                 coordinate,
-                fallbackName: "Entered Location",
-                fallbackDescription: "Entered using coordinates",
+                fallbackName: AppLocalization.string("Entered Location"),
+                fallbackDescription: AppLocalization.string("Entered using coordinates"),
                 coordinateSource: .manualCoordinates,
                 recenter: true
             )
@@ -115,7 +115,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             return
         case .invalid:
             searchSuggestions = []
-            errorMessage = "Enter latitude from −90 to 90 and longitude from −180 to 180."
+            errorMessage = AppLocalization.string("Enter latitude from −90 to 90 and longitude from −180 to 180.")
             return
         case .notCoordinates:
             break
@@ -381,7 +381,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         do {
             let response = try await MKLocalSearch(request: request).start()
             guard let item = response.mapItems.first else {
-                errorMessage = "No matching place found."
+                errorMessage = AppLocalization.string("No matching place found.")
                 return
             }
 
@@ -407,7 +407,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "Search is unavailable right now."
+            errorMessage = AppLocalization.string("Search is unavailable right now.")
         }
     }
 
@@ -421,7 +421,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         errorMessage = nil
         let pendingTarget = LocationTarget(
             name: fallbackName,
-            subtitle: "Finding nearby address…",
+            subtitle: AppLocalization.string("Finding nearby address…"),
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
             coordinateSource: coordinateSource
@@ -582,7 +582,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 return detail
             }
         }
-        return "Location details unavailable"
+        return AppLocalization.string("Location details unavailable")
     }
 
     private func requestCurrentLocation(
@@ -633,7 +633,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         case .denied, .restricted:
             isFindingRealLocation = false
             if recenter && shouldReportLocationErrors {
-                errorMessage = "Allow Location access in Settings to show your real position."
+                errorMessage = AppLocalization.string("Allow Location access in Settings to show your real position.")
             }
         @unknown default:
             break
@@ -710,7 +710,7 @@ extension MapViewModel: CLLocationManagerDelegate {
                 if recenterOnNextRealLocation {
                     recenterOnNextRealLocation = false
                     if shouldReportLocationErrors {
-                        errorMessage = "Allow Location access in Settings to show your real position."
+                        errorMessage = AppLocalization.string("Allow Location access in Settings to show your real position.")
                     }
                 }
             case .notDetermined:
@@ -746,7 +746,7 @@ extension MapViewModel: CLLocationManagerDelegate {
             if recenterOnNextRealLocation {
                 recenterOnNextRealLocation = false
                 if shouldReportLocationErrors {
-                    errorMessage = "Your real location is not available yet."
+                    errorMessage = AppLocalization.string("Your real location is not available yet.")
                 }
             }
         }
