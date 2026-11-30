@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python Verification Scripts
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Python verification scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(scripts/test-*.py)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No scripts/test-*.py scripts found." >&2
+            exit 1
+          fi
+          for script in "${tests[@]}"; do
+            echo "::group::Running ${script}"
+            python3 "${script}"
+            echo "::endgroup::"
+          done
+
+  rust-tests:
+    name: Rust Unit Tests (RoamPairingFFI)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Native/RoamPairingFFI
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f rust-toolchain.toml ]; then
+            rustup show active-toolchain
+          else
+            rustup update stable --no-self-update
+          fi
+          rustc --version
+          cargo --version
+
+      - name: Run Rust unit tests
+        shell: bash
+        run: cargo test --locked --verbose

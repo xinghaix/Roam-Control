@@ -1,0 +1,6 @@
+# Repository ownership and mandatory review rules.
+# All changes require review and approval from the repository owner.
+* @xinghaix
+/.github/ @xinghaix
+/RoamControl/ @xinghaix
+/Native/ @xinghaix
