@@ -1,3 +1,6 @@
 // Copy this file to Local.private.xcconfig and fill in only the values needed
 // for your own build. Local.private.xcconfig is ignored by Git.
 DEVELOPMENT_TEAM = YOUR-APPLE-DEVELOPMENT-TEAM-ID
+// Optional: override the bundle identifier when signing with your own Apple team.
+// The embedded RoamControlTunnel extension automatically uses $(ROAMCONTROL_BUNDLE_IDENTIFIER).tunnel.
+// ROAMCONTROL_BUNDLE_IDENTIFIER = com.example.roamcontrol

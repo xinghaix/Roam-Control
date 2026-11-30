@@ -12,7 +12,6 @@ enum ConnectionCheckState: Equatable {
 @MainActor
 @Observable
 final class ConnectionDiagnosticsCoordinator: NSObject {
-    private static let peerAddress = "10.7.0.1"
     private static let probeTimeoutMilliseconds: UInt32 = 3_000
 
     private let browser = NetServiceBrowser()
@@ -35,8 +34,13 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         browser.includesPeerToPeer = true
     }
 
-    func run(pairingRecord: Data?, sessionPhase: DeviceSessionPhase) {
+    func run(
+        pairingRecord: Data?,
+        sessionPhase: DeviceSessionPhase,
+        builtInTunnelConnected: Bool? = nil
+    ) {
         cancel(resetState: false)
+        let isTunnelConnected = builtInTunnelConnected ?? BuiltInTunnelManager.shared.isConnected
 
         guard let pairingRecord else {
             finish(.failed("This iPhone is not paired. Open Pairing & Connection and pair it first."))
@@ -47,7 +51,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         case .active:
             finish(.passed("The secure location session is active and responding."))
             return
-        case .openingLocalDevVPN, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .connecting, .stopping:
             finish(.failed("Roam Control is already changing the connection. Let it finish, then run the check again."))
             return
         case .idle, .failed:
@@ -55,7 +59,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         }
 
 #if targetEnvironment(simulator)
-        finish(.failed("LocalDevVPN reachability can only be checked on a physical iPhone."))
+        finish(.failed("Local tunnel reachability can only be checked on a physical iPhone."))
 #else
         self.pairingRecord = pairingRecord
         sawNonMatchingService = false
@@ -69,11 +73,15 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
             if self.sawNonMatchingService {
                 self.finish(.failed(
-                    "LocalDevVPN is visible, but its device announcement does not match the paired iPhone. Toggle LocalDevVPN off and on, then try again."
+                    "The local tunnel is visible, but its device announcement does not match the paired iPhone. Restart the built-in VPN tunnel, then try again."
+                ))
+            } else if !isTunnelConnected {
+                self.finish(.failed(
+                    "The built-in VPN tunnel is currently disconnected. Connect it in Built-in VPN Tunnel settings or start a location session to bring it up automatically."
                 ))
             } else {
                 self.finish(.failed(
-                    "This iPhone was not reachable through LocalDevVPN. Check that the tunnel is connected. On mobile data, switch data off briefly and run the check again."
+                    "This iPhone was not reachable through the built-in VPN tunnel. Restart the tunnel, or on mobile data switch data off briefly and run the check again."
                 ))
             }
         }
@@ -165,7 +173,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         guard activeProbeID == nil, port > 0 else { return }
         let probeID = UUID()
         activeProbeID = probeID
-        let peerAddress = Self.peerAddress
+        let peerAddress = BuiltInTunnelAddressValidator.peerAddress
         let timeoutMilliseconds = Self.probeTimeoutMilliseconds
 
         probeQueue.async { [weak self] in
@@ -182,9 +190,9 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
                 self.activeProbeID = nil
                 if reachable {
-                    self.finish(.passed("This iPhone's pairing service is reachable through LocalDevVPN. Secure session verification happens when you start a location session."))
+                    self.finish(.passed("This iPhone's pairing service is reachable through the local VPN tunnel. Secure session verification happens when you start a location session."))
                 } else {
-                    self.finish(.failed("The device announcement matches, but its pairing service could not be reached through LocalDevVPN. Toggle the tunnel off and on, then try again."))
+                    self.finish(.failed("The device announcement matches, but its pairing service could not be reached through the local VPN tunnel. Restart the built-in VPN, then try again."))
                 }
             }
         }

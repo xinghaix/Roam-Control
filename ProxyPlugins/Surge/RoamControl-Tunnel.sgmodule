@@ -1,0 +1,11 @@
+#!name=Roam Control Local Tunnel
+#!desc=将 10.7.0.1/32 的本机开发者服务流量反射回本机，用于替代 LocalDevVPN（需 Surge iOS 5.23.0+）
+#!category=Developer
+#!requirement=CORE_VERSION>=6010000 && SYSTEM=='iOS'
+
+[General]
+ipv6-vif = disabled
+tun-included-routes = %INSERT% 10.7.0.1/32
+
+[IP Rewrite]
+10.7.0.1 = reflect

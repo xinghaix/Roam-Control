@@ -1,5 +1,6 @@
 // Safe public defaults. A checkout builds without using the repository owner's
 // Apple development team.
 DEVELOPMENT_TEAM =
+ROAMCONTROL_BUNDLE_IDENTIFIER = com.sean.roamcontrol
 
 #include? "Local.private.xcconfig"

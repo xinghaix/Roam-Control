@@ -7,7 +7,7 @@ import UIKit
 
 enum DeviceSessionPhase: Equatable {
     case idle
-    case openingLocalDevVPN
+    case startingTunnel
     case discovering
     case connecting
     case active(LocationTarget)
@@ -41,8 +41,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         let authTag: String
     }
 
-    private static let localDevVPNPeerAddress = "10.7.0.1"
-    private static let enableURL = URL(string: "localdevvpn://enable?scheme=roamcontrol")!
+    private static let tunnelPeerAddress = BuiltInTunnelAddressValidator.peerAddress
     private static let minimumRestorationDisplayDuration: TimeInterval = 1.2
     private static let serviceProbeTimeoutMilliseconds: UInt32 = 900
     private static let maxActiveSessionReconnectAttempts = 2
@@ -63,6 +62,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         }
     }
     private(set) var mobileDataGuidance: MobileDataGuidance?
+    let builtInTunnel: BuiltInTunnelManager
     let backgroundKeepAlive = BackgroundLocationKeepAlive()
     var backgroundSessionDiagnostics: BackgroundSessionDiagnostics {
         BackgroundSessionDiagnostics(
@@ -71,8 +71,6 @@ final class LocalDeviceSessionCoordinator: NSObject {
             schedulerAvailable: taskRegistrationStatus == .accepted
         )
     }
-    private var vpnReturnRetryUsed = false
-    private var vpnReturnRetryTask: Task<Void, Never>?
 
     private(set) var restorationStatus = "Not requested"
     private(set) var isRecoveringConnection = false
@@ -113,19 +111,19 @@ final class LocalDeviceSessionCoordinator: NSObject {
         qos: .utility
     )
     private var discoveredServices: [NetService] = []
+    private var tunnelStartupTask: Task<Void, Never>?
     private var discoveryTimeout: Task<Void, Never>?
     private var automaticDiscoveryTask: Task<Void, Never>?
     private var networkDecisionTask: Task<Void, Never>?
     private var mobileDataDiscoveryLoopTask: Task<Void, Never>?
     private var mobileDataGuidanceDelay: Task<Void, Never>?
-    private var localDevVPNProbeTask: Task<Void, Never>?
-    private var localDevVPNReturnTimeout: Task<Void, Never>?
+    private var tunnelRetryTask: Task<Void, Never>?
     private var activeSessionReconnectTask: Task<Void, Never>?
     private var pendingSession: PendingSession?
     private var resolvedService: RemotePairingService?
     private var sawNonMatchingService = false
     private var isDiscoveringServices = false
-    private var hasRequestedLocalDevVPNThisAttempt = false
+    private var hasRetriedTunnelThisAttempt = false
     private var wifiPathStatusIsKnown = false
     private var isWiFiPathSatisfied = false
     private var isMobileDataStartupMode = false
@@ -143,7 +141,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var pendingFailureMessage: String?
     private var restorationDisplayStartDate: Date?
 
-    override init() {
+    init(builtInTunnel: BuiltInTunnelManager? = nil) {
+        self.builtInTunnel = builtInTunnel ?? .shared
         super.init()
         browser.delegate = self
         browser.includesPeerToPeer = true
@@ -159,7 +158,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     var isBusy: Bool {
         switch phase {
-        case .openingLocalDevVPN, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .connecting, .stopping:
             true
         case .idle, .active, .failed:
             false
@@ -175,7 +174,6 @@ final class LocalDeviceSessionCoordinator: NSObject {
         lastFailureStage = nil
         lastFailureDisposition = nil
         restorationStatus = "Not requested"
-        vpnReturnRetryUsed = false
         isRecoveringConnection = false
         wasActiveBeforeUnexpectedEnd = false
         activeSessionReconnectAttempts = 0
@@ -191,28 +189,12 @@ final class LocalDeviceSessionCoordinator: NSObject {
         pendingFailureMessage = nil
         restorationDisplayStartDate = nil
         mobileDataGuidance = nil
-        hasRequestedLocalDevVPNThisAttempt = false
+        hasRetriedTunnelThisAttempt = false
         isMobileDataStartupMode = false
         pendingSession = PendingSession(pairingRecord: pairingRecord, target: target)
         resolvedService = nil
-        phase = .discovering
-        routeStartupForCurrentNetwork()
+        startBuiltInTunnelForPendingSession(restart: false)
 #endif
-    }
-
-    func handleOpenURL(_ url: URL) {
-        guard url.scheme?.lowercased() == "roamcontrol" else { return }
-        guard pendingSession != nil else { return }
-        guard phase == .openingLocalDevVPN || phase == .discovering else { return }
-
-        localDevVPNReturnTimeout?.cancel()
-        localDevVPNReturnTimeout = nil
-        guard mobileDataGuidance != .turnOff else { return }
-        if isMobileDataStartupMode {
-            enterMobileDataGuidance()
-        } else {
-            beginDiscovery(showConnectionHelpIfUnavailable: true)
-        }
     }
 
     @discardableResult
@@ -241,19 +223,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         return .updated
     }
 
-    func openLocalDevVPN() {
+    func restartBuiltInTunnel() {
 #if !targetEnvironment(simulator)
-        if pendingSession != nil, !workerIsRunning {
-            openLocalDevVPNForPendingSession()
-            return
-        }
-
-        UIApplication.shared.open(Self.enableURL) { [weak self] opened in
-            guard !opened else { return }
-            Task { @MainActor in
-                self?.fail("Install LocalDevVPN before starting a location session.")
-            }
-        }
+        guard pendingSession != nil, !workerIsRunning else { return }
+        hasRetriedTunnelThisAttempt = true
+        startBuiltInTunnelForPendingSession(restart: true)
 #endif
     }
 
@@ -284,36 +258,17 @@ final class LocalDeviceSessionCoordinator: NSObject {
         guard mobileDataGuidance == .connectionHelp, pendingSession != nil else { return }
         mobileDataGuidance = nil
         resolvedService = nil
-        beginDiscovery(showConnectionHelpIfUnavailable: true)
+        if builtInTunnel.isConnected {
+            beginDiscovery(showConnectionHelpIfUnavailable: true)
+        } else {
+            startBuiltInTunnelForPendingSession(restart: false)
+        }
     }
 
     func appDidBecomeActive() {
-        if
-            phase == .openingLocalDevVPN,
-            pendingSession != nil,
-            !workerIsRunning
-        {
-            automaticDiscoveryTask?.cancel()
-            automaticDiscoveryTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(900))
-                guard
-                    !Task.isCancelled,
-                    let self,
-                    self.pendingSession != nil,
-                    self.phase == .openingLocalDevVPN,
-                    !self.workerIsRunning
-                else { return }
-
-                self.automaticDiscoveryTask = nil
-                if self.isMobileDataStartupMode {
-                    self.enterMobileDataGuidance()
-                } else {
-                    self.beginDiscovery(showConnectionHelpIfUnavailable: true)
-                }
-            }
-            return
+        Task { @MainActor [weak self] in
+            await self?.builtInTunnel.refresh()
         }
-
         guard mobileDataGuidance == .turnOff else { return }
         startMobileDataDiscoveryLoop()
     }
@@ -329,10 +284,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         switch phase {
         case .idle:
             return
-        case .openingLocalDevVPN, .discovering:
+        case .startingTunnel, .discovering:
             cancellationRequested = true
             cleanupDiscovery()
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             phase = .idle
         case .connecting:
             cancellationRequested = true
@@ -352,54 +308,86 @@ final class LocalDeviceSessionCoordinator: NSObject {
             break
         case .failed:
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             phase = .idle
         }
     }
 
     func reset() {
         stop()
+        builtInTunnel.stop()
         if !workerIsRunning {
             clearPendingSession()
             phase = .idle
         }
     }
 
-    // A cold VPN start can briefly expose services before the return to the app settles.
-    // Retry once per start; never turn this into an unbounded recovery loop.
+    private func startBuiltInTunnelForPendingSession(restart: Bool) {
+#if !targetEnvironment(simulator)
+        guard pendingSession != nil, !workerIsRunning else { return }
+        cleanupDiscovery()
+        mobileDataGuidance = nil
+        tunnelStartupTask?.cancel()
+        phase = .startingTunnel
+
+        tunnelStartupTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let connected = restart
+                ? await self.builtInTunnel.restartForSession()
+                : await self.builtInTunnel.ensureConnectedForSession()
+            guard
+                !Task.isCancelled,
+                self.pendingSession != nil,
+                !self.workerIsRunning,
+                self.phase == .startingTunnel
+            else { return }
+
+            self.tunnelStartupTask = nil
+            guard connected else {
+                self.fail(
+                    self.builtInTunnel.lastError
+                        ?? "Roam Control could not start its built-in VPN tunnel."
+                )
+                return
+            }
+            self.routeDiscoveryAfterTunnelConnected()
+        }
+#endif
+    }
+
+    // A freshly started local tunnel can briefly need a short retry while iOS
+    // settles the interface and remote-pairing advertisement.
     private func showConnectionHelp() {
         guard pendingSession != nil, !workerIsRunning else { return }
-        guard hasRequestedLocalDevVPNThisAttempt, !isMobileDataStartupMode,
-              !vpnReturnRetryUsed else {
+        guard !isMobileDataStartupMode, !hasRetriedTunnelThisAttempt else {
             mobileDataGuidance = .connectionHelp
             return
         }
-        vpnReturnRetryUsed = true
+        hasRetriedTunnelThisAttempt = true
         cleanupDiscovery()
         phase = .discovering
         mobileDataGuidance = nil
-        vpnReturnRetryTask = Task { @MainActor [weak self] in
-            // Bound the foreground wait as well as the retry count.
-            for _ in 0..<10 {
+        tunnelRetryTask = Task { @MainActor [weak self] in
+            for _ in 0..<8 {
                 do { try await Task.sleep(for: .milliseconds(300)) }
                 catch { return }
                 guard let self, self.pendingSession != nil,
                       self.phase == .discovering, !self.workerIsRunning else { return }
-                if UIApplication.shared.applicationState == .active {
-                    self.vpnReturnRetryTask = nil
+                if UIApplication.shared.applicationState == .active, self.builtInTunnel.isConnected {
+                    self.tunnelRetryTask = nil
                     self.resolvedService = nil
                     self.beginDiscovery(showConnectionHelpIfUnavailable: true)
                     return
                 }
             }
             guard let self, self.pendingSession != nil, self.phase == .discovering else { return }
-            self.vpnReturnRetryTask = nil
+            self.tunnelRetryTask = nil
             self.mobileDataGuidance = .connectionHelp
         }
     }
 
     private func beginDiscovery(
         reportTimeout: Bool = true,
-        openLocalDevVPNIfUnavailable: Bool = false,
         showConnectionHelpIfUnavailable: Bool = false
     ) {
         cleanupDiscovery()
@@ -424,31 +412,14 @@ final class LocalDeviceSessionCoordinator: NSObject {
             }
         }
 
-        if openLocalDevVPNIfUnavailable {
-            localDevVPNProbeTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(2.5))
-                guard
-                    !Task.isCancelled,
-                    let self,
-                    self.pendingSession != nil,
-                    self.phase == .discovering,
-                    !self.workerIsRunning,
-                    self.resolvedService == nil
-                else { return }
-
-                self.localDevVPNProbeTask = nil
-                self.openLocalDevVPNForPendingSession()
-            }
-        }
-
         if reportTimeout {
             let timeoutSeconds = isRecoveringConnection ? Self.recoveryDiscoveryTimeoutSeconds : 30
             discoveryTimeout = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(timeoutSeconds))
                 guard !Task.isCancelled, let self, self.phase == .discovering else { return }
                 let timeoutMessage = self.sawNonMatchingService
-                    ? "Roam Control found an outdated device announcement. Toggle LocalDevVPN off and on, then try again."
-                    : "Roam Control could not find this iPhone through LocalDevVPN. Check that the tunnel is enabled and try again."
+                    ? "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again."
+                    : "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again."
                 if
                     self.isRecoveringConnection,
                     !self.cancellationRequested,
@@ -580,7 +551,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         let contextBits = UInt(bitPattern: Unmanaged.passRetained(self).toOpaque())
         let pairingRecord = pendingSession.pairingRecord
         let target = pendingSession.target
-        let peerAddressString = Self.localDevVPNPeerAddress
+        let peerAddressString = Self.tunnelPeerAddress
 
         DispatchQueue.global(qos: .userInitiated).async {
             guard
@@ -665,6 +636,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             activeSessionReconnectAttempts = 0
             mobileDataGuidance = nil
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             phase = .failed(pendingFailureMessage)
             return
         }
@@ -678,6 +650,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
                message != "The location session was stopped." {
                 restorationStatus = "Stop not confirmed; real location unverified"
                 clearPendingSession()
+                // Keep the built-in VPN active when restoration failed so retrying is immediate.
                 phase = .failed(message)
                 return
             }
@@ -685,6 +658,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 restorationStatus = "Stop command acknowledged; real location reacquisition unverified"
             }
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             finishCancelledLocationSession()
             return
         }
@@ -696,6 +670,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
             activeSessionReconnectAttempts = 0
             mobileDataGuidance = nil
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             phase = .idle
         case .failure(let message):
             if wasActiveBeforeUnexpectedEnd {
@@ -715,6 +690,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 activeSessionReconnectAttempts = 0
                 mobileDataGuidance = nil
                 clearPendingSession()
+                builtInTunnel.stopIfStartedForSession()
                 phase = .failed(message)
                 return
             }
@@ -727,30 +703,32 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 resolvedService = nil
                 if isMobileDataStartupMode {
                     enterMobileDataGuidance()
-                } else if hasRequestedLocalDevVPNThisAttempt {
+                } else if hasRetriedTunnelThisAttempt {
                     phase = .discovering
                     showConnectionHelp()
                 } else {
-                    openLocalDevVPNForPendingSession()
+                    hasRetriedTunnelThisAttempt = true
+                    startBuiltInTunnelForPendingSession(restart: true)
                 }
                 return
             }
 
             mobileDataGuidance = nil
             clearPendingSession()
+            builtInTunnel.stopIfStartedForSession()
             phase = .failed(message)
         }
     }
 
     private func fail(_ message: String) {
         backgroundKeepAlive.stop()
+        tunnelStartupTask?.cancel()
+        tunnelStartupTask = nil
         activeSessionReconnectTask?.cancel()
         activeSessionReconnectTask = nil
         isRecoveringConnection = false
         wasActiveBeforeUnexpectedEnd = false
         activeSessionReconnectAttempts = 0
-        localDevVPNReturnTimeout?.cancel()
-        localDevVPNReturnTimeout = nil
         mobileDataGuidance = nil
         cleanupDiscovery()
 
@@ -759,22 +737,23 @@ final class LocalDeviceSessionCoordinator: NSObject {
             rc_location_session_cancel(activeSession)
         } else {
             clearPendingSession()
+            if FailureStage.classify(message, fallback: .locationUnknown) != .locationRestore {
+                builtInTunnel.stopIfStartedForSession()
+            }
         }
 
         phase = .failed(message)
     }
 
     private func cleanupDiscovery() {
-        vpnReturnRetryTask?.cancel()
-        vpnReturnRetryTask = nil
+        tunnelRetryTask?.cancel()
+        tunnelRetryTask = nil
         isDiscoveringServices = false
         cleanupServiceProbe()
         discoveryTimeout?.cancel()
         discoveryTimeout = nil
         mobileDataGuidanceDelay?.cancel()
         mobileDataGuidanceDelay = nil
-        localDevVPNProbeTask?.cancel()
-        localDevVPNProbeTask = nil
         browser.stop()
 
         for service in discoveredServices {
@@ -800,7 +779,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         serviceProbeAttemptCount += 1
         let probeID = UUID()
         activeServiceProbeID = probeID
-        let peerAddress = Self.localDevVPNPeerAddress
+        let peerAddress = Self.tunnelPeerAddress
         let port = service.port
         let timeoutMilliseconds = Self.serviceProbeTimeoutMilliseconds
 
@@ -847,7 +826,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         if isRecoveringConnection {
             guard serviceProbeAttemptCount < 3 else {
                 serviceProbeAttemptCount = 0
-                let message = "Roam Control could not reach the iPhone through LocalDevVPN."
+                let message = "Roam Control could not reach the iPhone through the local device tunnel."
                 if
                     !cancellationRequested,
                     pendingSession != nil,
@@ -875,13 +854,14 @@ final class LocalDeviceSessionCoordinator: NSObject {
             return
         }
 
-        if !hasRequestedLocalDevVPNThisAttempt {
+        if !builtInTunnel.isConnected && !hasRetriedTunnelThisAttempt {
             serviceProbeAttemptCount = 0
-            openLocalDevVPNForPendingSession()
+            hasRetriedTunnelThisAttempt = true
+            startBuiltInTunnelForPendingSession(restart: false)
             return
         }
 
-        guard serviceProbeAttemptCount < 3 else {
+        guard serviceProbeAttemptCount < 4 else {
             serviceProbeAttemptCount = 0
             showConnectionHelp()
             return
@@ -905,6 +885,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     private func clearPendingSession() {
         backgroundKeepAlive.stop()
+        tunnelStartupTask?.cancel()
+        tunnelStartupTask = nil
         activeSessionReconnectTask?.cancel()
         activeSessionReconnectTask = nil
         isRecoveringConnection = false
@@ -916,12 +898,10 @@ final class LocalDeviceSessionCoordinator: NSObject {
         networkDecisionTask = nil
         mobileDataDiscoveryLoopTask?.cancel()
         mobileDataDiscoveryLoopTask = nil
-        localDevVPNReturnTimeout?.cancel()
-        localDevVPNReturnTimeout = nil
         cleanupDiscovery()
         pendingSession = nil
         resolvedService = nil
-        hasRequestedLocalDevVPNThisAttempt = false
+        hasRetriedTunnelThisAttempt = false
         isMobileDataStartupMode = false
     }
 
@@ -964,16 +944,41 @@ final class LocalDeviceSessionCoordinator: NSObject {
                 !self.workerIsRunning
             else { return }
             self.activeSessionReconnectTask = nil
+
+            if !self.builtInTunnel.isConnected {
+                let connected = await self.builtInTunnel.ensureConnectedForSession()
+                guard
+                    !Task.isCancelled,
+                    !self.cancellationRequested,
+                    self.isRecoveringConnection,
+                    self.pendingSession != nil,
+                    !self.workerIsRunning
+                else { return }
+
+                guard connected else {
+                    let tunnelError = self.builtInTunnel.lastError
+                        ?? "Roam Control could not start its built-in VPN tunnel."
+                    if self.activeSessionReconnectAttempts < Self.maxActiveSessionReconnectAttempts {
+                        self.scheduleActiveSessionReconnect(after: tunnelError)
+                    } else {
+                        self.fail(tunnelError)
+                    }
+                    return
+                }
+            }
+
             self.beginDiscovery(
                 reportTimeout: true,
-                openLocalDevVPNIfUnavailable: false,
                 showConnectionHelpIfUnavailable: false
             )
         }
     }
 
     private func isAutomaticallyReconnectableActiveDrop(_ message: String) -> Bool {
-        guard !message.localizedCaseInsensitiveContains("Install LocalDevVPN") else {
+        if message.localizedCaseInsensitiveContains("physical iPhone")
+            || message.localizedCaseInsensitiveContains("entitlement")
+            || message.localizedCaseInsensitiveContains("kept Roam Control's built-in VPN disabled")
+        {
             return false
         }
         let stage = FailureStage.classify(message, fallback: .locationUnknown)
@@ -1013,28 +1018,28 @@ final class LocalDeviceSessionCoordinator: NSObject {
     }
 
     private func isRecoverableTunnelConnectionFailure(_ message: String) -> Bool {
-        message.localizedCaseInsensitiveContains("through LocalDevVPN")
+        message.localizedCaseInsensitiveContains("through the local device tunnel")
             || message.localizedCaseInsensitiveContains("make the iPhone connection available")
             || message.localizedCaseInsensitiveContains("open the secure device tunnel")
     }
 
-    private func routeStartupForCurrentNetwork() {
+    private func routeDiscoveryAfterTunnelConnected() {
         networkDecisionTask?.cancel()
         networkDecisionTask = nil
         mobileDataGuidance = nil
 
         if wifiPathStatusIsKnown {
             if isWiFiPathSatisfied {
-                beginDiscovery(openLocalDevVPNIfUnavailable: true)
+                beginDiscovery(showConnectionHelpIfUnavailable: true)
             } else {
                 isMobileDataStartupMode = true
-                openLocalDevVPNForPendingSession()
+                enterMobileDataGuidance()
             }
             return
         }
 
         networkDecisionTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.sleep(for: .milliseconds(500))
             guard
                 !Task.isCancelled,
                 let self,
@@ -1045,9 +1050,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
             self.networkDecisionTask = nil
             if self.wifiPathStatusIsKnown, !self.isWiFiPathSatisfied {
                 self.isMobileDataStartupMode = true
-                self.openLocalDevVPNForPendingSession()
+                self.enterMobileDataGuidance()
             } else {
-                self.beginDiscovery(openLocalDevVPNIfUnavailable: true)
+                self.beginDiscovery(showConnectionHelpIfUnavailable: true)
             }
         }
     }
@@ -1085,24 +1090,6 @@ final class LocalDeviceSessionCoordinator: NSObject {
             }
         }
     }
-
-    private func openLocalDevVPNForPendingSession() {
-#if !targetEnvironment(simulator)
-        guard pendingSession != nil, !workerIsRunning else { return }
-        cleanupDiscovery()
-        mobileDataGuidance = nil
-        hasRequestedLocalDevVPNThisAttempt = true
-        phase = .openingLocalDevVPN
-
-        UIApplication.shared.open(Self.enableURL) { [weak self] opened in
-            guard !opened else { return }
-            Task { @MainActor in
-                self?.fail("Install LocalDevVPN before starting a location session.")
-            }
-        }
-#endif
-    }
-
 }
 
 extension LocalDeviceSessionCoordinator: NetServiceBrowserDelegate, NetServiceDelegate {

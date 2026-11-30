@@ -79,20 +79,27 @@ enum FailureStage: String, CaseIterable, Sendable {
              "The saved pairing record is missing its device identity.",
              "The discovered device did not match the paired iPhone.": return .pairingRecord
         case "Roam Control could not identify this iPhone's pairing service.",
-             "Roam Control found an outdated device announcement. Toggle LocalDevVPN off and on, then try again.",
-             "Roam Control could not find this iPhone through LocalDevVPN. Check that the tunnel is enabled and try again.",
+             "Roam Control found an outdated device announcement. Restart the built-in VPN tunnel, then try again.",
+             "Roam Control could not find this iPhone through the built-in VPN tunnel. Check that the tunnel is enabled and try again.",
              "Local Network access is required to find this iPhone.": return .discovery
-        case "LocalDevVPN returned an invalid device address.",
-             "LocalDevVPN did not make the iPhone connection available in time.",
-             "Roam Control could not reach the iPhone through LocalDevVPN.",
-             "Install LocalDevVPN before starting a location session.": return .vpnConnection
+        case "The local device tunnel returned an invalid device address.",
+             "The local device tunnel did not make the iPhone connection available in time.",
+             "Roam Control could not reach the iPhone through the local device tunnel.",
+             "Roam Control could not start its built-in VPN tunnel.",
+             "Roam Control could not start its built-in VPN tunnel. Check VPN permission and signing profiles, then try again.",
+             "The built-in VPN tunnel did not connect in time. Check VPN permission and signing profiles, then try again.",
+             "The built-in VPN tunnel disconnected while starting. Check VPN permission and signing profiles, then try again.",
+             "iOS kept Roam Control's built-in VPN disabled. Enable it in Settings › General › VPN & Device Management › VPN, then try again.",
+             "The built-in VPN configuration changed. Try starting again.",
+             "iOS could not save the built-in VPN configuration. Allow VPN permission and verify that both the app and tunnel extension profiles include Packet Tunnel entitlement.",
+             "A physical iPhone is required to start the built-in VPN tunnel.": return .vpnConnection
         case "The paired iPhone did not respond in time.",
              "The iPhone rejected the saved pairing session.",
              "Pairing verification took too long.",
              "The saved pairing is no longer valid. Reset Device Setup and pair again.": return .pairVerification
         case "The iPhone did not create its secure tunnel in time.",
              "The iPhone could not create its secure tunnel.": return .tunnelCreation
-        case "LocalDevVPN did not open the secure tunnel in time.",
+        case "The local device tunnel did not open the secure tunnel in time.",
              "Roam Control could not open the secure device tunnel.": return .tunnelConnection
         case "The encrypted device tunnel took too long to start.",
              "Roam Control could not secure the device tunnel.",

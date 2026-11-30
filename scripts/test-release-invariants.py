@@ -23,15 +23,18 @@ def function_body(source: str, signature: str) -> str:
     raise AssertionError(f"Unterminated function: {signature}")
 
 
-# 1. Xcode project: automated build timestamp phase, no hardcoded stale timestamp.
+# 1. Xcode project: automated build timestamp phase, no hardcoded stale timestamp, built-in tunnel extension.
 project = (ROOT / "RoamControl.xcodeproj/project.pbxproj").read_text()
-assert len(re.findall(r"CURRENT_PROJECT_VERSION = \d+;", project)) == 2
-assert len(re.findall(r"MARKETING_VERSION = [0-9.]+;", project)) == 2
+assert len(re.findall(r"CURRENT_PROJECT_VERSION = \d+;", project)) == 4
+assert len(re.findall(r"MARKETING_VERSION = [0-9.]+;", project)) == 4
 assert 'ROAMCONTROL_BUILD_TIMESTAMP = "2026-09-14T20:11:19Z";' not in project
 assert "PBXShellScriptBuildPhase" in project
 assert "RoamControlBuildTimestamp" in project
 assert "PlistBuddy" in project
 assert "date -u" in project
+assert "RoamControlTunnel.appex" in project
+assert 'CODE_SIGN_ENTITLEMENTS = "Configuration/RoamControl.entitlements";' in project
+assert 'CODE_SIGN_ENTITLEMENTS = "Configuration/RoamControlTunnel.entitlements";' in project
 
 # 2. Info.plist & xcconfig: zero telemetry keys, valid background configuration.
 with (ROOT / "Configuration/RoamControl-Info.plist").open("rb") as stream:
@@ -46,11 +49,30 @@ for forbidden_plist_key in (
     assert forbidden_plist_key not in info, f"Forbidden plist key found: {forbidden_plist_key}"
 
 assert "RoamControlBuildTimestamp" in info
+assert "LSApplicationQueriesSchemes" not in info
 assert info["UIBackgroundModes"] == ["location"]
 assert info["BGTaskSchedulerPermittedIdentifiers"] == [
     "$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*",
     "$(PRODUCT_BUNDLE_IDENTIFIER).location.*",
 ]
+
+# 2b. Built-in Packet Tunnel extension Info.plist & entitlements.
+with (ROOT / "Configuration/RoamControlTunnel-Info.plist").open("rb") as stream:
+    tunnel_info = plistlib.load(stream)
+assert tunnel_info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.networkextension.packet-tunnel"
+assert tunnel_info["NSExtension"]["NSExtensionPrincipalClass"] == "$(PRODUCT_MODULE_NAME).PacketTunnelProvider"
+
+for ent_rel in ("Configuration/RoamControl.entitlements", "Configuration/RoamControlTunnel.entitlements"):
+    with (ROOT / ent_rel).open("rb") as stream:
+        ent = plistlib.load(stream)
+    assert ent["com.apple.developer.networking.networkextension"] == ["packet-tunnel-provider"], f"Missing packet-tunnel-provider in {ent_rel}"
+
+assert (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").exists()
+assert (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").exists()
+assert (ROOT / "ProxyPlugins/README.md").exists()
+assert (ROOT / "ProxyPlugins/Surge/RoamControl-Tunnel.sgmodule").exists()
+assert (ROOT / "ProxyPlugins/Loon/RoamControl-Tunnel.lpx").exists()
+assert (ROOT / "ProxyPlugins/sing-box/roamcontrol-tun-inbound.json").exists()
 
 for config_rel in ("Configuration/Local.xcconfig", "Configuration/Local.private.xcconfig.example"):
     config_text = (ROOT / config_rel).read_text()
@@ -98,9 +120,10 @@ forbidden_tokens = (
     "hasreportedanalyticsparticipation",
     "spoofing",
     "spoofed",
+    "localdevvpn",
 )
 
-for base_dir in ("RoamControl", "Configuration"):
+for base_dir in ("RoamControl", "RoamControlTunnel", "Configuration"):
     for file_path in sorted((ROOT / base_dir).rglob("*")):
         if not file_path.is_file():
             continue

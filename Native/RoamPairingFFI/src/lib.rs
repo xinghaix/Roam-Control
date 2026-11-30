@@ -295,7 +295,7 @@ pub unsafe extern "C" fn rc_pairing_record_matches_service(
 }
 
 /// Probes whether `peer_address:port` is reachable over TCP using the same
-/// LocalDevVPN interface-bound socket logic as active location sessions.
+/// local tunnel interface-bound socket logic as active location sessions.
 /// Returns 1 if reachable within `timeout_ms`, or 0 otherwise.
 ///
 /// # Safety
@@ -603,14 +603,14 @@ async fn run_location_session(
 
     let peer_ip: IpAddr = peer_address
         .parse()
-        .map_err(|_| "LocalDevVPN returned an invalid device address.".to_string())?;
+        .map_err(|_| "The local device tunnel returned an invalid device address.".to_string())?;
     let pairing_address = SocketAddr::new(peer_ip, remote_pairing_port);
     let stream = timeout(SESSION_TIMEOUT, connect_peer_tcp(pairing_address))
         .await
         .map_err(|_| {
-            "LocalDevVPN did not make the iPhone connection available in time.".to_string()
+            "The local device tunnel did not make the iPhone connection available in time.".to_string()
         })?
-        .map_err(|_| "Roam Control could not reach the iPhone through LocalDevVPN.".to_string())?;
+        .map_err(|_| "Roam Control could not reach the iPhone through the local device tunnel.".to_string())?;
 
     let socket = RpPairingSocket::new(stream);
     let mut remote_pairing = RemotePairingClient::new(socket, DEFAULT_HOST_NAME);
@@ -638,7 +638,7 @@ async fn run_location_session(
         connect_peer_tcp(SocketAddr::new(peer_ip, tunnel_port)),
     )
     .await
-    .map_err(|_| "LocalDevVPN did not open the secure tunnel in time.".to_string())?
+    .map_err(|_| "The local device tunnel did not open the secure tunnel in time.".to_string())?
     .map_err(|_| "Roam Control could not open the secure device tunnel.".to_string())?;
     let tunnel = timeout(
         SESSION_TIMEOUT,
@@ -1343,7 +1343,7 @@ mod interface_binding_tests {
     }
 
     #[test]
-    fn prefers_localdevvpn_slash24_over_personal_vpn_slash8() {
+    fn prefers_local_tunnel_slash24_over_personal_vpn_slash8() {
         let peer: IpAddr = "10.7.0.1".parse().unwrap();
         let entries = vec![
             make_entry(
