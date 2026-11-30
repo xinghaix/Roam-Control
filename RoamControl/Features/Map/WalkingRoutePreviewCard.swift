@@ -1,21 +1,34 @@
-import MapKit
+import CoreLocation
 import SwiftUI
 
 struct WalkingRoutePreviewCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var environmentLocale
 
-    let route: MKRoute
+    let route: PlannedRoute
     let destination: LocationTarget
+    let startLabel: String
     let simulation: WalkingSimulationController
+    let routeUnit: RouteUnitPreference
+    let locale: Locale?
     let isPaired: Bool
+    let isRecoveringConnection: Bool
+    let isCoordinateCorrectionActive: Bool
+    let isCustomSpeedConfigured: Bool
+    let onModeChange: ((RouteMovementMode) -> Void)?
+    let onSpeedChange: (Double) -> Void
+    let onResetSpeed: () -> Void
+    let onExportGPX: () -> Void
     let onStart: () -> Void
     let onTogglePause: () -> Void
-    let onWalkBack: () -> Void
+    let onReturnTrip: () -> Void
     let onChooseNewLocation: () -> Void
     let onStop: () -> Void
     let onDone: () -> Void
 
     @State private var isConfirmingStop = false
+    @State private var isShowingSpeedSlider = false
 
     var body: some View {
         Group {
@@ -23,56 +36,47 @@ struct WalkingRoutePreviewCard: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     cardContent
                 }
-                .frame(maxHeight: 460)
+                .frame(maxHeight: 480)
             } else {
                 cardContent
             }
         }
         .padding(18)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.cardCornerRadius)
         .confirmationDialog(
-            "Stop walking and restore this iPhone's real location?",
+            stopConfirmationTitle,
             isPresented: $isConfirmingStop,
             titleVisibility: .visible
         ) {
             Button("Stop & Restore", role: .destructive, action: onStop)
             Button("Keep Simulated Location", role: .cancel) {}
         } message: {
-            Text("Roam Control will end the simulated walk and restore your real location. Your route progress will be reset.")
+            Text(stopConfirmationMessage)
         }
     }
 
     private var cardContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: phaseSymbol)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(phaseColour)
-                    .frame(width: 32)
+            headerRow
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(phaseTitle)
-                        .font(.headline)
-
-                    Text(phaseSubtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
-                }
-
-                Spacer(minLength: 0)
-
-                if canClose {
-                    Button(action: onDone) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close walking route")
-                }
+            if simulation.isPausedAtManeuver && simulation.phase == .walking {
+                statusPill(
+                    text: "Paused briefly at turn",
+                    symbol: "hand.raised.fill",
+                    tint: .orange
+                )
+            } else if isRecoveringConnection {
+                statusPill(
+                    text: "Reconnecting location session…",
+                    symbol: "arrow.triangle.2.circlepath",
+                    tint: .orange
+                )
+            } else if isCoordinateCorrectionActive && showsProgress {
+                statusPill(
+                    text: "Mainland China coordinate correction active",
+                    symbol: "globe.asia.australia.fill",
+                    tint: .blue
+                )
             }
 
             if showsProgress {
@@ -82,8 +86,23 @@ struct WalkingRoutePreviewCard: View {
 
             routeMetrics
 
-            if canChoosePace {
-                pacePicker
+            if canSwitchMovementMode, let onModeChange {
+                Picker(
+                    "Movement mode",
+                    selection: Binding(
+                        get: { simulation.mode },
+                        set: { onModeChange($0) }
+                    )
+                ) {
+                    ForEach(RouteMovementMode.allCases) { mode in
+                        Label(mode.defaultTitle, systemImage: mode.systemImage).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            if canAdjustSpeed {
+                speedControlSection
             }
 
             controls
@@ -91,23 +110,76 @@ struct WalkingRoutePreviewCard: View {
         }
     }
 
-    @ViewBuilder
-    private var pacePicker: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            Picker("Walking pace", selection: paceBinding) {
-                ForEach(WalkingPace.allCases) { pace in
-                    Text(pace.title).tag(pace)
+    private var headerRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: phaseSymbol)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(phaseColour)
+                .frame(width: 30)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(phaseTitle)
+                        .font(.headline)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+
+                    if let originBadge {
+                        Text(originBadge)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.blue)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .roamGlassSubcard(cornerRadius: 999, tint: .blue)
+                    }
+                }
+
+                Text(phaseSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 2) {
+                Button(action: onExportGPX) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.blue)
+                        .frame(width: 40, height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Export route as GPX")
+
+                if canClose {
+                    Button(action: onDone) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 40, height: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close \(simulation.mode.defaultTitle.lowercased()) route")
                 }
             }
-            .pickerStyle(.menu)
-        } else {
-            Picker("Walking pace", selection: paceBinding) {
-                ForEach(WalkingPace.allCases) { pace in
-                    Text(pace.title).tag(pace)
-                }
-            }
-            .pickerStyle(.segmented)
         }
+    }
+
+    private func statusPill(text: String, symbol: String, tint: Color) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 12, tint: tint)
     }
 
     @ViewBuilder
@@ -117,30 +189,119 @@ struct WalkingRoutePreviewCard: View {
             value: distanceText,
             symbol: "point.topleft.down.to.point.bottomright.curvepath"
         )
-        let duration = RouteMetric(
-            title: simulation.phase == .arrived ? "Status" : "Walking",
-            value: durationText,
-            symbol: simulation.phase == .arrived ? "checkmark.circle" : "clock"
+        let speedOrDuration = RouteMetric(
+            title: showsLiveSpeed ? "Speed" : (simulation.phase == .arrived ? "Status" : "ETA"),
+            value: showsLiveSpeed ? liveSpeedText : durationText,
+            symbol: showsLiveSpeed ? "speedometer" : (simulation.phase == .arrived ? "checkmark.circle" : "clock")
         )
         let arrival = RouteMetric(
-            title: "Arrive",
-            value: arrivalText,
-            symbol: "flag.checkered"
+            title: showsLiveSpeed ? "Remaining" : "Arrive",
+            value: showsLiveSpeed ? durationText : arrivalText,
+            symbol: showsLiveSpeed ? "clock" : "flag.checkered"
         )
 
         if dynamicTypeSize.isAccessibilitySize {
             VStack(spacing: 8) {
                 distance
-                duration
+                speedOrDuration
                 arrival
             }
         } else {
             HStack(spacing: 10) {
                 distance
-                duration
+                speedOrDuration
                 arrival
             }
         }
+    }
+
+    private var speedControlSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button {
+                    if reduceMotion {
+                        isShowingSpeedSlider.toggle()
+                    } else {
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                            isShowingSpeedSlider.toggle()
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "gauge.with.needle")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.blue)
+                        Text("Target Speed")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        Text(targetSpeedText)
+                            .font(.caption.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+                        Image(systemName: isShowingSpeedSlider ? "chevron.up" : "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Target speed, \(targetSpeedText)")
+                .accessibilityHint(isShowingSpeedSlider ? "Hides speed slider" : "Shows speed slider")
+            }
+
+            if isShowingSpeedSlider {
+                VStack(spacing: 6) {
+                    Slider(
+                        value: speedBinding,
+                        in: simulation.mode.speedRange
+                    )
+                    .tint(.blue)
+                    .accessibilityLabel("\(simulation.mode.defaultTitle) target speed")
+                    .accessibilityValue(targetSpeedText)
+
+                    HStack {
+                        Text(
+                            MovementFormatting.formatSpeed(
+                                simulation.mode.minSpeedMetresPerSecond,
+                                unit: routeUnit,
+                                locale: resolvedLocale
+                            )
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+
+                        Spacer()
+
+                        if isCustomSpeedConfigured {
+                            Button("Default") {
+                                onResetSpeed()
+                            }
+                            .font(.caption2.weight(.semibold))
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.blue)
+                        }
+
+                        Spacer()
+
+                        Text(
+                            MovementFormatting.formatSpeed(
+                                simulation.mode.maxSpeedMetresPerSecond,
+                                unit: routeUnit,
+                                locale: resolvedLocale
+                            )
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .roamGlassSubcard(cornerRadius: 14)
     }
 
     @ViewBuilder
@@ -148,7 +309,7 @@ struct WalkingRoutePreviewCard: View {
         switch simulation.phase {
         case .idle:
             Button(action: onStart) {
-                Label("Start Walking", systemImage: "figure.walk.motion")
+                Label(startButtonTitle, systemImage: simulation.mode.systemImage)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -158,7 +319,7 @@ struct WalkingRoutePreviewCard: View {
         case .preparing:
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Starting walking session…")
+                Text("Starting \(simulation.mode.defaultTitle.lowercased()) session…")
                     .font(.subheadline.weight(.medium))
             }
             .frame(maxWidth: .infinity)
@@ -168,19 +329,19 @@ struct WalkingRoutePreviewCard: View {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: 10) {
                         pauseButton
-                        stopWalkingButton(showTitle: true)
+                        stopRouteButton(showTitle: true)
                     }
                 } else {
                     HStack(spacing: 10) {
                         pauseButton
-                        stopWalkingButton(showTitle: false)
+                        stopRouteButton(showTitle: false)
                     }
                 }
             }
 
         case .arrived:
-            Button(action: onWalkBack) {
-                Label("Walk Route Back", systemImage: "arrow.uturn.backward")
+            Button(action: onReturnTrip) {
+                Label(simulation.returnTripTitle, systemImage: "arrow.uturn.backward")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -220,22 +381,22 @@ struct WalkingRoutePreviewCard: View {
     }
 
     private var pauseButton: some View {
-                Button(action: onTogglePause) {
-                    Label(
-                        simulation.phase == .paused ? "Resume" : "Pause",
-                        systemImage: simulation.phase == .paused ? "play.fill" : "pause.fill"
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+        Button(action: onTogglePause) {
+            Label(
+                simulation.phase == .paused ? "Resume" : "Pause",
+                systemImage: simulation.phase == .paused ? "play.fill" : "pause.fill"
+            )
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 
     @ViewBuilder
-    private func stopWalkingButton(showTitle: Bool) -> some View {
-                Button(role: .destructive) {
-                    isConfirmingStop = true
-                } label: {
+    private func stopRouteButton(showTitle: Bool) -> some View {
+        Button(role: .destructive) {
+            isConfirmingStop = true
+        } label: {
             if showTitle {
                 Label("Stop & Restore", systemImage: "stop.fill")
                     .frame(maxWidth: .infinity)
@@ -243,26 +404,26 @@ struct WalkingRoutePreviewCard: View {
                 Image(systemName: "stop.fill")
                     .frame(width: 28)
             }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .accessibilityLabel("Stop walking and restore real location")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .accessibilityLabel("Stop \(simulation.mode.defaultTitle.lowercased()) and restore real location")
     }
 
     private var newLocationButton: some View {
         Button(action: onChooseNewLocation) {
             Label("New Location", systemImage: "mappin.and.ellipse")
-                    .frame(maxWidth: .infinity)
-            }
+                .frame(maxWidth: .infinity)
+        }
         .buttonStyle(.bordered)
-            .controlSize(.large)
+        .controlSize(.large)
     }
 
     @ViewBuilder
     private func stopAtArrivalButton(showTitle: Bool) -> some View {
-                Button(role: .destructive) {
-                    isConfirmingStop = true
-                } label: {
+        Button(role: .destructive) {
+            isConfirmingStop = true
+        } label: {
             if showTitle {
                 Label("Stop & Restore", systemImage: "location.slash.fill")
                     .frame(maxWidth: .infinity)
@@ -270,23 +431,25 @@ struct WalkingRoutePreviewCard: View {
                 Image(systemName: "location.slash.fill")
                     .frame(width: 28)
             }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .accessibilityLabel("Stop and restore real location")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .accessibilityLabel("Stop and restore real location")
     }
 
     @ViewBuilder
     private var footer: some View {
         switch simulation.phase {
         case .idle:
-            Text(isPaired
-                 ? "Your location will move along this route at the selected pace."
-                 : "Pair this iPhone before starting a walking session.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                isPaired
+                    ? "Your location will move along this route at \(targetSpeedText)."
+                    : "Pair this iPhone before starting a \(simulation.mode.defaultTitle.lowercased()) session."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .fixedSize(horizontal: false, vertical: true)
 
         case .preparing:
             Text("Follow the mobile-data guidance if it appears.")
@@ -296,7 +459,7 @@ struct WalkingRoutePreviewCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
         case .walking:
-            Text("Keep Roam Control running. You can use other apps while the walk continues.")
+            Text("Keep Roam Control running. You can use other apps while the route continues.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -332,6 +495,25 @@ struct WalkingRoutePreviewCard: View {
         }
     }
 
+    // MARK: - Computed Properties
+
+    private var resolvedLocale: Locale {
+        locale ?? environmentLocale
+    }
+
+    private var originBadge: String? {
+        switch route.origin {
+        case .appleMaps:
+            nil
+        case .manualPoints:
+            "Manual"
+        case .freehand:
+            "Freehand"
+        case .gpx:
+            "GPX"
+        }
+    }
+
     private var canClose: Bool {
         switch simulation.phase {
         case .idle, .failed:
@@ -341,11 +523,15 @@ struct WalkingRoutePreviewCard: View {
         }
     }
 
-    private var canChoosePace: Bool {
+    private var canSwitchMovementMode: Bool {
+        route.origin != .appleMaps && simulation.phase == .idle
+    }
+
+    private var canAdjustSpeed: Bool {
         switch simulation.phase {
-        case .idle, .failed:
+        case .idle, .walking, .paused, .failed:
             true
-        case .preparing, .walking, .paused, .arrived, .stopping:
+        case .preparing, .arrived, .stopping:
             false
         }
     }
@@ -359,22 +545,47 @@ struct WalkingRoutePreviewCard: View {
         }
     }
 
+    private var showsLiveSpeed: Bool {
+        simulation.phase == .walking || simulation.phase == .paused
+    }
+
+    private var startButtonTitle: String {
+        switch simulation.mode {
+        case .walking: "Start Walking"
+        case .cycling: "Start Cycling"
+        case .driving: "Start Driving"
+        }
+    }
+
+    private var stopConfirmationTitle: String {
+        switch simulation.mode {
+        case .walking: "Stop walking and restore this iPhone's real location?"
+        case .cycling: "Stop cycling and restore this iPhone's real location?"
+        case .driving: "Stop driving and restore this iPhone's real location?"
+        }
+    }
+
+    private var stopConfirmationMessage: String {
+        "Roam Control will end the simulated \(simulation.mode.defaultTitle.lowercased()) route and restore your real location. Your route progress will be reset."
+    }
+
     private var phaseTitle: String {
+        let modeName = simulation.mode.defaultTitle
         switch simulation.phase {
-        case .idle: "Walking route"
-        case .preparing: "Preparing walk"
-        case .walking: "Walking"
-        case .paused: "Walk paused"
-        case .arrived: "Arrived"
-        case .stopping: "Ending walk"
-        case .failed: "Walking unavailable"
+        case .idle: return "\(modeName) route"
+        case .preparing: return "Preparing \(modeName.lowercased())"
+        case .walking: return modeName
+        case .paused: return "\(modeName) paused"
+        case .arrived: return "Arrived"
+        case .stopping: return "Ending route"
+        case .failed: return "\(modeName) unavailable"
         }
     }
 
     private var phaseSubtitle: String {
         switch simulation.phase {
         case .idle, .preparing, .failed:
-            "Current Location to \(destination.name)"
+            "\(startLabel) to \(destination.name)"
         case .walking, .paused:
             "Heading to \(destination.name) · \(Int((simulation.progress * 100).rounded()))%"
         case .arrived:
@@ -386,7 +597,7 @@ struct WalkingRoutePreviewCard: View {
 
     private var phaseSymbol: String {
         switch simulation.phase {
-        case .idle, .preparing, .walking: "figure.walk"
+        case .idle, .preparing, .walking: simulation.mode.systemImage
         case .paused: "pause.circle.fill"
         case .arrived: "checkmark.circle.fill"
         case .stopping: "location.slash.fill"
@@ -402,67 +613,48 @@ struct WalkingRoutePreviewCard: View {
         }
     }
 
-    private var paceBinding: Binding<WalkingPace> {
+    private var speedBinding: Binding<Double> {
         Binding(
-            get: { simulation.pace },
-            set: { simulation.pace = $0 }
+            get: { simulation.targetSpeedMetresPerSecond },
+            set: { onSpeedChange($0) }
         )
     }
 
     private var distanceText: String {
-        let distance = showsProgress ? simulation.remainingDistance : route.distance
-        if Locale.current.region?.identifier == "GB" {
-            return formatUKDistance(distance)
-        }
-
-        let formatter = MeasurementFormatter()
-        formatter.locale = .current
-        formatter.unitOptions = .naturalScale
-        formatter.unitStyle = .short
-        formatter.numberFormatter.maximumFractionDigits = 1
-        return formatter.string(from: Measurement(value: distance, unit: UnitLength.meters))
+        let distance = showsProgress ? simulation.remainingDistance : route.totalDistance
+        return MovementFormatting.formatDistance(
+            distance,
+            unit: routeUnit,
+            locale: resolvedLocale
+        )
     }
 
-    private func formatUKDistance(_ distance: CLLocationDistance) -> String {
-        let metresPerMile = 1_609.344
-        guard distance >= metresPerMile else {
-            let yards = max(0, distance / 0.9144)
-            return "\(Int(yards.rounded())) yd"
-        }
+    private var liveSpeedText: String {
+        MovementFormatting.formatSpeed(
+            simulation.currentSpeedMetresPerSecond,
+            unit: routeUnit,
+            locale: resolvedLocale
+        )
+    }
 
-        let miles = distance / metresPerMile
-        return miles.formatted(
-            .number.precision(.fractionLength(miles < 10 ? 1 : 0))
-        ) + " mi"
+    private var targetSpeedText: String {
+        MovementFormatting.formatSpeed(
+            simulation.targetSpeedMetresPerSecond,
+            unit: routeUnit,
+            locale: resolvedLocale
+        )
     }
 
     private var durationText: String {
         guard simulation.phase != .arrived else { return "Complete" }
-        let duration = simulation.totalDistance > 0
-            ? simulation.remainingDuration
-            : route.expectedTravelTime
-        return formatDuration(duration)
+        return MovementFormatting.formatDuration(simulation.remainingDuration)
     }
 
     private var arrivalText: String {
         guard simulation.phase != .arrived else { return "Now" }
-        let duration = simulation.totalDistance > 0
-            ? simulation.remainingDuration
-            : route.expectedTravelTime
         return Date.now
-            .addingTimeInterval(duration)
+            .addingTimeInterval(simulation.remainingDuration)
             .formatted(date: .omitted, time: .shortened)
-    }
-
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let minutes = max(1, Int((duration / 60).rounded()))
-        guard minutes >= 60 else { return "\(minutes) min" }
-
-        let hours = minutes / 60
-        let remainingMinutes = minutes % 60
-        return remainingMinutes == 0
-            ? "\(hours) hr"
-            : "\(hours) hr \(remainingMinutes) min"
     }
 }
 
@@ -480,12 +672,13 @@ private struct RouteMetric: View {
 
             Text(value)
                 .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .roamGlassSubcard(cornerRadius: 13)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(value)")
     }

@@ -40,6 +40,9 @@ struct ManualRouteDrawingCard: View {
     let unit: RouteUnitPreference
     let locale: Locale?
     let fixedDestinationName: String?
+    let canUndoOverride: Bool?
+    let canClearOverride: Bool?
+    let canUseRouteOverride: Bool?
     let onUndo: () -> Void
     let onClear: () -> Void
     let onUseRoute: () -> Void
@@ -54,6 +57,9 @@ struct ManualRouteDrawingCard: View {
         unit: RouteUnitPreference = .defaultForLocale(),
         locale: Locale? = nil,
         fixedDestinationName: String? = nil,
+        canUndo: Bool? = nil,
+        canClear: Bool? = nil,
+        canUseRoute: Bool? = nil,
         onUndo: @escaping () -> Void,
         onClear: @escaping () -> Void,
         onUseRoute: @escaping () -> Void,
@@ -68,6 +74,9 @@ struct ManualRouteDrawingCard: View {
         self.locale = locale
         let trimmedDestination = fixedDestinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.fixedDestinationName = (trimmedDestination?.isEmpty == false) ? trimmedDestination : nil
+        self.canUndoOverride = canUndo
+        self.canClearOverride = canClear
+        self.canUseRouteOverride = canUseRoute
         self.onUndo = onUndo
         self.onClear = onClear
         self.onUseRoute = onUseRoute
@@ -349,15 +358,18 @@ struct ManualRouteDrawingCard: View {
     }
 
     private var canUndo: Bool {
-        drawingMode == .freehand ? (strokeCount > 0 || pointCount > 0) : pointCount > 0
+        if let canUndoOverride { return canUndoOverride }
+        return drawingMode == .freehand ? (strokeCount > 0 || pointCount > 0) : pointCount > 0
     }
 
     private var canClear: Bool {
-        pointCount > 0 || strokeCount > 0
+        if let canClearOverride { return canClearOverride }
+        return pointCount > 0 || strokeCount > 0
     }
 
     private var canUseRoute: Bool {
-        pointCount >= 2
+        if let canUseRouteOverride { return canUseRouteOverride }
+        return pointCount >= 2
     }
 }
 

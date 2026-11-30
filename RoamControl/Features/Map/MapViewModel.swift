@@ -10,8 +10,10 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     var selectedLocation: LocationTarget?
     var isSearching = false
     var isFindingRealLocation = false
+    var isFollowingSimulatedLocation = false
     var errorMessage: String?
     var cameraPosition: MapCameraPosition
+    private(set) var visibleCamera: MapCamera?
 
     @ObservationIgnored
     private let searchCompleter = MKLocalSearchCompleter()
@@ -31,6 +33,16 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     private var isRealLocationCacheTrusted = true
     @ObservationIgnored
     private var requiresFreshRealLocation = false
+    @ObservationIgnored
+    private var lastFollowedCoordinate: CLLocationCoordinate2D?
+    @ObservationIgnored
+    private var lastFollowCameraWriteCoordinate: CLLocationCoordinate2D?
+    @ObservationIgnored
+    private var defaultFollowDistance: CLLocationDistance = RouteMovementMode.walking.initialCameraFollowDistance
+    @ObservationIgnored
+    private var programmaticCameraGraceUntil: Date = .distantPast
+    @ObservationIgnored
+    private var userGestureCooldownUntil: Date = .distantPast
 
     override init() {
         cameraPosition = .automatic
@@ -44,6 +56,10 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     var isShowingSuggestions: Bool {
         !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !searchSuggestions.isEmpty
+    }
+
+    var lastKnownRealLocationCoordinate: CLLocationCoordinate2D? {
+        cachedRealLocation()?.coordinate
     }
 
     func updateSearchQuery(_ query: String) {
@@ -74,6 +90,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             coordinate,
             fallbackName: "Dropped Pin",
             fallbackDescription: "Selected from the map",
+            coordinateSource: .mapSelection,
             recenter: false
         )
     }
@@ -91,6 +108,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 coordinate,
                 fallbackName: "Entered Location",
                 fallbackDescription: "Entered using coordinates",
+                coordinateSource: .manualCoordinates,
                 recenter: true
             )
             isSearching = false
@@ -120,10 +138,12 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         selectedLocation = target
         resetSearchField()
         errorMessage = nil
+        stopFollowingSimulatedLocation()
         center(on: target)
     }
 
     func center(on target: LocationTarget) {
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
         cameraPosition = .region(
             MKCoordinateRegion(
                 center: target.coordinate,
@@ -132,16 +152,161 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         )
     }
 
+    func show(_ route: PlannedRoute) {
+        guard let boundingRect = boundingMapRect(for: route.coordinates) else { return }
+        stopFollowingSimulatedLocation()
+        frameMapRectForBottomCard(boundingRect)
+    }
+
     func show(_ route: MKRoute) {
         let routeRect = route.polyline.boundingMapRect
         guard !routeRect.isNull, !routeRect.isEmpty else { return }
+        stopFollowingSimulatedLocation()
+        frameMapRectForBottomCard(routeRect)
+    }
 
-        let horizontalPadding = max(routeRect.size.width * 0.24, 1_200)
-        let verticalPadding = max(routeRect.size.height * 0.30, 1_200)
-        cameraPosition = .rect(
-            routeRect.insetBy(dx: -horizontalPadding, dy: -verticalPadding)
+    // MARK: - Follow Simulated Location
+
+    func beginFollowingSimulatedLocation(
+        at coordinate: CLLocationCoordinate2D,
+        initialDistance: CLLocationDistance
+    ) {
+        guard GeodesicMath.isValidCoordinate(coordinate) else { return }
+        defaultFollowDistance = max(initialDistance, 150)
+        isFollowingSimulatedLocation = true
+        lastFollowedCoordinate = coordinate
+        lastFollowCameraWriteCoordinate = coordinate
+        userGestureCooldownUntil = .distantPast
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.75)
+
+        let heading = visibleCamera?.heading ?? 0
+        let pitch = visibleCamera?.pitch ?? 0
+        cameraPosition = .camera(
+            MapCamera(
+                centerCoordinate: coordinate,
+                distance: defaultFollowDistance,
+                heading: heading,
+                pitch: pitch
+            )
         )
     }
+
+    func resumeFollowingSimulatedLocation(
+        at coordinate: CLLocationCoordinate2D,
+        defaultDistance: CLLocationDistance
+    ) {
+        guard GeodesicMath.isValidCoordinate(coordinate) else { return }
+        defaultFollowDistance = max(defaultDistance, 150)
+        isFollowingSimulatedLocation = true
+        lastFollowedCoordinate = coordinate
+        lastFollowCameraWriteCoordinate = coordinate
+        userGestureCooldownUntil = .distantPast
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.75)
+
+        let distance = visibleCamera?.distance ?? defaultFollowDistance
+        let heading = visibleCamera?.heading ?? 0
+        let pitch = visibleCamera?.pitch ?? 0
+        cameraPosition = .camera(
+            MapCamera(
+                centerCoordinate: coordinate,
+                distance: distance,
+                heading: heading,
+                pitch: pitch
+            )
+        )
+    }
+
+    func followSimulatedLocation(at coordinate: CLLocationCoordinate2D) {
+        guard GeodesicMath.isValidCoordinate(coordinate) else { return }
+        lastFollowedCoordinate = coordinate
+        guard isFollowingSimulatedLocation else { return }
+
+        let now = Date.now
+        guard now >= userGestureCooldownUntil else { return }
+
+        if let lastWrite = lastFollowCameraWriteCoordinate,
+           GeodesicMath.distance(from: lastWrite, to: coordinate) < 0.35
+        {
+            return
+        }
+
+        let distance = visibleCamera?.distance ?? defaultFollowDistance
+        let heading = visibleCamera?.heading ?? 0
+        let pitch = visibleCamera?.pitch ?? 0
+
+        lastFollowCameraWriteCoordinate = coordinate
+        programmaticCameraGraceUntil = now.addingTimeInterval(0.28)
+        cameraPosition = .camera(
+            MapCamera(
+                centerCoordinate: coordinate,
+                distance: distance,
+                heading: heading,
+                pitch: pitch
+            )
+        )
+    }
+
+    func stopFollowingSimulatedLocation() {
+        isFollowingSimulatedLocation = false
+        lastFollowedCoordinate = nil
+        lastFollowCameraWriteCoordinate = nil
+        userGestureCooldownUntil = .distantPast
+    }
+
+    func handleCameraChange(_ camera: MapCamera, isEnd: Bool) {
+        let previousCamera = visibleCamera
+        visibleCamera = camera
+
+        guard isFollowingSimulatedLocation, let followed = lastFollowedCoordinate else {
+            return
+        }
+
+        let now = Date.now
+
+        if let previousCamera {
+            let relativeZoomDelta = abs(camera.distance - previousCamera.distance)
+                / max(previousCamera.distance, 1.0)
+            let headingDelta = GeodesicMath.turnAngleDegrees(
+                incomingBearing: previousCamera.heading,
+                outgoingBearing: camera.heading
+            )
+            let pitchDelta = abs(camera.pitch - previousCamera.pitch)
+
+            if relativeZoomDelta > 0.01 || headingDelta > 1.0 || pitchDelta > 0.8 {
+                // User is pinch-zooming, rotating, or tilting — pause programmatic camera writes
+                // briefly so we never fight the gesture, while preserving Follow mode.
+                userGestureCooldownUntil = now.addingTimeInterval(isEnd ? 0.18 : 0.45)
+                return
+            }
+        }
+
+        let driftMetres = GeodesicMath.distance(from: followed, to: camera.centerCoordinate)
+        let dragThreshold = max(14.0, camera.distance * 0.035)
+        let strongDragThreshold = max(50.0, camera.distance * 0.14)
+
+        if now >= programmaticCameraGraceUntil && now >= userGestureCooldownUntil {
+            if driftMetres > dragThreshold {
+                isFollowingSimulatedLocation = false
+            }
+        } else if isEnd && now >= userGestureCooldownUntil && driftMetres > strongDragThreshold {
+            isFollowingSimulatedLocation = false
+        }
+    }
+
+    func resetHeadingToNorth() {
+        guard let camera = visibleCamera else { return }
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.45)
+        cameraPosition = .camera(
+            MapCamera(
+                centerCoordinate: camera.centerCoordinate,
+                distance: camera.distance,
+                heading: 0,
+                pitch: camera.pitch
+            )
+        )
+    }
+
+    // MARK: - Real Location
 
     func prepareCurrentLocation(recenter: Bool = false) {
         requestCurrentLocation(
@@ -167,6 +332,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     func showCurrentLocation() {
+        stopFollowingSimulatedLocation()
         if let cachedLocation = cachedRealLocation() {
             center(on: cachedLocation)
             errorMessage = nil
@@ -191,8 +357,19 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         isRealLocationCacheTrusted = false
     }
 
-    private func performSearch(for query: String) async {
+    func clearSearch() {
+        resetSearchField()
+        errorMessage = nil
+    }
 
+    func clearSelectedLocation() {
+        selectedLocation = nil
+        errorMessage = nil
+    }
+
+    // MARK: - Private Search & Geocoding
+
+    private func performSearch(for query: String) async {
         isSearching = true
         errorMessage = nil
         searchSuggestions = []
@@ -213,10 +390,13 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 name: item.name ?? searchQuery,
                 subtitle: placeDescription(for: item),
                 latitude: coordinate.latitude,
-                longitude: coordinate.longitude
+                longitude: coordinate.longitude,
+                coordinateSource: .mapSelection
             )
 
             selectedLocation = target
+            stopFollowingSimulatedLocation()
+            programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
             cameraPosition = .region(
                 MKCoordinateRegion(
                     center: coordinate,
@@ -235,6 +415,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         _ coordinate: CLLocationCoordinate2D,
         fallbackName: String,
         fallbackDescription: String,
+        coordinateSource: CoordinateSource,
         recenter: Bool
     ) async {
         errorMessage = nil
@@ -242,11 +423,14 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             name: fallbackName,
             subtitle: "Finding nearby address…",
             latitude: coordinate.latitude,
-            longitude: coordinate.longitude
+            longitude: coordinate.longitude,
+            coordinateSource: coordinateSource
         )
         selectedLocation = pendingTarget
 
         if recenter {
+            stopFollowingSimulatedLocation()
+            programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
             cameraPosition = .region(
                 MKCoordinateRegion(
                     center: coordinate,
@@ -262,7 +446,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 name: fallbackName,
                 subtitle: fallbackDescription,
                 latitude: coordinate.latitude,
-                longitude: coordinate.longitude
+                longitude: coordinate.longitude,
+                coordinateSource: coordinateSource
             )
             return
         }
@@ -275,7 +460,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 name: item.name ?? fallbackName,
                 subtitle: placeDescription(for: item),
                 latitude: coordinate.latitude,
-                longitude: coordinate.longitude
+                longitude: coordinate.longitude,
+                coordinateSource: coordinateSource
             )
         } catch {
             guard selectedLocation?.id == pendingTarget.id else { return }
@@ -283,7 +469,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
                 name: fallbackName,
                 subtitle: fallbackDescription,
                 latitude: coordinate.latitude,
-                longitude: coordinate.longitude
+                longitude: coordinate.longitude,
+                coordinateSource: coordinateSource
             )
         }
     }
@@ -311,20 +498,53 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         )
     }
 
-    func clearSearch() {
-        resetSearchField()
-        errorMessage = nil
-    }
-
-    func clearSelectedLocation() {
-        selectedLocation = nil
-        errorMessage = nil
-    }
-
     private func resetSearchField() {
         searchQuery = ""
         searchSuggestions = []
         searchCompleter.queryFragment = ""
+    }
+
+    private func boundingMapRect(for coordinates: [CLLocationCoordinate2D]) -> MKMapRect? {
+        guard !coordinates.isEmpty else { return nil }
+        var minX = Double.greatestFiniteMagnitude
+        var minY = Double.greatestFiniteMagnitude
+        var maxX = -Double.greatestFiniteMagnitude
+        var maxY = -Double.greatestFiniteMagnitude
+
+        for coordinate in coordinates where GeodesicMath.isValidCoordinate(coordinate) {
+            let point = MKMapPoint(coordinate)
+            minX = min(minX, point.x)
+            minY = min(minY, point.y)
+            maxX = max(maxX, point.x)
+            maxY = max(maxY, point.y)
+        }
+
+        guard minX.isFinite, minY.isFinite, maxX.isFinite, maxY.isFinite else { return nil }
+        let width = max(maxX - minX, 800)
+        let height = max(maxY - minY, 800)
+        let centerX = (minX + maxX) * 0.5
+        let centerY = (minY + maxY) * 0.5
+        return MKMapRect(
+            x: centerX - width * 0.5,
+            y: centerY - height * 0.5,
+            width: width,
+            height: height
+        )
+    }
+
+    private func frameMapRectForBottomCard(_ routeRect: MKMapRect) {
+        let horizontalPadding = max(routeRect.size.width * 0.28, 1_100)
+        let topPadding = max(routeRect.size.height * 0.30, 1_100)
+        let bottomPadding = max(routeRect.size.height * 0.55, 1_800)
+
+        let paddedRect = MKMapRect(
+            x: routeRect.origin.x - horizontalPadding,
+            y: routeRect.origin.y - topPadding,
+            width: routeRect.size.width + horizontalPadding * 2,
+            height: routeRect.size.height + topPadding + bottomPadding
+        )
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.7)
+        cameraPosition = .rect(paddedRect)
     }
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
@@ -444,6 +664,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     private func center(on location: CLLocation) {
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
         cameraPosition = .region(
             MKCoordinateRegion(
                 center: location.coordinate,
@@ -475,8 +696,9 @@ private enum CoordinateInput {
 
 extension MapViewModel: CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
         MainActor.assumeIsolated {
-            switch manager.authorizationStatus {
+            switch status {
             case .authorizedAlways, .authorizedWhenInUse:
                 requestCurrentLocation(
                     recenter: recenterOnNextRealLocation,

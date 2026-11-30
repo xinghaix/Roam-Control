@@ -16,7 +16,7 @@ struct StatusCard: View {
             Spacer()
         }
         .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .roamGlassSubcard(cornerRadius: 16, tint: tint)
         .accessibilityElement(children: .combine)
     }
 

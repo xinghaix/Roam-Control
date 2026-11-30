@@ -3,36 +3,46 @@ import UIKit
 
 struct LocationSelectionCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let location: LocationTarget?
+    let activeDisplayTarget: LocationTarget?
     let isFavourite: Bool
     let isPaired: Bool
     let sessionPhase: DeviceSessionPhase
-    let isPreviewingWalkingRoute: Bool
-    let walkingRouteError: String?
+    let isRecoveringConnection: Bool
+    let isCoordinateCorrectionActive: Bool
+    let willApplyCoordinateCorrection: Bool
+    @Binding var selectedMovementMode: RouteMovementMode
+    let isPreviewingRoute: Bool
+    let routeError: String?
     let onToggleFavourite: () -> Void
     let onClearSelection: () -> Void
-    let onPreviewWalkingRoute: () -> Void
+    let onPreviewRoute: () -> Void
+    let onDrawManualRoute: () -> Void
+    let onImportGPX: () -> Void
+    let onOpenJoystick: () -> Void
     let onStart: () -> Void
     let onStop: () -> Void
 
     @State private var didCopyCoordinates = false
     @State private var isConfirmingStop = false
+    @State private var isCardCollapsed = false
+    @State private var isRoutePlanningExpanded = false
 
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize.isAccessibilitySize && !isCardCollapsed {
                 ScrollView(.vertical, showsIndicators: false) {
                     cardContent
                 }
-                .frame(maxHeight: 460)
+                .frame(maxHeight: 480)
             } else {
                 cardContent
             }
         }
-        .padding(18)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
+        .padding(isCardCollapsed ? 14 : 18)
+        .roamGlassCard(cornerRadius: RoamGlassTokens.cardCornerRadius)
         .confirmationDialog(
             "Stop the simulated location and restore your real location?",
             isPresented: $isConfirmingStop,
@@ -47,83 +57,148 @@ struct LocationSelectionCard: View {
 
     @ViewBuilder
     private var cardContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: isCardCollapsed ? 10 : 14) {
             if let location {
-                locationHeader(for: location)
+                if isCardCollapsed {
+                    collapsedLocationBar(for: location)
+                } else {
+                    locationHeader(for: location)
 
-                Button(action: primaryAction) {
-                    HStack(spacing: 8) {
-                        if isWorking {
-                            ProgressView()
-                                .tint(.white)
-                        } else {
-                            Image(systemName: primarySymbol)
-                        }
-                        Text(primaryTitle)
+                    if showsCoordinateCorrectionBadge {
+                        coordinateCorrectionBadge
                     }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(isShowingActiveTarget ? .red : .blue)
-                .disabled(isPrimaryDisabled)
 
-                if canPreviewWalkingRoute {
-                    Button(action: onPreviewWalkingRoute) {
+                    Button(action: primaryAction) {
                         HStack(spacing: 8) {
-                            if isPreviewingWalkingRoute {
+                            if isWorking {
                                 ProgressView()
-                                    .controlSize(.small)
+                                    .tint(.white)
                             } else {
-                                Image(systemName: "figure.walk")
+                                Image(systemName: primarySymbol)
                             }
-                            Text(isPreviewingWalkingRoute ? "Planning Walking Route…" : "Preview Walking Route")
+                            Text(primaryTitle)
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .disabled(isPreviewingWalkingRoute)
+                    .tint(isShowingActiveTarget ? .red : .blue)
+                    .disabled(isPrimaryDisabled)
+
+                    if canOpenRouteTools {
+                        routePlanningDrawer(hasSelectedLocation: true)
+                    }
+
+                    if let routeError {
+                        Text(routeError)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if isActive && !isShowingActiveTarget {
+                        Button("Stop & Restore", role: .destructive) {
+                            isConfirmingStop = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.regular)
+                        .frame(maxWidth: .infinity)
+                    }
+
+                    Text(statusMessage)
+                        .font(.caption)
+                        .foregroundStyle(isFailure ? .red : .secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                emptySelectionHeader
+
+                if canOpenRouteTools {
+                    routePlanningDrawer(hasSelectedLocation: false)
                 }
 
-                if let walkingRouteError {
-                    Text(walkingRouteError)
+                if let routeError {
+                    Text(routeError)
                         .font(.caption)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                if isActive && !isShowingActiveTarget {
-                    Button("Stop & Restore", role: .destructive) {
-                        isConfirmingStop = true
-                    }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
-                        .frame(maxWidth: .infinity)
-                }
-
-                Text(statusMessage)
-                    .font(.caption)
-                    .foregroundStyle(isFailure ? .red : .secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                HStack(spacing: 14) {
-                    Image(systemName: "hand.tap")
-                        .font(.title2)
-                        .foregroundStyle(.blue)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Choose a location")
-                            .font(.headline)
-                        Text("Search above or tap anywhere on the map.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
+
+    private var emptySelectionHeader: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "hand.tap")
+                .font(.title2)
+                .foregroundStyle(.blue)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Choose a location")
+                    .font(.headline)
+                Text("Search above or tap anywhere on the map.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func collapsedLocationBar(for location: LocationTarget) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: isShowingActiveTarget ? "location.fill" : "mappin.and.ellipse")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isShowingActiveTarget ? .green : .blue)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(location.name)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+
+                Text(
+                    BiDiIsolation.isolateCoordinate(
+                        latitude: location.latitude,
+                        longitude: location.longitude
+                    )
+                )
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            if isShowingActiveTarget {
+                Button(role: .destructive) {
+                    isConfirmingStop = true
+                } label: {
+                    Image(systemName: "stop.fill")
+                        .font(.caption.weight(.bold))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .clipShape(Circle())
+                .accessibilityLabel("Stop and restore real location")
+            }
+
+            Button {
+                toggleCardCollapsed()
+            } label: {
+                Image(systemName: "chevron.up")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Expand location card")
         }
     }
 
@@ -138,7 +213,7 @@ struct LocationSelectionCard: View {
                 }
             }
         } else {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 locationSummary(for: location)
                 Spacer(minLength: 0)
                 locationActions
@@ -151,7 +226,7 @@ struct LocationSelectionCard: View {
             Image(systemName: "mappin.and.ellipse")
                 .font(.title2)
                 .foregroundStyle(.blue)
-                .frame(width: 32)
+                .frame(width: 30)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -159,7 +234,7 @@ struct LocationSelectionCard: View {
                     .font(.headline)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
 
-                HStack(spacing: 7) {
+                HStack(spacing: 6) {
                     Text(locationDescription(for: location))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -171,35 +246,242 @@ struct LocationSelectionCard: View {
                         Image(systemName: didCopyCoordinates ? "checkmark" : "doc.on.doc")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(didCopyCoordinates ? .green : .blue)
-                            .frame(width: 44, height: 44)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(didCopyCoordinates ? "Location copied" : "Copy location")
                 }
+
+                Text(
+                    BiDiIsolation.isolateCoordinate(
+                        latitude: location.latitude,
+                        longitude: location.longitude
+                    )
+                )
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .monospacedDigit()
+                .lineLimit(1)
             }
         }
     }
 
     @ViewBuilder
     private var locationActions: some View {
-        Button(action: onToggleFavourite) {
-            Image(systemName: isFavourite ? "heart.fill" : "heart")
-                .font(.title3)
-                .foregroundStyle(isFavourite ? .pink : .secondary)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isFavourite ? "Remove from favourites" : "Add to favourites")
-
-        if canClearSelection {
-            Button(action: onClearSelection) {
-                Image(systemName: "xmark.circle.fill")
+        HStack(spacing: 2) {
+            Button(action: onToggleFavourite) {
+                Image(systemName: isFavourite ? "heart.fill" : "heart")
                     .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
+                    .foregroundStyle(isFavourite ? .pink : .secondary)
+                    .frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Clear selected location")
+            .accessibilityLabel(isFavourite ? "Remove from favourites" : "Add to favourites")
+
+            Button {
+                toggleCardCollapsed()
+            } label: {
+                Image(systemName: "chevron.down.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Collapse location card")
+
+            if canClearSelection {
+                Button(action: onClearSelection) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear selected location")
+            }
+        }
+    }
+
+    private var coordinateCorrectionBadge: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "globe.asia.australia.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.blue)
+                .accessibilityHidden(true)
+
+            Text(
+                isCoordinateCorrectionActive
+                    ? "Mainland China coordinate correction active"
+                    : "Mainland China coordinate correction will apply"
+            )
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 12, tint: .blue)
+    }
+
+    @ViewBuilder
+    private func routePlanningDrawer(hasSelectedLocation: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                toggleRoutePlanningDrawer()
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.blue)
+                        .accessibilityHidden(true)
+
+                    Text("Route Planning")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+
+                    Spacer(minLength: 6)
+
+                    Text(selectedMovementMode.defaultTitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    Image(systemName: isRoutePlanningExpanded ? "chevron.down" : "chevron.up")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Route Planning, \(selectedMovementMode.defaultTitle)")
+            .accessibilityHint(isRoutePlanningExpanded ? "Collapses route planning options" : "Expands route planning options")
+
+            if isRoutePlanningExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    movementModePicker
+
+                    if hasSelectedLocation {
+                        Button(action: onPreviewRoute) {
+                            HStack(spacing: 8) {
+                                if isPreviewingRoute {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Image(systemName: selectedMovementMode.systemImage)
+                                }
+                                Text(
+                                    isPreviewingRoute
+                                        ? "Planning \(selectedMovementMode.defaultTitle) Route…"
+                                        : "Preview \(selectedMovementMode.defaultTitle) Route"
+                                )
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .disabled(isPreviewingRoute)
+                    }
+
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(spacing: 8) {
+                            drawManualRouteButton
+                            importGPXButton
+                            joystickButton
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            drawManualRouteButton
+                            importGPXButton
+                        }
+                        joystickButton
+                    }
+                }
+                .padding(12)
+                .roamGlassSubcard(cornerRadius: 16)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var movementModePicker: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker("Movement mode", selection: $selectedMovementMode) {
+                ForEach(RouteMovementMode.allCases) { mode in
+                    Label(mode.defaultTitle, systemImage: mode.systemImage).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+        } else {
+            Picker("Movement mode", selection: $selectedMovementMode) {
+                ForEach(RouteMovementMode.allCases) { mode in
+                    Label(mode.defaultTitle, systemImage: mode.systemImage).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var drawManualRouteButton: some View {
+        Button(action: onDrawManualRoute) {
+            Label("Draw Manual Route", systemImage: "scribble.variable")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .disabled(isPreviewingRoute)
+    }
+
+    private var importGPXButton: some View {
+        Button(action: onImportGPX) {
+            Label("Import GPX", systemImage: "square.and.arrow.down")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .disabled(isPreviewingRoute)
+    }
+
+    private var joystickButton: some View {
+        Button(action: onOpenJoystick) {
+            Label("Open Joystick", systemImage: "gamecontroller.fill")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .disabled(isPreviewingRoute)
+    }
+
+    // MARK: - Helpers
+
+    private func toggleCardCollapsed() {
+        if reduceMotion {
+            isCardCollapsed.toggle()
+        } else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                isCardCollapsed.toggle()
+            }
+        }
+    }
+
+    private func toggleRoutePlanningDrawer() {
+        if reduceMotion {
+            isRoutePlanningExpanded.toggle()
+        } else {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                isRoutePlanningExpanded.toggle()
+            }
         }
     }
 
@@ -238,17 +520,25 @@ struct LocationSelectionCard: View {
         }
     }
 
+    private var showsCoordinateCorrectionBadge: Bool {
+        if isShowingActiveTarget {
+            return isCoordinateCorrectionActive
+        }
+        return willApplyCoordinateCorrection
+    }
+
     private var isActive: Bool {
         if case .active = sessionPhase { return true }
         return false
     }
 
     private var isShowingActiveTarget: Bool {
-        guard
-            let location,
-            case .active(let activeTarget) = sessionPhase
-        else { return false }
-        return location.id == activeTarget.id
+        guard let location else { return false }
+        if case .active(let activeDeviceTarget) = sessionPhase {
+            let referenceTarget = activeDisplayTarget ?? activeDeviceTarget
+            return location.id == referenceTarget.id
+        }
+        return false
     }
 
     private var isWorking: Bool {
@@ -266,21 +556,24 @@ struct LocationSelectionCard: View {
     }
 
     private var primaryTitle: String {
+        if isRecoveringConnection {
+            return "Reconnecting…"
+        }
         switch sessionPhase {
         case .startingTunnel:
-            "Starting Built-in VPN…"
+            return "Starting Built-in VPN…"
         case .discovering:
-            "Finding This iPhone…"
+            return "Finding This iPhone…"
         case .connecting:
-            "Starting Location…"
+            return "Starting Location…"
         case .active:
-            isShowingActiveTarget ? "Stop & Restore" : "Update Location"
+            return isShowingActiveTarget ? "Stop & Restore" : "Update Location"
         case .stopping:
-            "Restoring Real Location…"
+            return "Restoring Real Location…"
         case .failed:
-            "Try Again"
+            return "Try Again"
         case .idle:
-            "Start Location"
+            return "Start Location"
         }
     }
 
@@ -306,7 +599,7 @@ struct LocationSelectionCard: View {
         }
     }
 
-    private var canPreviewWalkingRoute: Bool {
+    private var canOpenRouteTools: Bool {
         switch sessionPhase {
         case .idle, .active:
             true
@@ -316,6 +609,9 @@ struct LocationSelectionCard: View {
     }
 
     private var statusMessage: String {
+        if isRecoveringConnection {
+            return "Reconnecting the active location session through the built-in VPN tunnel."
+        }
         switch sessionPhase {
         case .idle:
             return isPaired
@@ -327,11 +623,12 @@ struct LocationSelectionCard: View {
             return "Finding the paired iPhone through the private local tunnel."
         case .connecting:
             return "Opening the secure location session."
-        case .active(let target):
+        case .active(let activeDeviceTarget):
+            let activeName = (activeDisplayTarget ?? activeDeviceTarget).name
             if !isShowingActiveTarget, let location {
-                return "Currently using \(target.name). Update to move to \(location.name)."
+                return "Currently using \(activeName). Update to move to \(location.name)."
             }
-            return "This iPhone is using \(target.name). Stop & Restore ends the simulation and restores its real location."
+            return "This iPhone is using \(activeName). Stop & Restore ends the simulation and restores its real location."
         case .stopping:
             return "Restoring this iPhone's real location. Keep Roam Control open until this finishes."
         case .failed(let message):
