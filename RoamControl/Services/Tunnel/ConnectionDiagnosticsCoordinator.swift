@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import Observation
 import RoamPairingFFI
 
@@ -13,13 +12,19 @@ enum ConnectionCheckState: Equatable {
 @MainActor
 @Observable
 final class ConnectionDiagnosticsCoordinator: NSObject {
+    private static let peerAddress = "10.7.0.1"
+    private static let probeTimeoutMilliseconds: UInt32 = 3_000
+
     private let browser = NetServiceBrowser()
     private var pairingRecord: Data?
     private var discoveredServices: [NetService] = []
     private var timeoutTask: Task<Void, Never>?
     private var sawNonMatchingService = false
-    private var probeConnection: NWConnection?
-    private let probeQueue = DispatchQueue(label: "com.sean.roamcontrol.diagnostics-probe")
+    private var activeProbeID: UUID?
+    private let probeQueue = DispatchQueue(
+        label: "com.sean.roamcontrol.diagnostics-probe",
+        qos: .utility
+    )
 
     private(set) var state: ConnectionCheckState = .notRun
     private(set) var lastChecked: Date?
@@ -80,9 +85,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     }
 
     private func cancel(resetState: Bool) {
-        probeConnection?.stateUpdateHandler = nil
-        probeConnection?.cancel()
-        probeConnection = nil
+        activeProbeID = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         browser.stop()
@@ -159,24 +162,32 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     }
 
     private func verifyReachability(port: UInt16) {
-        guard probeConnection == nil, let endpointPort = NWEndpoint.Port(rawValue: port) else { return }
-        let connection = NWConnection(host: "10.7.0.1", port: endpointPort, using: .tcp)
-        probeConnection = connection
-        connection.stateUpdateHandler = { [weak self, weak connection] state in
-            Task { @MainActor [weak self, weak connection] in
-                guard let self, let connection,
-                      self.state == .running, self.probeConnection === connection else { return }
-                switch state {
-                case .ready:
+        guard activeProbeID == nil, port > 0 else { return }
+        let probeID = UUID()
+        activeProbeID = probeID
+        let peerAddress = Self.peerAddress
+        let timeoutMilliseconds = Self.probeTimeoutMilliseconds
+
+        probeQueue.async { [weak self] in
+            let reachable = peerAddress.withCString { address in
+                rc_probe_peer_tcp(address, port, timeoutMilliseconds) == 1
+            }
+
+            Task { @MainActor [weak self] in
+                guard
+                    let self,
+                    self.state == .running,
+                    self.activeProbeID == probeID
+                else { return }
+
+                self.activeProbeID = nil
+                if reachable {
                     self.finish(.passed("This iPhone's pairing service is reachable through LocalDevVPN. Secure session verification happens when you start a location session."))
-                case .failed:
+                } else {
                     self.finish(.failed("The device announcement matches, but its pairing service could not be reached through LocalDevVPN. Toggle the tunnel off and on, then try again."))
-                default:
-                    break
                 }
             }
         }
-        connection.start(queue: probeQueue)
     }
 
     private func finish(_ newState: ConnectionCheckState) {

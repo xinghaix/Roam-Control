@@ -144,4 +144,15 @@ assert "Pairing task configuration:" in diagnostics
 assert "Pairing task registration:" in diagnostics
 assert "Location data: Not included" in diagnostics
 
+# 8. Immediate locale/RTL wiring and interface-bound reachability probe invariants.
+app_entry = (ROOT / "RoamControl/App/RoamControlApp.swift").read_text()
+assert r".environment(\.locale, appModel.resolvedLocale)" in app_entry
+assert r".environment(\.layoutDirection, appModel.layoutDirection)" in app_entry
+
+diag_coordinator = (ROOT / "RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator.swift").read_text()
+assert "rc_probe_peer_tcp(" in session
+assert "rc_probe_peer_tcp(" in diag_coordinator
+assert "NWConnection" not in session
+assert "NWConnection" not in diag_coordinator
+
 print("Release, scheduler independence, build-timestamp, and anti-telemetry invariants passed; no network requests made.")

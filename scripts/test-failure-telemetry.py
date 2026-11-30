@@ -251,10 +251,84 @@ struct OfflineDiagnosticsAndUpdateTests {
         precondition(mockFetcher.fetchCount == 4)
         precondition(coordinator.status == .updateAvailable(mockFetcher.release))
 
-        print("Local diagnostic snapshots, preflight immutability, semantic versioning, release filtering and update cooldown/dismissal checks passed")
+        // 5. LocationTarget legacy decoding & SessionRecoveryRecord generalized recovery.
+        let legacyTargetJSON = """
+        {"name":"Big Ben","subtitle":"London","latitude":51.5007,"longitude":-0.1246}
+        """.data(using: .utf8)!
+        let decodedLegacyTarget = try! JSONDecoder().decode(LocationTarget.self, from: legacyTargetJSON)
+        precondition(decodedLegacyTarget.name == "Big Ben")
+        precondition(decodedLegacyTarget.coordinateSource == .mapSelection)
+
+        let manualTarget = LocationTarget(
+            name: "Manual Pin",
+            subtitle: "",
+            latitude: 39.9042,
+            longitude: 116.4074,
+            coordinateSource: .manualCoordinates
+        )
+        let manualRoundTrip = try! JSONDecoder().decode(
+            LocationTarget.self,
+            from: try! JSONEncoder().encode(manualTarget)
+        )
+        precondition(manualRoundTrip.coordinateSource == .manualCoordinates)
+
+        let legacyWalkingJSON = """
+        {
+          "kind":"walkingRoute",
+          "lastReportedLocation":{"name":"Start","subtitle":"","latitude":51.5,"longitude":-0.12},
+          "destination":{"name":"End","subtitle":"","latitude":51.51,"longitude":-0.13},
+          "walkingPaceMetresPerSecond":1.4,
+          "startedAt":0,
+          "updatedAt":10
+        }
+        """.data(using: .utf8)!
+        let decodedLegacyWalk = try! JSONDecoder().decode(SessionRecoveryRecord.self, from: legacyWalkingJSON)
+        precondition(decodedLegacyWalk.isWalkingRoute)
+        precondition(decodedLegacyWalk.isRouteSession)
+        precondition(!decodedLegacyWalk.isJoystickSession)
+        precondition(decodedLegacyWalk.resolvedMovementMode == .walking)
+        precondition(decodedLegacyWalk.resolvedTargetSpeedMetresPerSecond == 1.4)
+
+        let drivingRecord = SessionRecoveryRecord.route(
+            from: decodedLegacyTarget,
+            to: manualTarget,
+            mode: .driving,
+            targetSpeedMetresPerSecond: 15.0,
+            origin: .gpx,
+            remainingCoordinates: [decodedLegacyTarget.coordinate, manualTarget.coordinate]
+        )
+        let drivingRoundTrip = try! JSONDecoder().decode(
+            SessionRecoveryRecord.self,
+            from: try! JSONEncoder().encode(drivingRecord)
+        )
+        precondition(drivingRoundTrip.kind == .drivingRoute)
+        precondition(!drivingRoundTrip.isWalkingRoute)
+        precondition(drivingRoundTrip.isRouteSession)
+        precondition(drivingRoundTrip.resolvedMovementMode == .driving)
+        precondition(drivingRoundTrip.routeOrigin == .gpx)
+        precondition(drivingRoundTrip.remainingCoordinates?.count == 2)
+
+        let joystickRecord = SessionRecoveryRecord.joystick(at: decodedLegacyTarget)
+        precondition(joystickRecord.isJoystickSession)
+        precondition(!joystickRecord.isRouteSession)
+        precondition(!joystickRecord.isWalkingRoute)
+
+        print("Local diagnostic snapshots, preflight immutability, semantic versioning, release filtering, update cooldown/dismissal, and model recovery checks passed")
     }
 }
 '''
+
+extra_sources = [
+    root / 'RoamControl/Services/Location/CoordinateConverter.swift',
+    root / 'RoamControl/Services/Routing/RouteMovementMode.swift',
+    root / 'RoamControl/Services/Routing/GPXRouteCodec.swift',
+    root / 'RoamControl/Services/Routing/PlannedRoute.swift',
+    root / 'RoamControl/Services/Formatting/MovementFormatting.swift',
+    root / 'RoamControl/Services/Localization/AppLanguage.swift',
+    root / 'RoamControl/Services/Backup/BackupArchive.swift',
+    root / 'RoamControl/Models/LocationTarget.swift',
+    root / 'RoamControl/Models/SessionRecoveryRecord.swift',
+]
 
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp) / 'main.swift'
@@ -264,6 +338,7 @@ with tempfile.TemporaryDirectory() as temp:
         [
             'xcrun', 'swiftc', '-parse-as-library',
             '-module-cache-path', str(Path(temp) / 'cache'),
+            *[str(src) for src in extra_sources],
             str(path), '-o', str(binary),
         ],
         check=True,

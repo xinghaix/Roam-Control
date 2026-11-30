@@ -38,10 +38,21 @@ checks += [
     'precondition(FailureStage.classify("LocalDevVPN did not open the secure tunnel in time.", fallback: .locationUnknown) == .tunnelConnection)',
     'precondition(FailureStage.classify("The iPhone ended the active location session.", fallback: .locationUnknown) == .locationActiveWrite)',
     'precondition(FailureStage.classify("Roam Control could not securely store the new pairing.", fallback: .pairingUnknown) == .pairingStorage)',
+    'precondition(FailureStage.classify("Pairing took too long. Return to Roam Control and try again.", fallback: .pairingUnknown) == .pairingExpired)',
+    'precondition(FailureStage.classify("Pairing timed out while preparing the local session. Return to Roam Control and try again.", fallback: .pairingUnknown) == .pairingExpired)',
+    'precondition(FailureStage.classify("Pairing timed out while waiting for Settings. Open Developer Mode first, then try pairing again.", fallback: .pairingUnknown) == .pairingExpired)',
+    'precondition(FailureStage.classify("Pairing timed out before the code was confirmed in Settings. Return to Roam Control and try again with a new code.", fallback: .pairingUnknown) == .pairingExpired)',
+    'precondition(FailureStage.classify("Pairing timed out while saving the pairing keys. Return to Roam Control to check whether pairing completed or try again.", fallback: .pairingUnknown) == .pairingExpired)',
     'precondition(FailureStage.classify("private device name PIN 123456 coordinates 51.5,-0.1", fallback: .locationUnknown) == .locationUnknown)',
     'precondition(FailureStage.classify("unknown credentials", fallback: .pairingUnknown) == .pairingUnknown)',
     'precondition(FailureStage.allCases.allSatisfy { $0.rawValue.allSatisfy { $0.isLetter } })',
 ]
+
+pairing = (root / 'RoamControl/Services/Pairing/OnDevicePairingCoordinator.swift').read_text()
+assert 'lastActivePhaseBeforeExpiry' in pairing
+assert 'didExpirePairing = true' in pairing
+assert 'lastFailureStage = .pairingExpired' in pairing
+assert 'UNUserNotificationCenter' in pairing
 
 with tempfile.TemporaryDirectory() as temp:
     source = Path(temp) / 'main.swift'

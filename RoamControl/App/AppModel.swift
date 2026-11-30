@@ -1,5 +1,20 @@
+import CoreLocation
 import Foundation
 import Observation
+import SwiftUI
+
+struct BackupRestoreSummary: Equatable, Sendable {
+    let schemaVersion: Int
+    let createdAt: Date
+    let favouritesCount: Int
+    let historyCount: Int
+    let appearance: AppAppearance
+    let mapDisplayStyle: MapDisplayStyle
+    let routeUnit: RouteUnitPreference
+    let locationCompatibilityMode: LocationCompatibilityMode
+    let movementSpeeds: MovementSpeedPreferences
+    let appLanguage: AppLanguage
+}
 
 @MainActor
 @Observable
@@ -10,6 +25,10 @@ final class AppModel {
     private static let historyKey = "locationHistory"
     private static let appearanceKey = "appAppearance"
     private static let mapDisplayStyleKey = "mapDisplayStyle"
+    private static let routeUnitKey = "routeUnitPreference"
+    private static let locationCompatibilityModeKey = "locationCompatibilityMode"
+    private static let movementSpeedsKey = "movementSpeedPreferences"
+    private static let appLanguageKey = "appLanguagePreference"
     private static let activeSessionRecoveryKey = "activeSessionRecovery"
 
     private let preferences: UserDefaults
@@ -19,17 +38,25 @@ final class AppModel {
     private(set) var connectionState: ConnectionState = .notConfigured
     private(set) var pairingStatus: PairingStatus = .checking
     private(set) var selectedTarget: LocationTarget?
+    private(set) var activeDisplayTarget: LocationTarget?
+    private(set) var activeDeviceTarget: LocationTarget?
     private(set) var favouriteLocations: [LocationTarget]
     private(set) var hasSeenFavouriteReorderHint: Bool
     private(set) var locationHistory: [LocationTarget]
     private(set) var appearance: AppAppearance
     private(set) var mapDisplayStyle: MapDisplayStyle
+    private(set) var routeUnit: RouteUnitPreference
+    private(set) var locationCompatibilityMode: LocationCompatibilityMode
+    private(set) var movementSpeeds: MovementSpeedPreferences
+    private(set) var appLanguage: AppLanguage
     private(set) var interruptedSession: SessionRecoveryRecord?
     private(set) var isRestoringInterruptedSession = false
     private(set) var interruptedSessionError: String?
 
     private var activeSessionRecovery: SessionRecoveryRecord?
     private var lastRecoverySaveDate: Date?
+    private var pendingDisplayTarget: LocationTarget?
+    private var pendingDeviceTarget: LocationTarget?
     private var restorationReachedActiveSession = false
     private var restorationWasCancelled = false
     private var isStoppingLocationSessionForRestoration = false
@@ -60,11 +87,60 @@ final class AppModel {
         self.mapDisplayStyle = MapDisplayStyle(
             rawValue: preferences.string(forKey: Self.mapDisplayStyleKey) ?? ""
         ) ?? .standard
+        self.routeUnit = RouteUnitPreference(
+            rawValue: preferences.string(forKey: Self.routeUnitKey) ?? ""
+        ) ?? RouteUnitPreference.defaultForLocale(.current)
+        self.locationCompatibilityMode = LocationCompatibilityMode(
+            rawValue: preferences.string(forKey: Self.locationCompatibilityModeKey) ?? ""
+        ) ?? .automatic
+        self.movementSpeeds = Self.movementSpeeds(in: preferences)
+        self.appLanguage = AppLanguage(
+            rawValue: preferences.string(forKey: Self.appLanguageKey) ?? ""
+        ) ?? .system
         self.interruptedSession = Self.recoveryRecord(in: preferences)
 
         deviceSession.onPhaseChange = { [weak self] phase in
             self?.applyDeviceSessionPhase(phase)
         }
+    }
+
+    var resolvedLocale: Locale {
+        appLanguage.resolvedLocale()
+    }
+
+    var layoutDirection: LayoutDirection {
+        appLanguage.resolvedIsRightToLeft() ? .rightToLeft : .leftToRight
+    }
+
+    var isCoordinateCorrectionActive: Bool {
+        guard let activeDisplayTarget, let activeDeviceTarget else { return false }
+        return activeDisplayTarget.latitude != activeDeviceTarget.latitude
+            || activeDisplayTarget.longitude != activeDeviceTarget.longitude
+    }
+
+    func deviceTarget(for displayTarget: LocationTarget) -> LocationTarget {
+        let converted = CoordinateConverter.deviceCoordinate(
+            for: displayTarget.coordinate,
+            source: displayTarget.coordinateSource,
+            mode: locationCompatibilityMode
+        )
+        guard
+            converted.latitude != displayTarget.latitude
+                || converted.longitude != displayTarget.longitude
+        else {
+            return displayTarget
+        }
+        return LocationTarget(
+            name: displayTarget.name,
+            subtitle: displayTarget.subtitle,
+            latitude: converted.latitude,
+            longitude: converted.longitude,
+            coordinateSource: displayTarget.coordinateSource
+        )
+    }
+
+    func speed(for mode: RouteMovementMode) -> Double {
+        movementSpeeds.speed(for: mode)
     }
 
     func chooseTarget(_ target: LocationTarget) {
@@ -113,7 +189,8 @@ final class AppModel {
             name: name,
             subtitle: target.subtitle,
             latitude: target.latitude,
-            longitude: target.longitude
+            longitude: target.longitude,
+            coordinateSource: target.coordinateSource
         )
         favouriteLocations[index] = renamed
         if selectedTarget?.id == target.id {
@@ -147,6 +224,83 @@ final class AppModel {
         preferences.set(style.rawValue, forKey: Self.mapDisplayStyleKey)
     }
 
+    func setRouteUnit(_ unit: RouteUnitPreference) {
+        routeUnit = unit
+        preferences.set(unit.rawValue, forKey: Self.routeUnitKey)
+    }
+
+    func setLocationCompatibilityMode(_ mode: LocationCompatibilityMode) {
+        locationCompatibilityMode = mode
+        preferences.set(mode.rawValue, forKey: Self.locationCompatibilityModeKey)
+
+        if let currentDisplay = activeDisplayTarget, case .active = deviceSession.phase {
+            _ = updateSimulatedLocation(currentDisplay, recordHistory: false)
+        }
+    }
+
+    func setMovementSpeeds(_ speeds: MovementSpeedPreferences) {
+        movementSpeeds = speeds
+        if let data = try? JSONEncoder().encode(speeds) {
+            preferences.set(data, forKey: Self.movementSpeedsKey)
+        }
+    }
+
+    func setMovementSpeed(_ speedMetresPerSecond: Double, for mode: RouteMovementMode) {
+        var updated = movementSpeeds
+        updated.setSpeed(speedMetresPerSecond, for: mode)
+        setMovementSpeeds(updated)
+    }
+
+    func resetMovementSpeeds() {
+        setMovementSpeeds(.default)
+    }
+
+    func setAppLanguage(_ language: AppLanguage) {
+        appLanguage = language
+        preferences.set(language.rawValue, forKey: Self.appLanguageKey)
+    }
+
+    func exportBackupData() throws -> Data {
+        let backup = RoamControlBackup(
+            schemaVersion: RoamControlBackup.currentSchemaVersion,
+            createdAt: .now,
+            favourites: favouriteLocations.map(\.backupLocation),
+            history: locationHistory.map(\.backupLocation),
+            appearanceRawValue: appearance.rawValue,
+            mapDisplayStyleRawValue: mapDisplayStyle.rawValue,
+            routeUnitRawValue: routeUnit.rawValue,
+            locationCompatibilityRawValue: locationCompatibilityMode.rawValue,
+            movementSpeeds: movementSpeeds,
+            languageCode: appLanguage.rawValue
+        )
+        return try BackupCodec.encode(backup)
+    }
+
+    func inspectBackup(from data: Data) throws -> BackupRestoreSummary {
+        let backup = try BackupCodec.decode(data: data)
+        return try resolvedBackupValues(from: backup).summary
+    }
+
+    func restoreBackup(from data: Data) throws -> BackupRestoreSummary {
+        let backup = try BackupCodec.decode(data: data)
+        let resolved = try resolvedBackupValues(from: backup)
+
+        favouriteLocations = resolved.favourites
+        save(favouriteLocations, forKey: Self.favouritesKey)
+
+        locationHistory = resolved.history
+        save(locationHistory, forKey: Self.historyKey)
+
+        setAppearance(resolved.summary.appearance)
+        setMapDisplayStyle(resolved.summary.mapDisplayStyle)
+        setRouteUnit(resolved.summary.routeUnit)
+        setLocationCompatibilityMode(resolved.summary.locationCompatibilityMode)
+        setMovementSpeeds(resolved.summary.movementSpeeds)
+        setAppLanguage(resolved.summary.appLanguage)
+
+        return resolved.summary
+    }
+
     func completeOnboarding() {
         preferences.set(true, forKey: Self.onboardingKey)
         shouldPresentDeviceSetup = true
@@ -166,16 +320,40 @@ final class AppModel {
         if let bundleIdentifier = Bundle.main.bundleIdentifier {
             preferences.removePersistentDomain(forName: bundleIdentifier)
         } else {
-            preferences.removeObject(forKey: Self.onboardingKey)
+            for key in [
+                Self.onboardingKey,
+                Self.favouritesKey,
+                Self.hasSeenFavouriteReorderHintKey,
+                Self.historyKey,
+                Self.appearanceKey,
+                Self.mapDisplayStyleKey,
+                Self.routeUnitKey,
+                Self.locationCompatibilityModeKey,
+                Self.movementSpeedsKey,
+                Self.appLanguageKey,
+                Self.activeSessionRecoveryKey,
+            ] {
+                preferences.removeObject(forKey: key)
+            }
         }
 
         selectedTarget = nil
+        activeDisplayTarget = nil
+        activeDeviceTarget = nil
+        pendingDisplayTarget = nil
+        pendingDeviceTarget = nil
         favouriteLocations = []
+        hasSeenFavouriteReorderHint = false
         locationHistory = []
         appearance = .automatic
         mapDisplayStyle = .standard
+        routeUnit = RouteUnitPreference.defaultForLocale(.current)
+        locationCompatibilityMode = .automatic
+        movementSpeeds = .default
+        appLanguage = .system
         interruptedSession = nil
         activeSessionRecovery = nil
+        lastRecoverySaveDate = nil
         isRestoringInterruptedSession = false
         interruptedSessionError = nil
         restorationWasCancelled = false
@@ -251,22 +429,80 @@ final class AppModel {
         destination: LocationTarget,
         paceMetresPerSecond: Double
     ) async {
+        await startRouteSession(
+            at: initialTarget,
+            destination: destination,
+            mode: .walking,
+            targetSpeedMetresPerSecond: paceMetresPerSecond,
+            origin: .appleMaps,
+            routeCoordinates: nil
+        )
+    }
+
+    func startRouteSession(
+        at initialTarget: LocationTarget,
+        destination: LocationTarget,
+        mode: RouteMovementMode,
+        targetSpeedMetresPerSecond: Double,
+        origin: RouteOrigin = .appleMaps,
+        routeCoordinates: [CLLocationCoordinate2D]? = nil
+    ) async {
         await startLocationSession(
             at: initialTarget,
             selectedTarget: destination,
             historyTarget: destination,
-            recovery: .walking(
+            recovery: .route(
                 from: initialTarget,
                 to: destination,
-                paceMetresPerSecond: paceMetresPerSecond
+                mode: mode,
+                targetSpeedMetresPerSecond: targetSpeedMetresPerSecond,
+                origin: origin,
+                remainingCoordinates: routeCoordinates
             )
         )
     }
 
+    func startJoystickSession(at initialTarget: LocationTarget) async {
+        await startLocationSession(
+            at: initialTarget,
+            selectedTarget: initialTarget,
+            historyTarget: nil,
+            recovery: .joystick(at: initialTarget)
+        )
+    }
+
+    @discardableResult
+    func updateSimulatedLocation(
+        _ target: LocationTarget,
+        recordHistory: Bool = false
+    ) -> ActiveLocationUpdateResult {
+        let converted = deviceTarget(for: target)
+        pendingDisplayTarget = target
+        pendingDeviceTarget = converted
+
+        let result = deviceSession.updateLocation(converted)
+        guard result == .updated else { return result }
+
+        activeDisplayTarget = target
+        activeDeviceTarget = converted
+        if recordHistory {
+            addToHistory(target)
+        }
+        persistActiveSessionRecovery(at: target)
+        return .updated
+    }
+
+    func updateActiveRouteRemainingCoordinates(_ coordinates: [CLLocationCoordinate2D]) {
+        guard activeSessionRecovery != nil else { return }
+        activeSessionRecovery?.remainingWaypoints = coordinates.isEmpty
+            ? nil
+            : coordinates.map(CodableCoordinate.init)
+    }
+
     private func startLocationSession(
-        at deviceTarget: LocationTarget,
+        at displayTarget: LocationTarget,
         selectedTarget: LocationTarget,
-        historyTarget: LocationTarget,
+        historyTarget: LocationTarget?,
         recovery: SessionRecoveryRecord
     ) async {
         guard case .paired = pairingStatus else {
@@ -274,13 +510,22 @@ final class AppModel {
             return
         }
 
+        let convertedDeviceTarget = deviceTarget(for: displayTarget)
         self.selectedTarget = selectedTarget
+        pendingDisplayTarget = displayTarget
+        pendingDeviceTarget = convertedDeviceTarget
         dismissInterruptedSessionRecovery()
         activeSessionRecovery = recovery
         lastRecoverySaveDate = nil
-        addToHistory(historyTarget)
-        switch deviceSession.updateLocation(deviceTarget) {
+        if let historyTarget {
+            addToHistory(historyTarget)
+        }
+
+        switch deviceSession.updateLocation(convertedDeviceTarget) {
         case .updated:
+            activeDisplayTarget = displayTarget
+            activeDeviceTarget = convertedDeviceTarget
+            persistActiveSessionRecovery(at: displayTarget, forceSave: true)
             return
         case .failed:
             return
@@ -291,13 +536,17 @@ final class AppModel {
         do {
             guard let pairingRecord = try await pairingService.pairingRecordData() else {
                 activeSessionRecovery = nil
+                pendingDisplayTarget = nil
+                pendingDeviceTarget = nil
                 pairingStatus = .notPaired
                 connectionState = .notConfigured
                 return
             }
-            deviceSession.start(pairingRecord: pairingRecord, target: deviceTarget)
+            deviceSession.start(pairingRecord: pairingRecord, target: convertedDeviceTarget)
         } catch {
             activeSessionRecovery = nil
+            pendingDisplayTarget = nil
+            pendingDeviceTarget = nil
             connectionState = .failed(message: error.localizedDescription)
         }
     }
@@ -314,18 +563,27 @@ final class AppModel {
         restorationReachedActiveSession = false
         restorationWasCancelled = false
 
+        let restorationDisplayTarget = recovery.lastReportedLocation
+        let restorationDeviceTarget = deviceTarget(for: restorationDisplayTarget)
+        pendingDisplayTarget = restorationDisplayTarget
+        pendingDeviceTarget = restorationDeviceTarget
+
         do {
             guard let pairingRecord = try await pairingService.pairingRecordData() else {
                 isRestoringInterruptedSession = false
+                pendingDisplayTarget = nil
+                pendingDeviceTarget = nil
                 interruptedSessionError = "The saved pairing record is unavailable. Pair this iPhone again."
                 return
             }
             deviceSession.start(
                 pairingRecord: pairingRecord,
-                target: recovery.lastReportedLocation
+                target: restorationDeviceTarget
             )
         } catch {
             isRestoringInterruptedSession = false
+            pendingDisplayTarget = nil
+            pendingDeviceTarget = nil
             interruptedSessionError = error.localizedDescription
         }
     }
@@ -376,6 +634,11 @@ final class AppModel {
     func removePairingRecord() async {
         onDevicePairing.reset()
         deviceSession.reset()
+        activeDisplayTarget = nil
+        activeDeviceTarget = nil
+        pendingDisplayTarget = nil
+        pendingDeviceTarget = nil
+        clearActiveSessionRecovery()
         do {
             try await pairingService.removeRecord()
             pairingStatus = .notPaired
@@ -397,6 +660,10 @@ final class AppModel {
         switch phase {
         case .idle:
             isStoppingLocationSessionForRestoration = false
+            activeDisplayTarget = nil
+            activeDeviceTarget = nil
+            pendingDisplayTarget = nil
+            pendingDeviceTarget = nil
             if isRestoringInterruptedSession {
                 let didRestore = restorationReachedActiveSession && !restorationWasCancelled
                 isRestoringInterruptedSession = false
@@ -414,9 +681,22 @@ final class AppModel {
             }
         case .openingLocalDevVPN, .discovering, .connecting, .stopping:
             connectionState = .connecting
-        case .active(let target):
+        case .active(let reportedDeviceTarget):
             connectionState = .active
             isStoppingLocationSessionForRestoration = false
+            let resolvedDisplayTarget: LocationTarget
+            if
+                let pendingDisplayTarget,
+                let pendingDeviceTarget,
+                pendingDeviceTarget.id == reportedDeviceTarget.id
+            {
+                resolvedDisplayTarget = pendingDisplayTarget
+            } else {
+                resolvedDisplayTarget = reportedDeviceTarget
+            }
+            activeDisplayTarget = resolvedDisplayTarget
+            activeDeviceTarget = reportedDeviceTarget
+
             if isRestoringInterruptedSession {
                 restorationReachedActiveSession = true
                 Task { @MainActor [weak self] in
@@ -431,9 +711,14 @@ final class AppModel {
                     }
                 }
             } else {
-                persistActiveSessionRecovery(at: target)
+                persistActiveSessionRecovery(at: resolvedDisplayTarget)
             }
         case .failed(let message):
+            let hadActiveSession = activeDisplayTarget != nil
+            activeDisplayTarget = nil
+            activeDeviceTarget = nil
+            pendingDisplayTarget = nil
+            pendingDeviceTarget = nil
             connectionState = .failed(message: message)
             if isRestoringInterruptedSession || isStoppingLocationSessionForRestoration {
                 let wasRestoringInterruptedSession = isRestoringInterruptedSession
@@ -445,19 +730,24 @@ final class AppModel {
                     interruptedSessionError = message
                 }
             } else {
-                if deviceSession.lastFailureStage != .locationRestore {
+                if deviceSession.lastFailureStage != .locationRestore && !hadActiveSession {
                     clearActiveSessionRecovery()
                 }
             }
         }
     }
 
-    private func persistActiveSessionRecovery(at target: LocationTarget) {
+    private func persistActiveSessionRecovery(
+        at target: LocationTarget,
+        forceSave: Bool = false
+    ) {
         guard var recovery = activeSessionRecovery else { return }
         let now = Date.now
+        let previousLocationID = recovery.lastReportedLocation.id
+        let previousKind = recovery.kind
 
         if
-            recovery.kind == .walkingRoute,
+            recovery.isRouteSession,
             let destination = recovery.destination,
             destination.id == target.id
         {
@@ -468,9 +758,12 @@ final class AppModel {
         }
         activeSessionRecovery = recovery
 
-        let shouldSave = lastRecoverySaveDate == nil
+        let didTransitionToFixed = recovery.kind == .fixedLocation
+            && (previousKind != .fixedLocation || previousLocationID != target.id)
+        let shouldSave = forceSave
+            || lastRecoverySaveDate == nil
             || now.timeIntervalSince(lastRecoverySaveDate ?? .distantPast) >= 5
-            || recovery.kind == .fixedLocation
+            || didTransitionToFixed
         guard shouldSave, let data = try? JSONEncoder().encode(recovery) else { return }
         preferences.set(data, forKey: Self.activeSessionRecoveryKey)
         lastRecoverySaveDate = now
@@ -481,6 +774,42 @@ final class AppModel {
         activeSessionRecovery = nil
         lastRecoverySaveDate = nil
         preferences.removeObject(forKey: Self.activeSessionRecoveryKey)
+    }
+
+    private func resolvedBackupValues(
+        from backup: RoamControlBackup
+    ) throws -> (
+        favourites: [LocationTarget],
+        history: [LocationTarget],
+        summary: BackupRestoreSummary
+    ) {
+        guard let restoredAppearance = AppAppearance(rawValue: backup.appearanceRawValue) else {
+            throw BackupCodecError.invalidAppearance(backup.appearanceRawValue)
+        }
+        guard let restoredMapStyle = MapDisplayStyle(rawValue: backup.mapDisplayStyleRawValue) else {
+            throw BackupCodecError.invalidMapDisplayStyle(backup.mapDisplayStyleRawValue)
+        }
+
+        let restoredFavourites = backup.favourites.map { LocationTarget(backupLocation: $0) }
+        let restoredHistory = backup.history.map { LocationTarget(backupLocation: $0) }
+        let restoredRouteUnit = backup.resolvedRouteUnit(for: .current)
+        let restoredCompatibility = backup.resolvedLocationCompatibility
+        let restoredSpeeds = backup.resolvedMovementSpeeds
+        let restoredLanguage = backup.resolvedLanguage
+
+        let summary = BackupRestoreSummary(
+            schemaVersion: backup.schemaVersion,
+            createdAt: backup.createdAt,
+            favouritesCount: restoredFavourites.count,
+            historyCount: restoredHistory.count,
+            appearance: restoredAppearance,
+            mapDisplayStyle: restoredMapStyle,
+            routeUnit: restoredRouteUnit,
+            locationCompatibilityMode: restoredCompatibility,
+            movementSpeeds: restoredSpeeds,
+            appLanguage: restoredLanguage
+        )
+        return (restoredFavourites, restoredHistory, summary)
     }
 
     private func save(_ locations: [LocationTarget], forKey key: String) {
@@ -496,6 +825,16 @@ final class AppModel {
             return []
         }
         return locations
+    }
+
+    private static func movementSpeeds(in preferences: UserDefaults) -> MovementSpeedPreferences {
+        guard
+            let data = preferences.data(forKey: Self.movementSpeedsKey),
+            let decoded = try? JSONDecoder().decode(MovementSpeedPreferences.self, from: data)
+        else {
+            return .default
+        }
+        return decoded
     }
 
     private static func recoveryRecord(in preferences: UserDefaults) -> SessionRecoveryRecord? {
