@@ -1,3 +1,18 @@
+> [!IMPORTANT]
+> **Upstream distribution update - 25 November 2026**
+>
+> Roam Control was released on the App Store on 24 November 2026. Following a subsequent re-evaluation by Apple, App Store and TestFlight availability have been disabled.
+>
+> The previously released Roam Control 0.9.9 (Build 105) IPA is available again for independent sideloading through [GitHub Releases](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.9). This is an existing release, not a new update.
+>
+> Apple has been contacted and clarification is pending.
+>
+> **Do not unnecessarily delete or uninstall your existing Roam Control installation.** Migration to the App Store remains suspended. Build 105 is available for independent sideloading.
+>
+> Existing users are encouraged to create a backup through **Settings > Backup & Restore**, where supported, and save it safely outside the app.
+>
+> Roam Control has not been discontinued. Further updates regarding availability will be published on the upstream repository.
+
 <p align="center">
   <img src="Documentation/Images/RoamControl-AppIcon-v2-source.png" width="128" height="128" alt="Roam Control app icon">
 </p>
@@ -9,17 +24,18 @@
 </p>
 
 <p align="center">
-  <strong>Current release:</strong> 0.9.2 Build 61 · <strong>Requires:</strong> iOS 27+
+  <strong>Source snapshot:</strong> 0.9.2 Build 61 · <strong>Upstream binary release:</strong> 0.9.9 Build 105 · <strong>Requires:</strong> iOS 27+
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-27%2B-blue" alt="iOS 27+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-orange" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Current-Build%2061-lightgrey" alt="Current Build 61">
+  <img src="https://img.shields.io/badge/Source-0.9.2%20Build%2061-lightgrey" alt="Source 0.9.2 Build 61">
+  <img src="https://img.shields.io/badge/Upstream-0.9.9-lightgrey" alt="Upstream release 0.9.9">
   <img src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0">
 </p>
 
-Roam Control is a source-available SwiftUI app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. It supports fixed locations, walking routes, favourites, history, native on-device pairing and LocalDevVPN-compatible sessions.
+Roam Control is a SwiftUI app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. This repository retains the source-available **0.9.2 Build 61** source snapshot (supporting fixed locations, walking routes, favourites, history, native on-device pairing and LocalDevVPN-compatible sessions) alongside synced upstream documentation and release notes through **0.9.9 Build 105**. Upstream moved to closed-source binary distribution starting from 0.9.3.
 
 ## Screenshots
 
@@ -57,16 +73,16 @@ Roam Control is a source-available SwiftUI app for location-based development, q
 
 ## Install Roam Control
 
-Roam Control is not distributed through the App Store or TestFlight. The current release is **0.9.2 Build 61**. Download the `RoamControl-0.9.2-build61.ipa` attached to the [0.9.2 release](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.2) and sign it with SideStore using your own Apple account.
+Independent IPA distribution of **Roam Control 0.9.9 (Build 105)** has resumed on upstream GitHub Releases (App Store Build 108 and TestFlight availability remain suspended pending clarification from Apple). Download the unsigned IPA from the [0.9.9 release](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.9) and sign it with SideStore or LiveContainer using your own Apple account, or build the retained **0.9.2 Build 61** source snapshot directly in Xcode.
 
-> **Current release:** Build 61 is the recommended release for new installations. Earlier builds remain available for release history and reference.
+> **Latest upstream binary release:** [0.9.9 Build 105](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md) and [Download History](Documentation/DownloadHistory.md)). Earlier releases remain available as historical records.
 
 You will need:
 
 - An iPhone running iOS 27 or newer.
 - Developer Mode enabled.
 - [LocalDevVPN](https://apps.apple.com/app/localdevvpn/id6755608044).
-- SideStore, or Xcode on a Mac.
+- SideStore, LiveContainer, or Xcode on a Mac (for building the retained 0.9.2 Build 61 source).
 
 Read the complete [installation guide](Documentation/Installation.md) before installing. Free Apple accounts remain subject to Apple's app-count and seven-day refresh limits.
 
@@ -88,7 +104,7 @@ Locations, coordinates, searches, favourites, history, walking routes and pairin
 
 Anonymous usage statistics are optional and off by default. When enabled, a narrow first-party sender reports only a fixed set of activity events, app version/build, hashed random installation identifier and fixed failure/scheduler categories to the maintainer-operated service and, in configured beta builds, TelemetryDeck. It never sends locations, searches, routes, pairing data, device names, raw error messages or diagnostic reports. No third-party analytics SDK is embedded.
 
-The public project contains the self-hosted ingestion URL but no ingestion token, TelemetryDeck identifiers or Apple signing team. A checkout therefore sends no statistics unless the builder deliberately supplies a private local configuration.
+The public project contains the self-hosted ingestion URL but no ingestion token, TelemetryDeck identifiers or Apple signing team. A checkout therefore sends no statistics unless the builder deliberately supplies a private local configuration. Separately, upstream binary releases from 0.9.5 onward send one anonymous country install-count request per installation.
 
 Read [Privacy](Documentation/Privacy.md) for the exact event and retention disclosure.
 
@@ -117,14 +133,22 @@ The native engine is a narrow Rust-to-Swift bridge around the MIT-licensed [`ide
 
 ## Documentation
 
+- [Documentation index](Documentation/README.md)
 - [Installation](Documentation/Installation.md)
+- [Historical 0.9.5 Migration & SideStore FAQ](Documentation/Migration095.md)
 - [User guide](Documentation/UserGuide.md)
+- [Using a Personal VPN](Documentation/PersonalVPN.md)
+- [VPN Compatibility](Documentation/VPNCompatibility.md)
+- [Advanced: Self-hosted IKEv2 on Linux](Documentation/SelfHostedIKEv2.md)
+- [Current release (0.9.9)](Documentation/CurrentRelease.md)
+- [Changelog](CHANGELOG.md)
+- [Release history](Documentation/ReleaseHistory.md)
+- [Download history](Documentation/DownloadHistory.md)
 - [Privacy](Documentation/Privacy.md)
 - [Responsible use](Documentation/ResponsibleUse.md)
-- [Build and release guide](Documentation/BuildAndRelease.md)
+- [Build and release guide (0.9.2 source)](Documentation/BuildAndRelease.md)
 - [Regression checklist](Documentation/RegressionChecklist.md)
-- [0.9.2 release notes](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.2)
-- [Current release](Documentation/CurrentRelease.md)
+- [Build 61 notes](Documentation/Build61.md)
 - [Security policy](SECURITY.md)
 - [Third-party notices](Documentation/Licensing/THIRD_PARTY_NOTICES.md)
 
@@ -144,4 +168,4 @@ Roam Control's current source is available under the [Roam Control Source-Availa
 
 Roam Control 0.9.0 Beta 1 was released under the MIT Licence and remains available under those terms. The licence change applies to development after Beta 1 and does not revoke rights already granted for that release.
 
-See [Licensing](Documentation/Licensing/LICENSING.md) for details. Bundled dependencies retain their own licences; see [Third-party notices](Documentation/Licensing/THIRD_PARTY_NOTICES.md).
+See [Licensing](Documentation/Licensing/LICENSING.md) for details. Bundled dependencies retain their own licences; see [Third-party notices](Documentation/Licensing/THIRD_PARTY_NOTICES.md). Upstream binary releases from 0.9.3 onward are distributed under upstream's proprietary software licence, which does not revoke rights validly granted under the historical licences for previously published source snapshots.

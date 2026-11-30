@@ -1,46 +1,66 @@
-# Roam Control 0.9.2 - Build 61
+# Roam Control 0.9.9
 
-Roam Control 0.9.2 Build 61 is the current public release of the source-available SwiftUI app for testing an iPhone's reported location from a clean Apple Maps interface. It supports fixed locations, simulated walking routes, favourites, history and native on-device pairing through LocalDevVPN.
+> [!NOTE]
+> This page reflects the latest upstream binary release from `seanhowarthdev/Roam-Control`.
+> The source code retained in this repository corresponds to **0.9.2 Build 61** (see [Build 61 notes](Build61.md) and [Build and release guide](BuildAndRelease.md)).
 
-## Before installing
+Build 105 is the currently available public release, originally released on 20 October 2026 and restored on 25 November 2026.
 
-- Requires iOS 27 or newer.
-- Requires Developer Mode and LocalDevVPN.
-- This is an unsigned IPA. SideStore signs it with the user's own Apple account.
-- Intended only for development, quality assurance and responsible testing on a device the user owns and controls.
+Build 108 was released on the App Store on 24 November 2026.
 
-Read the [installation guide](Installation.md), [privacy explanation](Privacy.md) and [responsible-use policy](ResponsibleUse.md) before using it.
-
-## Download
-
-Download `RoamControl-0.9.2-build61.ipa` from the [Roam Control 0.9.2 release](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.2).
-
-SHA-256:
-
-`a6dde76eb02a696347be9ccfc3bff34b4a86745c0de7964811363e88fce1890d`
+This was the first official App Store release of Roam Control. It carries forward the features of Build 105 with updated privacy wording for App Store distribution.
 
 ## Highlights
 
-- Search for a place, enter coordinates or tap the map.
-- Start and update a fixed reported location without restarting the connection.
-- Preview and simulate Apple Maps walking routes.
-- Pause, resume, reverse or redirect an active walk.
-- Save favourites and revisit recent locations.
-- Recover safely after an interrupted session.
-- Choose light, dark or automatic appearance and multiple map styles.
-- Optionally share a small, fixed set of anonymous usage statistics; sharing is off by default.
-- Copy fixed connection and scheduler states for troubleshooting without including location or pairing data in telemetry.
+Roam Control 0.9.9 introduces ten interface languages, improved map and route handling, custom Walking/Cycling/Driving speeds, connection recovery refinements and interface improvements.
 
-## Build 61 pairing change
+- **Languages:** English, Hebrew, Arabic, Simplified Chinese, Traditional Chinese, Japanese, Vietnamese, French, German and Spanish, plus System Default. Language changes apply immediately. Arabic and Hebrew support right-to-left layouts.
+- **Maps and routes:** improved map controls, coordinate compatibility and handling of routes and route errors.
+- **Custom movement speeds:** adjustable movement settings, refined driving behaviour and route estimates, and a live walking-speed display.
+- **Connection recovery:** improved detection and recovery while iOS permits execution. Automatic restart cannot be guaranteed while the app is suspended or terminated.
+- **Interface:** improved language picker, recovery presentation and localisation of app messages.
 
-Build 61 removes pairing's dependency on successful BGTaskScheduler registration or submission. The RPPairing listener starts directly when a pairing attempt begins, allowing pairing to continue when SideStore re-signing changes the runtime bundle identifier and it no longer matches the permitted background-task identifier in the IPA.
+For detailed changes, see [CHANGELOG.md](../CHANGELOG.md).
 
-A UIKit background-task assertion covers the brief transition to Settings while pairing. Scheduler configuration remains available for diagnostics, and pairing cleanup still occurs on success, failure, cancellation or timeout.
+## Release requirements
 
-Build 61 was initially published as a Preview for wider SideStore testing. Following successful real-world testing, it was promoted to the main Roam Control 0.9.2 release.
+- Requires iOS 27 or newer.
+- Developer Mode remains required for device pairing.
+- LocalDevVPN remains required for local pairing connectivity.
+- Build 105 requires SideStore, LiveContainer or another compatible sideloading method.
+- Build 108 was distributed without requiring SideStore, LiveContainer or IPA signing.
+- Intended for development, quality assurance and responsible personal testing on an iPhone you own or control.
 
-## Distribution constraints
+> [!IMPORTANT]
+> **Distribution update - 25 November 2026**
+>
+> Roam Control was released on the App Store on 24 November 2026. Following a subsequent re-evaluation by Apple, App Store and TestFlight availability have been disabled.
+>
+> The previously released Roam Control 0.9.9 (Build 105) IPA is available again for independent sideloading through [GitHub Releases](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.9). This is an existing release, not a new update.
+>
+> Apple has been contacted and clarification is pending.
+>
+> **Do not unnecessarily delete or uninstall your existing Roam Control installation.** Migration to the App Store remains suspended. Build 105 is available for independent sideloading.
+>
+> Existing users are encouraged to create a backup through **Settings > Backup & Restore**, where supported, and save it safely outside the app.
+>
+> Roam Control has not been discontinued. Further updates regarding availability will be published here.
 
-SideStore and free Apple accounts are subject to Apple's app-count and seven-day refresh limits. Pairing and location sessions require a physical iPhone; the simulator supports interface testing only.
 
-Please report ordinary bugs with the issue template and security problems through a private GitHub security advisory.
+## Availability
+
+[Download Roam Control 0.9.9 (Build 105)](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.9).
+
+Build 108 is no longer available for new downloads through the App Store.
+
+See the [Installation Guide](Installation.md) for current guidance.
+
+## Continuing features
+
+Fixed locations, Walking/Driving/Cycling routes, manual routes, Joystick movement, GPX import/export, favourites, history, pairing, connection diagnostics and Stop & Restore remain available.
+
+## Support and safety
+
+Read [Installation](Installation.md), [Privacy](Privacy.md) and [Responsible Use](ResponsibleUse.md). Report bugs through GitHub Issues and security concerns through a private security advisory.
+
+Location simulation can affect other apps. Restore the real location before using navigation, emergency, safety or location-sharing features.

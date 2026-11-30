@@ -8,7 +8,7 @@ Security fixes are currently made against the latest public release only.
 
 Please use GitHub's **Report a vulnerability** private security-advisory flow when it is available on the repository. Do not post exploitable details in a public issue.
 
-Include concise reproduction steps and the affected version/build. Never attach a real RPPairing file, pairing PIN, certificate, provisioning profile, Apple credential or unredacted diagnostics. A maintainer may ask for additional non-sensitive details privately.
+Include concise reproduction steps and the affected version/build. Never attach a real pairing record, pairing PIN, certificate, provisioning profile, Apple credential or unredacted diagnostics. A maintainer may ask for additional non-sensitive details privately.
 
 Ordinary crashes, interface problems and connection failures that do not expose sensitive information can use the public bug-report template.
 

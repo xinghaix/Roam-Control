@@ -64,6 +64,20 @@ When the iPhone is using 4G or 5G:
 
 Only startup needs this temporary change. After the secure location session is active, it can continue while mobile data is back on.
 
+## Using another VPN at the same time
+
+LocalDevVPN can remain connected while a separate VPN uses the **Personal VPN** section of iOS.
+
+This has been tested with several commercial VPN apps and with a self-hosted IKEv2 server.
+
+A separate internet VPN is optional and is not required for normal Roam Control use.
+
+See:
+
+- [Using a Personal VPN with Roam Control](PersonalVPN.md)
+- [VPN Compatibility](VPNCompatibility.md)
+- [Advanced: Self-hosted IKEv2 on Linux](SelfHostedIKEv2.md)
+
 ## Walking routes
 
 1. Choose a destination.
@@ -116,15 +130,15 @@ Settings offers automatic, light and dark appearance plus standard, satellite an
 
 ## Background sessions
 
-An active location session uses an iOS continued-processing task so it can remain reliable while Roam Control is in the background. iOS shows this task in the Dynamic Island and controls its presentation. You can swipe it up to keep it compact, but Roam Control continues to report task progress so iOS can keep the session running reliably.
+An active location session is designed to remain reliable while Roam Control is in the background. iOS shows this task in the Dynamic Island and controls its presentation. You can swipe it up to keep it compact, but Roam Control continues to report task progress so iOS can keep the session running reliably.
 
 ## Anonymous usage statistics
 
 The final introduction page shows **Share Anonymous Usage Statistics** before setup completes. It is off by default and sends nothing unless you choose to switch it on. The choice can be changed at any time under **Settings → Privacy**.
 
-When enabled, Roam Control reports only a small fixed list of activity counts: the app opening or returning to the foreground, app version/build, completed onboarding or pairing, starting a fixed or walking session, updating an already-active location, connection-help prompts, manual retries and successful sessions after retry, and fixed failure-stage, scheduler-reason, operation and recoverable/terminal categories (pairing, location or restoration). No raw error messages are sent. Roam Control adds an event time for its self-hosted service; TelemetryDeck adds its own approximate event time. Roam Control never includes coordinates, place names, searches, favourites, history, routes, pairing records, PINs, Apple ID, device name or diagnostics.
+When enabled, Roam Control reports only a small fixed list of activity counts: the app opening or returning to the foreground, app version/build, completed onboarding or pairing, starting a fixed or walking session, updating an already-active location, connection-help prompts, manual retries and successful sessions after retry, and fixed failure-stage, operation and recoverable/terminal categories (pairing, location or restoration). No raw error messages are sent. In Roam Control 0.9.4 and later, these events are sent only to Roam Control's self-hosted service. Roam Control 0.9.3 and earlier also send the same consent-gated events to TelemetryDeck. Roam Control never includes coordinates, place names, searches, favourites, history, routes, pairing records, PINs, Apple ID, device name or diagnostics.
 
-A random installation identifier is stored in local app storage and irreversibly hashed before sending. No per-launch session identifier is sent. Turning sharing off stops new reporting, cancels in-progress requests where possible and removes the local identifier, but it cannot withdraw anonymous events already received by either service. Configured beta builds send the same fixed event in parallel to Roam Control's maintainer-operated service and TelemetryDeck. The self-hosted HTTPS service necessarily receives ordinary connection metadata such as the source IP address, although it is not included in the event body. Daily maintenance deletes events older than 90 days from the live SQLite database; no fixed deletion schedule is promised for database backups or web-server access logs. TelemetryDeck says it does not store IP addresses and may retain anonymous events for roughly 7–10 years without guaranteeing an exact deletion date. Counts therefore describe participating installations rather than every installation.
+A random installation identifier is stored in local app storage and irreversibly hashed before sending. No per-launch session identifier is sent. Turning sharing off stops new reporting, cancels in-progress requests where possible and removes the local identifier, but it cannot withdraw anonymous events already received by the destination or destinations used by that installed version. In Roam Control 0.9.4 and later, anonymous statistics are sent only to Roam Control's maintainer-operated self-hosted service. Roam Control 0.9.3 and earlier also send the same consent-gated events to TelemetryDeck. The self-hosted HTTPS service necessarily receives ordinary connection metadata such as the source IP address, although it is not included in the event body. Daily maintenance deletes events older than 90 days from the live SQLite database; no fixed deletion schedule is promised for database backups or web-server access logs. For users running Roam Control 0.9.3 or earlier, TelemetryDeck states that it does not store IP addresses and may retain anonymous events for roughly 7–10 years without guaranteeing an exact deletion date. Counts therefore describe participating installations rather than every installation.
 
 Open **Settings → Privacy → What Is Shared** for the same disclosure inside the app. The complete policy is in [Privacy](Privacy.md).
 
@@ -138,6 +152,20 @@ Open **Settings → Privacy → What Is Shared** for the same disclosure inside 
 - Resetting Roam Control does not uninstall or reconfigure LocalDevVPN.
 
 ## Troubleshooting
+
+### Pairing notification does not appear in LiveContainer (legacy)
+
+> [!NOTE]
+> This guidance applies to independently sideloaded installations.
+> [Roam Control 0.9.9 (Build 105)](https://github.com/seanhowarthdev/Roam-Control/releases/tag/v0.9.9) is available for independent sideloading. App Store and TestFlight availability remain suspended.
+> Keep your existing installation and save backups safely outside the app.
+> See the [Installation Guide](Installation.md) for current availability.
+
+For LiveContainer installs, enable **Fix Local Notifications** for Roam Control before its first run:
+
+**LiveContainer → Apps → long-press Roam Control → App Settings → Fix Local Notifications → On**
+
+LiveContainer may relay the notification with sandbox or container-style details. Tapping it should still return to the correct Roam Control instance and allow pairing to continue normally.
 
 ### LocalDevVPN says Connected, but Roam Control cannot find the iPhone
 
