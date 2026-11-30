@@ -38,7 +38,6 @@ final class AppModel {
     let onDevicePairing: OnDevicePairingCoordinator
     let deviceSession: LocalDeviceSessionCoordinator
     let updateCoordinator: ReleaseUpdateCoordinator
-    let localDevVPNInstallURL = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
 
     init(
         pairingService: any PairingService = SecurePairingService(),
@@ -353,10 +352,6 @@ final class AppModel {
         deviceSession.stop()
     }
 
-    func handleOpenURL(_ url: URL) {
-        deviceSession.handleOpenURL(url)
-    }
-
     var availableUpdate: PublishedRelease? {
         updateCoordinator.pendingAutomaticUpdate
     }
@@ -412,7 +407,7 @@ final class AppModel {
             } else {
                 connectionState = .notConfigured
             }
-        case .openingLocalDevVPN, .discovering, .connecting, .stopping:
+        case .startingTunnel, .discovering, .connecting, .stopping:
             connectionState = .connecting
         case .active(let target):
             connectionState = .active

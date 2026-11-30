@@ -1,0 +1,12 @@
+#!name=Roam Control Local Tunnel
+#!desc=将 10.7.0.1/32 的本机开发者服务流量反射回本机，用于替代 LocalDevVPN（需 Loon 3.5.3 Build 1007+）
+#!author=Roam Control
+#!tag=Developer
+#!loon_version=3.5.3(1007)
+
+[General]
+ipv6-vif = off
+include-tun = 10.7.0.1/32
+
+[IP Rewrite]
+10.7.0.1 = reflect

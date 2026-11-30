@@ -38,10 +38,6 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>localdevvpn</string>
-	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBonjourServices</key>
@@ -50,7 +46,7 @@
 		<string>_remotepairing._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Roam Control uses the local network to securely pair with and control this iPhone through LocalDevVPN.</string>
+	<string>Roam Control uses the local network to securely pair with and control this iPhone through its built-in local VPN tunnel.</string>
 	<key>UIBackgroundModes</key>
 	<array><string>location</string></array>
 	<key>NSLocationWhenInUseUsageDescription</key>

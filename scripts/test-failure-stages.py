@@ -35,7 +35,8 @@ for message in messages:
 
 checks += [
     'precondition(FailureStage.classify("The iPhone rejected the saved pairing session.", fallback: .locationUnknown) == .pairVerification)',
-    'precondition(FailureStage.classify("LocalDevVPN did not open the secure tunnel in time.", fallback: .locationUnknown) == .tunnelConnection)',
+    'precondition(FailureStage.classify("The local device tunnel did not open the secure tunnel in time.", fallback: .locationUnknown) == .tunnelConnection)',
+    'precondition(FailureStage.classify("Roam Control could not start its built-in VPN tunnel.", fallback: .locationUnknown) == .vpnConnection)',
     'precondition(FailureStage.classify("The iPhone ended the active location session.", fallback: .locationUnknown) == .locationActiveWrite)',
     'precondition(FailureStage.classify("Roam Control could not securely store the new pairing.", fallback: .pairingUnknown) == .pairingStorage)',
     'precondition(FailureStage.classify("private device name PIN 123456 coordinates 51.5,-0.1", fallback: .locationUnknown) == .locationUnknown)',

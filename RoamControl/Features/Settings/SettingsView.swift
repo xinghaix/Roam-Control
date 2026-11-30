@@ -39,6 +39,18 @@ struct SettingsView: View {
 
                 Section("Device") {
                     NavigationLink {
+                        BuiltInTunnelSettingsView()
+                            .environment(appModel)
+                    } label: {
+                        HStack {
+                            Label("Built-in VPN Tunnel", systemImage: "lock.shield")
+                            Spacer()
+                            Text(appModel.deviceSession.builtInTunnel.statusTitle)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    NavigationLink {
                         ConnectionHealthView()
                             .environment(appModel)
                     } label: {
@@ -122,7 +134,7 @@ struct SettingsView: View {
                         isConfirmingReset = true
                     }
                 } footer: {
-                    Text("This clears the pairing record and local app settings, then shows onboarding again. It does not remove or change LocalDevVPN.")
+                    Text("This clears the pairing record and local app settings, disconnects the built-in VPN tunnel, and shows onboarding again.")
                 }
             }
             .navigationTitle("Settings")
