@@ -1,0 +1,326 @@
+import CoreLocation
+import Foundation
+
+/// Serializable saved place entry matching `LocationTarget`'s fields so backups
+/// remain self-contained and cleanly convertible to/from `LocationTarget`.
+struct BackupLocation: Codable, Hashable, Identifiable, Sendable {
+    let name: String
+    let subtitle: String
+    let latitude: Double
+    let longitude: Double
+
+    var id: String {
+        "\(latitude.bitPattern)-\(longitude.bitPattern)"
+    }
+
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    var hasValidCoordinate: Bool {
+        latitude.isFinite
+            && longitude.isFinite
+            && (-90.0...90.0).contains(latitude)
+            && (-180.0...180.0).contains(longitude)
+    }
+}
+
+/// Portable Roam Control backup archive (0.9.4 / 0.9.5 / 0.9.9).
+///
+/// Includes favourites, location history, and supported user preferences.
+/// Explicitly EXCLUDES pairing records, active/interrupted session recovery
+/// state, and any analytics/diagnostics identity.
+struct RoamControlBackup: Codable, Equatable, Sendable {
+    /// Schema v1 corresponds to 0.9.4 backups (without routeUnit/movementSpeeds/languageCode).
+    /// Schema v2 corresponds to 0.9.5–0.9.9 backups.
+    static let minimumSupportedSchemaVersion = 1
+    static let currentSchemaVersion = 2
+    static let maximumSupportedSchemaVersion = 2
+
+    static let validAppearanceRawValues: Set<String> = ["automatic", "light", "dark"]
+    static let validMapDisplayStyleRawValues: Set<String> = ["standard", "satellite", "hybrid"]
+
+    let schemaVersion: Int
+    let createdAt: Date
+    let favourites: [BackupLocation]
+    let history: [BackupLocation]
+    let appearanceRawValue: String
+    let mapDisplayStyleRawValue: String
+    let routeUnitRawValue: String?
+    let locationCompatibilityRawValue: String?
+    let movementSpeeds: MovementSpeedPreferences?
+    let languageCode: String?
+
+    init(
+        schemaVersion: Int = RoamControlBackup.currentSchemaVersion,
+        createdAt: Date = Date(),
+        favourites: [BackupLocation],
+        history: [BackupLocation],
+        appearanceRawValue: String,
+        mapDisplayStyleRawValue: String,
+        routeUnitRawValue: String? = nil,
+        locationCompatibilityRawValue: String? = nil,
+        movementSpeeds: MovementSpeedPreferences? = nil,
+        languageCode: String? = nil
+    ) {
+        self.schemaVersion = schemaVersion
+        self.createdAt = createdAt
+        self.favourites = favourites
+        self.history = history
+        self.appearanceRawValue = appearanceRawValue
+        self.mapDisplayStyleRawValue = mapDisplayStyleRawValue
+        self.routeUnitRawValue = routeUnitRawValue
+        self.locationCompatibilityRawValue = locationCompatibilityRawValue
+        self.movementSpeeds = movementSpeeds
+        self.languageCode = languageCode
+    }
+
+    /// Resolved location compatibility preference (graceful default `.automatic` for older backups).
+    var resolvedLocationCompatibility: LocationCompatibilityMode {
+        guard let raw = locationCompatibilityRawValue,
+              let mode = LocationCompatibilityMode(rawValue: raw)
+        else {
+            return .automatic
+        }
+        return mode
+    }
+
+    /// Resolved route unit preference (graceful locale default for 0.9.4 backups missing `routeUnitRawValue`).
+    func resolvedRouteUnit(for locale: Locale = .current) -> RouteUnitPreference {
+        guard let raw = routeUnitRawValue,
+              let unit = RouteUnitPreference(rawValue: raw)
+        else {
+            return RouteUnitPreference.defaultForLocale(locale)
+        }
+        return unit
+    }
+
+    /// Resolved custom movement speeds (graceful `.default` for older backups missing `movementSpeeds`).
+    var resolvedMovementSpeeds: MovementSpeedPreferences {
+        movementSpeeds ?? .default
+    }
+
+    /// Resolved interface language (graceful `.system` for older backups missing `languageCode`).
+    var resolvedLanguage: AppLanguage {
+        guard let code = languageCode,
+              let language = AppLanguage(rawValue: code)
+        else {
+            return .system
+        }
+        return language
+    }
+}
+
+/// Typed validation and serialization errors for `BackupCodec`.
+enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
+    case emptyData
+    case invalidJSON(String)
+    case unsupportedSchemaVersion(Int)
+    case invalidAppearance(String)
+    case invalidMapDisplayStyle(String)
+    case invalidRouteUnit(String)
+    case invalidLocationCompatibility(String)
+    case invalidLanguageCode(String)
+    case invalidLocationCoordinate(section: String, index: Int)
+    case invalidMovementSpeed(mode: RouteMovementMode, value: Double)
+
+    var errorDescription: String? {
+        switch self {
+        case .emptyData:
+            "The selected backup file is empty."
+        case .invalidJSON(let detail):
+            "The backup file could not be decoded (\(detail))."
+        case .unsupportedSchemaVersion(let version):
+            "Backup schema version \(version) is not supported by this version of Roam Control."
+        case .invalidAppearance(let value):
+            "The backup contains an unrecognised appearance preference (\(value))."
+        case .invalidMapDisplayStyle(let value):
+            "The backup contains an unrecognised map display style (\(value))."
+        case .invalidRouteUnit(let value):
+            "The backup contains an unrecognised route unit preference (\(value))."
+        case .invalidLocationCompatibility(let value):
+            "The backup contains an unrecognised location compatibility mode (\(value))."
+        case .invalidLanguageCode(let value):
+            "The backup contains an unrecognised language code (\(value))."
+        case .invalidLocationCoordinate(let section, let index):
+            "The backup contains an invalid coordinate in \(section) at item \(index + 1)."
+        case .invalidMovementSpeed(let mode, let value):
+            "The backup contains an out-of-range \(mode.defaultTitle.lowercased()) speed (\(value) m/s)."
+        }
+    }
+}
+
+/// Validates, encodes, and decodes `RoamControlBackup` JSON archives.
+enum BackupCodec: Sendable {
+    /// Validates and encodes `backup` into pretty-printed UTF-8 JSON with ISO-8601 dates.
+    static func encode(_ backup: RoamControlBackup) throws -> Data {
+        try validate(backup)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            return try encoder.encode(backup)
+        } catch {
+            throw BackupCodecError.invalidJSON(error.localizedDescription)
+        }
+    }
+
+    /// Decodes and strictly validates a Roam Control backup archive.
+    ///
+    /// Gracefully accepts older v1 (0.9.4) backups where `routeUnitRawValue`,
+    /// `locationCompatibilityRawValue`, `movementSpeeds`, or `languageCode` are absent.
+    static func decode(data: Data) throws -> RoamControlBackup {
+        guard !data.isEmpty else {
+            throw BackupCodecError.emptyData
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let string = try container.decode(String.self)
+
+            let fractionalFormatter = ISO8601DateFormatter()
+            fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = fractionalFormatter.date(from: string) {
+                return date
+            }
+
+            let standardFormatter = ISO8601DateFormatter()
+            standardFormatter.formatOptions = [.withInternetDateTime]
+            if let date = standardFormatter.date(from: string) {
+                return date
+            }
+
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid ISO-8601 date string: \(string)"
+            )
+        }
+
+        let raw: RawBackupPayload
+        do {
+            raw = try decoder.decode(RawBackupPayload.self, from: data)
+        } catch {
+            throw BackupCodecError.invalidJSON(error.localizedDescription)
+        }
+
+        // Strictly validate raw movement speed bounds before constructing clamped MovementSpeedPreferences.
+        let validatedSpeeds: MovementSpeedPreferences?
+        if let rawSpeeds = raw.movementSpeeds {
+            let walking = rawSpeeds.walkingSpeedMetresPerSecond
+                ?? RouteMovementMode.walking.defaultSpeedMetresPerSecond
+            let cycling = rawSpeeds.cyclingSpeedMetresPerSecond
+                ?? RouteMovementMode.cycling.defaultSpeedMetresPerSecond
+            let driving = rawSpeeds.drivingSpeedMetresPerSecond
+                ?? RouteMovementMode.driving.defaultSpeedMetresPerSecond
+
+            guard walking.isFinite, RouteMovementMode.walking.speedRange.contains(walking) else {
+                throw BackupCodecError.invalidMovementSpeed(mode: .walking, value: walking)
+            }
+            guard cycling.isFinite, RouteMovementMode.cycling.speedRange.contains(cycling) else {
+                throw BackupCodecError.invalidMovementSpeed(mode: .cycling, value: cycling)
+            }
+            guard driving.isFinite, RouteMovementMode.driving.speedRange.contains(driving) else {
+                throw BackupCodecError.invalidMovementSpeed(mode: .driving, value: driving)
+            }
+
+            validatedSpeeds = MovementSpeedPreferences(
+                walkingSpeedMetresPerSecond: walking,
+                cyclingSpeedMetresPerSecond: cycling,
+                drivingSpeedMetresPerSecond: driving
+            )
+        } else {
+            validatedSpeeds = nil
+        }
+
+        let backup = RoamControlBackup(
+            schemaVersion: raw.schemaVersion,
+            createdAt: raw.createdAt,
+            favourites: raw.favourites,
+            history: raw.history,
+            appearanceRawValue: raw.appearanceRawValue,
+            mapDisplayStyleRawValue: raw.mapDisplayStyleRawValue,
+            routeUnitRawValue: raw.routeUnitRawValue,
+            locationCompatibilityRawValue: raw.locationCompatibilityRawValue,
+            movementSpeeds: validatedSpeeds,
+            languageCode: raw.languageCode
+        )
+
+        try validate(backup)
+        return backup
+    }
+
+    /// Validates all structural, schema, enum, coordinate, and speed invariants.
+    static func validate(_ backup: RoamControlBackup) throws {
+        let supportedRange =
+            RoamControlBackup.minimumSupportedSchemaVersion...RoamControlBackup.maximumSupportedSchemaVersion
+        guard supportedRange.contains(backup.schemaVersion) else {
+            throw BackupCodecError.unsupportedSchemaVersion(backup.schemaVersion)
+        }
+
+        guard RoamControlBackup.validAppearanceRawValues.contains(backup.appearanceRawValue) else {
+            throw BackupCodecError.invalidAppearance(backup.appearanceRawValue)
+        }
+
+        guard RoamControlBackup.validMapDisplayStyleRawValues.contains(backup.mapDisplayStyleRawValue) else {
+            throw BackupCodecError.invalidMapDisplayStyle(backup.mapDisplayStyleRawValue)
+        }
+
+        if let routeUnit = backup.routeUnitRawValue,
+           RouteUnitPreference(rawValue: routeUnit) == nil
+        {
+            throw BackupCodecError.invalidRouteUnit(routeUnit)
+        }
+
+        if let compatibility = backup.locationCompatibilityRawValue,
+           LocationCompatibilityMode(rawValue: compatibility) == nil
+        {
+            throw BackupCodecError.invalidLocationCompatibility(compatibility)
+        }
+
+        if let languageCode = backup.languageCode,
+           AppLanguage(rawValue: languageCode) == nil
+        {
+            throw BackupCodecError.invalidLanguageCode(languageCode)
+        }
+
+        for (index, location) in backup.favourites.enumerated() where !location.hasValidCoordinate {
+            throw BackupCodecError.invalidLocationCoordinate(section: "favourites", index: index)
+        }
+
+        for (index, location) in backup.history.enumerated() where !location.hasValidCoordinate {
+            throw BackupCodecError.invalidLocationCoordinate(section: "history", index: index)
+        }
+
+        if let speeds = backup.movementSpeeds {
+            for mode in RouteMovementMode.allCases {
+                let speed = speeds.speed(for: mode)
+                guard speed.isFinite, mode.speedRange.contains(speed) else {
+                    throw BackupCodecError.invalidMovementSpeed(mode: mode, value: speed)
+                }
+            }
+        }
+    }
+
+    // MARK: - Private Raw Decoding Models
+
+    private struct RawMovementSpeeds: Decodable {
+        let walkingSpeedMetresPerSecond: Double?
+        let cyclingSpeedMetresPerSecond: Double?
+        let drivingSpeedMetresPerSecond: Double?
+    }
+
+    private struct RawBackupPayload: Decodable {
+        let schemaVersion: Int
+        let createdAt: Date
+        let favourites: [BackupLocation]
+        let history: [BackupLocation]
+        let appearanceRawValue: String
+        let mapDisplayStyleRawValue: String
+        let routeUnitRawValue: String?
+        let locationCompatibilityRawValue: String?
+        let movementSpeeds: RawMovementSpeeds?
+        let languageCode: String?
+    }
+}
