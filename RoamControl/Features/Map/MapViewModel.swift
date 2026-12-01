@@ -50,6 +50,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     private var programmaticCameraGraceUntil: Date = .distantPast
     @ObservationIgnored
     private var userGestureCooldownUntil: Date = .distantPast
+    @ObservationIgnored
+    var realLocationDisplayMapper: (@MainActor (CLLocationCoordinate2D) -> CLLocationCoordinate2D)?
 
     override init() {
         cameraPosition = .automatic
@@ -921,10 +923,11 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     private func center(on location: CLLocation) {
+        let displayCenter = realLocationDisplayMapper?(location.coordinate) ?? location.coordinate
         programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
         cameraPosition = .region(
             MKCoordinateRegion(
-                center: location.coordinate,
+                center: displayCenter,
                 span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
             )
         )

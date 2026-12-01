@@ -231,6 +231,9 @@ struct HomeView: View {
             }
         }
         .task {
+            mapModel.realLocationDisplayMapper = { [weak appModel] coordinate in
+                appModel?.mapDisplayCoordinateForRealLocation(coordinate) ?? coordinate
+            }
             await appModel.restorePairingStatus()
             if let interruptedLocation = appModel.interruptedSession?.lastReportedLocation {
                 mapModel.center(on: interruptedLocation)
@@ -318,6 +321,9 @@ struct HomeView: View {
             )
         }
         .onChange(of: appModel.movementSpeeds) { _, newSpeeds in
+            walkingSimulation.highSpeedUnlocked = newSpeeds.isHighSpeedUnlocked
+            walkingSimulation.naturalSpeedVariationEnabled = newSpeeds.isNaturalSpeedVariationEnabled
+            joystickController.highSpeedUnlocked = newSpeeds.isHighSpeedUnlocked
             guard walkingSimulation.phase == .idle, walkingSimulation.plannedRoute != nil else { return }
             walkingSimulation.targetSpeedMetresPerSecond = newSpeeds.speed(for: walkingSimulation.mode)
         }
@@ -331,7 +337,7 @@ struct HomeView: View {
             guard let destination = walkingRoutePlanner.destination else { return }
             if destination.id != selectedLocationID {
                 walkingSimulation.reset()
-                walkingRoutePlanner.clear()
+                walkingRoutePlanner.clearPlannedPreviewPreservingStops()
             }
         }
         .onChange(of: mapModel.isFindingRealLocation) { _, isFindingRealLocation in
@@ -429,6 +435,12 @@ struct HomeView: View {
                                 }
                             }
 
+                            ForEach(Array(route.intermediateStopCoordinates.enumerated()), id: \.offset) { index, stopCoord in
+                                Annotation(AppLocalization.format("Stop %lld", index + 1), coordinate: stopCoord) {
+                                    ManualWaypointDot(index: index + 1, tint: .indigo)
+                                }
+                            }
+
                             if let endCoord = route.endCoordinate {
                                 let endName = walkingSimulation.destination?.name
                                     ?? walkingRoutePlanner.destination?.name
@@ -472,6 +484,17 @@ struct HomeView: View {
                             if let fixedDest = walkingRoutePlanner.fixedDestination {
                                 Annotation(fixedDest.name, coordinate: fixedDest.coordinate) {
                                     RouteEndpointBadge(kind: .end)
+                                }
+                            }
+                        }
+
+                        if walkingRoutePlanner.plannedRoute == nil,
+                           !walkingRoutePlanner.isDrawingManualRoute,
+                           !walkingRoutePlanner.intermediateStops.isEmpty
+                        {
+                            ForEach(Array(walkingRoutePlanner.intermediateStops.enumerated()), id: \.offset) { index, stop in
+                                Annotation(AppLocalization.format("Stop %lld", index + 1), coordinate: stop.coordinate) {
+                                    ManualWaypointDot(index: index + 1, tint: .indigo)
                                 }
                             }
                         }
@@ -835,6 +858,9 @@ struct HomeView: View {
                 isPaired: isPaired,
                 unit: appModel.routeUnit,
                 locale: appModel.resolvedLocale,
+                speedRange: RouteMovementMode.walking.minSpeedMetresPerSecond...RouteMovementMode.driving.maxSpeedMetresPerSecond(
+                    highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked
+                ),
                 onVectorChange: { dx, dy in
                     joystickController.updateVector(dx: dx, dy: dy)
                 },
@@ -895,7 +921,9 @@ struct HomeView: View {
                         route: walkingSimulation.plannedRoute ?? route,
                         mode: newMode,
                         destination: walkingSimulation.destination ?? destination,
-                        targetSpeed: appModel.speed(for: newMode)
+                        targetSpeed: appModel.speed(for: newMode),
+                        highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+                        naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
                     )
                 },
                 onSpeedChange: { speed in
@@ -956,10 +984,13 @@ struct HomeView: View {
                 isRecoveringConnection: appModel.deviceSession.isRecoveringConnection,
                 isCoordinateCorrectionActive: appModel.isCoordinateCorrectionActive,
                 willApplyCoordinateCorrection: willSelectedLocationApplyCoordinateCorrection,
+                locationCompatibilityMode: appModel.locationCompatibilityMode,
                 selectedMovementMode: Binding(
                     get: { walkingRoutePlanner.selectedMode },
                     set: { walkingRoutePlanner.selectedMode = $0 }
                 ),
+                intermediateStops: walkingRoutePlanner.intermediateStops,
+                canAddSelectedAsStop: mapModel.selectedLocation.map(walkingRoutePlanner.canAddIntermediateStop) ?? false,
                 isPreviewingRoute: walkingRoutePlanner.isLoading,
                 routeError: walkingRoutePlanner.errorMessage,
                 onToggleFavourite: {
@@ -968,10 +999,21 @@ struct HomeView: View {
                 },
                 onClearSelection: {
                     walkingSimulation.reset()
-                    walkingRoutePlanner.clear()
+                    walkingRoutePlanner.clearPlannedPreviewPreservingStops()
                     mapModel.clearSelectedLocation()
                 },
                 onPreviewRoute: previewSelectedRoute,
+                onAddSelectedAsStop: {
+                    guard let target = mapModel.selectedLocation else { return }
+                    walkingRoutePlanner.addIntermediateStop(target)
+                    mapModel.clearSelectedLocation()
+                },
+                onRemoveIntermediateStop: { index in
+                    walkingRoutePlanner.removeIntermediateStop(at: index)
+                },
+                onClearIntermediateStops: {
+                    walkingRoutePlanner.clearIntermediateStops()
+                },
                 onDrawManualRoute: startManualRouteDrawing,
                 onImportGPX: {
                     isShowingGPXImporter = true
@@ -987,6 +1029,19 @@ struct HomeView: View {
                     shouldClearLocationAfterRestoration = true
                     mapModel.stopFollowingSimulatedLocation()
                     appModel.stopLocationSession()
+                },
+                onChangeCompatibilityMode: { mode in
+                    appModel.setLocationCompatibilityMode(mode)
+                },
+                onToggleManualCoordinateDatum: {
+                    guard let current = mapModel.selectedLocation else { return }
+                    let toggledSource: CoordinateSource =
+                        current.coordinateSource == .manualCoordinates ? .mapSelection : .manualCoordinates
+                    let updated = current.withCoordinateSource(toggledSource)
+                    mapModel.selectedLocation = updated
+                    if isLocationSessionActive, appModel.activeDisplayTarget?.id == current.id {
+                        _ = appModel.updateSimulatedLocation(updated, recordHistory: false)
+                    }
                 },
                 onOpenPairingSetup: {
                     isShowingDeviceSetup = true
@@ -1021,7 +1076,9 @@ struct HomeView: View {
                     route: route,
                     mode: mode,
                     destination: target,
-                    targetSpeed: appModel.speed(for: mode)
+                    targetSpeed: appModel.speed(for: mode),
+                    highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+                    naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
                 )
                 mapModel.show(route)
             }
@@ -1047,29 +1104,51 @@ struct HomeView: View {
             route: result.route,
             mode: mode,
             destination: result.destination,
-            targetSpeed: appModel.speed(for: mode)
+            targetSpeed: appModel.speed(for: mode),
+            highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+            naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
         )
         mapModel.show(result.route)
     }
 
     private func importGPXFile(from url: URL) {
         guard let result = walkingRoutePlanner.importGPX(from: url) else { return }
-        let mode = walkingRoutePlanner.selectedMode
+        let recordedSpeed = walkingRoutePlanner.importedGPXRecordedSpeedMetresPerSecond
+        let mode: RouteMovementMode
+        if let recordedSpeed {
+            if recordedSpeed > RouteMovementMode.cycling.maxSpeedMetresPerSecond {
+                mode = .driving
+            } else if recordedSpeed > RouteMovementMode.walking.maxSpeedMetresPerSecond {
+                mode = .cycling
+            } else {
+                mode = walkingRoutePlanner.selectedMode
+            }
+            walkingRoutePlanner.selectedMode = mode
+        } else {
+            mode = walkingRoutePlanner.selectedMode
+        }
+        let initialSpeed = recordedSpeed ?? appModel.speed(for: mode)
         mapModel.selectedLocation = result.destination
         walkingSimulation.prepare(
             route: result.route,
             mode: mode,
             destination: result.destination,
-            targetSpeed: appModel.speed(for: mode)
+            targetSpeed: initialSpeed,
+            highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+            naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
         )
         mapModel.show(result.route)
     }
 
     private func exportRouteAsGPX(route: PlannedRoute, name: String) {
         do {
+            let exportSpeed = walkingSimulation.targetSpeedMetresPerSecond > 0
+                ? walkingSimulation.targetSpeedMetresPerSecond
+                : appModel.speed(for: walkingSimulation.mode)
             let gpxData = try GPXRouteCodec.export(
                 coordinates: route.coordinates,
-                name: name
+                name: name,
+                speedMetresPerSecond: exportSpeed
             )
             let sanitizedName = sanitizedGPXFilename(from: name)
             let url = FileManager.default.temporaryDirectory
@@ -1106,15 +1185,18 @@ struct HomeView: View {
         } else if let selected = mapModel.selectedLocation {
             startTarget = selected
         } else if let realCoordinate = mapModel.lastKnownRealLocationCoordinate {
+            let displayCoordinate = appModel.mapDisplayCoordinateForRealLocation(realCoordinate)
+            let wasMappedToGCJ = displayCoordinate.latitude != realCoordinate.latitude
+                || displayCoordinate.longitude != realCoordinate.longitude
             startTarget = LocationTarget(
                 name: AppLocalization.string("Current Location"),
                 subtitle: BiDiIsolation.isolateCoordinate(
-                    latitude: realCoordinate.latitude,
-                    longitude: realCoordinate.longitude
+                    latitude: displayCoordinate.latitude,
+                    longitude: displayCoordinate.longitude
                 ),
-                latitude: realCoordinate.latitude,
-                longitude: realCoordinate.longitude,
-                coordinateSource: .mapSelection
+                latitude: displayCoordinate.latitude,
+                longitude: displayCoordinate.longitude,
+                coordinateSource: wasMappedToGCJ ? .mapSelection : .realLocation
             )
         } else if let mapCenter = mapModel.visibleCamera?.centerCoordinate {
             startTarget = LocationTarget(
@@ -1143,6 +1225,7 @@ struct HomeView: View {
             await joystickController.open(
                 startingAt: startTarget,
                 maxSpeed: initialSpeed,
+                highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
                 using: appModel
             )
         }
@@ -1208,6 +1291,7 @@ struct HomeView: View {
                 await joystickController.open(
                     startingAt: target,
                     maxSpeed: appModel.speed(for: .walking),
+                    highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
                     using: appModel
                 )
             }
@@ -1258,7 +1342,9 @@ struct HomeView: View {
                 route: recoveredRoute,
                 mode: mode,
                 destination: destination,
-                targetSpeed: targetSpeed
+                targetSpeed: targetSpeed,
+                highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+                naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
             )
             mapModel.selectedLocation = destination
             mapModel.show(recoveredRoute)
@@ -1321,7 +1407,9 @@ struct HomeView: View {
                 route: route,
                 mode: mode,
                 destination: destination,
-                targetSpeed: targetSpeed
+                targetSpeed: targetSpeed,
+                highSpeedUnlocked: appModel.movementSpeeds.isHighSpeedUnlocked,
+                naturalSpeedVariationEnabled: appModel.movementSpeeds.isNaturalSpeedVariationEnabled
             )
             mapModel.selectedLocation = destination
             mapModel.show(route)
@@ -1400,11 +1488,7 @@ struct HomeView: View {
 
     private var willSelectedLocationApplyCoordinateCorrection: Bool {
         guard let target = mapModel.selectedLocation else { return false }
-        return CoordinateConverter.requiresCorrection(
-            for: target.coordinate,
-            source: target.coordinateSource,
-            mode: appModel.locationCompatibilityMode
-        )
+        return appModel.requiresCoordinateCorrection(for: target)
     }
 
     private var currentBundleVersion: String? {
@@ -1553,11 +1637,12 @@ private struct RouteEndpointBadge: View {
 
 private struct ManualWaypointDot: View {
     let index: Int
+    var tint: Color = .cyan
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(.cyan)
+                .fill(tint)
                 .frame(width: 22, height: 22)
                 .overlay {
                     Circle()

@@ -33,6 +33,10 @@ struct GetSettingsReadySheet: View {
                     if pairingCoordinator.isNotificationAuthorizationDenied {
                         notificationDeniedCard
                     }
+                    if pairingCoordinator.isLocationKeepAliveDenied {
+                        locationKeepAliveDeniedCard
+                    }
+                    keypadTroubleshootingCard
                     timingNoteCard
                     actionButtons
                 }
@@ -175,6 +179,53 @@ struct GetSettingsReadySheet: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .roamGlassSubcard(cornerRadius: 16, tint: .orange)
+    }
+
+    private var locationKeepAliveDeniedCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Background Keep-Alive Is Off", systemImage: "location.slash.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+
+            Text("Allow Location access (While Using the App) so Roam Control stays active in the background for up to 3 minutes while you confirm the pairing code in Settings.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            #if canImport(UIKit)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Open App Settings", systemImage: "gear")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            #endif
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16, tint: .orange)
+    }
+
+    private var keypadTroubleshootingCard: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "keyboard")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.blue)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+
+            Text("If iOS Settings shows six circles without a numeric keypad, disconnect external Bluetooth keyboards or controllers, switch to the built-in iOS keyboard, or import an RPPairing file in Device Setup.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 14, tint: .blue)
     }
 
     private var timingNoteCard: some View {

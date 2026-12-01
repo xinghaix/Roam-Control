@@ -145,6 +145,10 @@ struct PairingSetupView: View {
                     notificationBannersDisabledCard
                 }
 
+                if appModel.onDevicePairing.isLocationKeepAliveDenied && appModel.onDevicePairing.isAvailableOnThisDevice {
+                    locationKeepAliveDisabledCard
+                }
+
                 if appModel.onDevicePairing.isAvailableOnThisDevice {
                     if appModel.onDevicePairing.isRunning {
                         Button("Cancel Pairing", role: .cancel) {
@@ -190,7 +194,11 @@ struct PairingSetupView: View {
                         Image(systemName: "iphone")
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
-                        Text("On-device pairing needs your physical iPhone.")
+                        Text(
+                            appModel.onDevicePairing.isSupportingOSForOnDevicePairing
+                                ? "On-device pairing needs your physical iPhone."
+                                : "On-device pairing requires iOS 27 or later. On iOS 26, generate an RPPairing file on a computer and tap Import Existing File below."
+                        )
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -248,6 +256,35 @@ struct PairingSetupView: View {
                 }
             } label: {
                 Label("Open Notification Settings", systemImage: "bell.badge")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            #endif
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16, tint: .orange)
+    }
+
+    private var locationKeepAliveDisabledCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Background Keep-Alive Is Off", systemImage: "location.slash.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+
+            Text("Allow Location access (While Using the App) so Roam Control stays active in the background for up to 3 minutes while you confirm the pairing code in Settings.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            #if canImport(UIKit)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Open App Settings", systemImage: "gear")
                     .font(.caption.weight(.semibold))
             }
             .buttonStyle(.bordered)
@@ -602,9 +639,13 @@ struct PairingSetupView: View {
         case .importing:
             return AppLocalization.string("Validating the record and its keys.")
         case .notPaired:
-            return appModel.onDevicePairing.isAvailableOnThisDevice
-                ? AppLocalization.string("Create the pairing securely on this iPhone, or import an existing file.")
-                : AppLocalization.string("Connect your physical iPhone to create the pairing, or import an existing file.")
+            if appModel.onDevicePairing.isAvailableOnThisDevice {
+                return AppLocalization.string("Create the pairing securely on this iPhone, or import an existing file.")
+            } else if !appModel.onDevicePairing.isSupportingOSForOnDevicePairing {
+                return AppLocalization.string("Import an existing RPPairing file generated on your computer.")
+            } else {
+                return AppLocalization.string("Connect your physical iPhone to create the pairing, or import an existing file.")
+            }
         case .paired:
             return AppLocalization.string("Roam Control will start its built-in local VPN automatically when you begin a location session.")
         case .failed(let message):

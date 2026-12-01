@@ -45,11 +45,14 @@ struct RouteMotionEngine: Sendable {
     let route: PlannedRoute
     private(set) var mode: RouteMovementMode
     private(set) var targetSpeedMetresPerSecond: Double
+    private(set) var highSpeedUnlocked: Bool
+    private(set) var naturalSpeedVariationEnabled: Bool
     private(set) var distanceTravelled: CLLocationDistance
     private(set) var currentSpeedMetresPerSecond: Double
     private(set) var isUserPaused: Bool
     private(set) var hasArrived: Bool
 
+    private var elapsedMovingSeconds: TimeInterval = 0
     private var remainingManeuverPauseSeconds: TimeInterval = 0
     private var completedPauseManeuverIndices: Set<Int> = []
 
@@ -57,12 +60,16 @@ struct RouteMotionEngine: Sendable {
         route: PlannedRoute,
         mode: RouteMovementMode,
         targetSpeedMetresPerSecond: Double? = nil,
-        initialDistanceTravelled: CLLocationDistance = 0
+        initialDistanceTravelled: CLLocationDistance = 0,
+        highSpeedUnlocked: Bool = false,
+        naturalSpeedVariationEnabled: Bool = false
     ) {
         self.route = route
         self.mode = mode
+        self.highSpeedUnlocked = highSpeedUnlocked
+        self.naturalSpeedVariationEnabled = naturalSpeedVariationEnabled
         let requestedSpeed = targetSpeedMetresPerSecond ?? mode.defaultSpeedMetresPerSecond
-        self.targetSpeedMetresPerSecond = mode.clampedSpeed(requestedSpeed)
+        self.targetSpeedMetresPerSecond = mode.clampedSpeed(requestedSpeed, highSpeedUnlocked: highSpeedUnlocked)
         let clampedStart = min(max(initialDistanceTravelled, 0), route.totalDistance)
         self.distanceTravelled = clampedStart
         self.currentSpeedMetresPerSecond = 0
@@ -86,7 +93,9 @@ struct RouteMotionEngine: Sendable {
             route: route,
             mode: mode,
             targetSpeedMetresPerSecond: speedPreferences.speed(for: mode),
-            initialDistanceTravelled: initialDistanceTravelled
+            initialDistanceTravelled: initialDistanceTravelled,
+            highSpeedUnlocked: speedPreferences.isHighSpeedUnlocked,
+            naturalSpeedVariationEnabled: speedPreferences.isNaturalSpeedVariationEnabled
         )
     }
 
@@ -195,7 +204,16 @@ struct RouteMotionEngine: Sendable {
     // MARK: - Runtime Controls
 
     mutating func setTargetSpeed(_ speedMetresPerSecond: Double) {
-        targetSpeedMetresPerSecond = mode.clampedSpeed(speedMetresPerSecond)
+        targetSpeedMetresPerSecond = mode.clampedSpeed(speedMetresPerSecond, highSpeedUnlocked: highSpeedUnlocked)
+    }
+
+    mutating func setHighSpeedUnlocked(_ unlocked: Bool) {
+        highSpeedUnlocked = unlocked
+        targetSpeedMetresPerSecond = mode.clampedSpeed(targetSpeedMetresPerSecond, highSpeedUnlocked: unlocked)
+    }
+
+    mutating func setNaturalSpeedVariationEnabled(_ enabled: Bool) {
+        naturalSpeedVariationEnabled = enabled
     }
 
     mutating func setUserPaused(_ paused: Bool) {
@@ -256,6 +274,7 @@ struct RouteMotionEngine: Sendable {
             return
         }
 
+        elapsedMovingSeconds += dt
         let desiredSpeed = computeSpeedEnvelope()
         let accel = accelerationRate(for: mode)
         let maxBrake = maxBrakingRate(for: mode)
@@ -290,7 +309,16 @@ struct RouteMotionEngine: Sendable {
     }
 
     private func computeSpeedEnvelope() -> Double {
-        let cruise = targetSpeedMetresPerSecond
+        let baseCruise = targetSpeedMetresPerSecond
+        let cruise: Double
+        if naturalSpeedVariationEnabled {
+            // Smooth dual-harmonic ±8% organic variation so straightaways are never robotic.
+            let wave = 0.052 * sin(elapsedMovingSeconds * 0.43)
+                + 0.028 * sin(elapsedMovingSeconds * 1.13 + 0.7)
+            cruise = mode.clampedSpeed(baseCruise * (1.0 + wave), highSpeedUnlocked: highSpeedUnlocked)
+        } else {
+            cruise = baseCruise
+        }
         let brake = comfortableBrakingRate(for: mode)
         let creep = minimumCreepSpeed(for: mode)
 
@@ -369,6 +397,13 @@ struct RouteMotionEngine: Sendable {
         return nil
     }
 
+    private var highSpeedPhysicsScale: Double {
+        guard mode == .driving, targetSpeedMetresPerSecond > RouteMovementMode.driving.maxSpeedMetresPerSecond else {
+            return 1.0
+        }
+        return max(1.0, targetSpeedMetresPerSecond / RouteMovementMode.driving.maxSpeedMetresPerSecond)
+    }
+
     private func accelerationRate(for mode: RouteMovementMode) -> Double {
         switch mode {
         case .walking:
@@ -376,7 +411,7 @@ struct RouteMotionEngine: Sendable {
         case .cycling:
             1.4
         case .driving:
-            2.2
+            2.2 * highSpeedPhysicsScale
         }
     }
 
@@ -387,7 +422,7 @@ struct RouteMotionEngine: Sendable {
         case .cycling:
             2.0
         case .driving:
-            2.8
+            2.8 * highSpeedPhysicsScale
         }
     }
 
@@ -398,7 +433,7 @@ struct RouteMotionEngine: Sendable {
         case .cycling:
             3.0
         case .driving:
-            4.2
+            4.2 * highSpeedPhysicsScale
         }
     }
 

@@ -1033,14 +1033,21 @@ fn tunnel_match_score(entry: &InterfaceAddressEntry, peer_ip: IpAddr) -> Option<
                 if let Some(prefix_len) = ipv4_in_subnet(local, mask, peer) {
                     return Some((2, prefix_len, 1));
                 }
-                if entry.is_point_to_point
-                    && mask == Ipv4Addr::BROADCAST
-                    && local.octets()[..3] == peer.octets()[..3]
-                {
+                if entry.is_point_to_point && mask == Ipv4Addr::BROADCAST {
+                    if local.octets()[..3] == peer.octets()[..3] {
+                        return Some((2, 24, 0));
+                    }
+                    if local.octets()[..2] == peer.octets()[..2] {
+                        return Some((2, 16, 0));
+                    }
+                }
+            } else if entry.is_point_to_point {
+                if local.octets()[..3] == peer.octets()[..3] {
                     return Some((2, 24, 0));
                 }
-            } else if entry.is_point_to_point && local.octets()[..3] == peer.octets()[..3] {
-                return Some((2, 24, 0));
+                if local.octets()[..2] == peer.octets()[..2] {
+                    return Some((2, 16, 0));
+                }
             }
             None
         }
@@ -1660,6 +1667,31 @@ mod interface_binding_tests {
         assert_eq!(
             select_tunnel_interface_index(&entries_maskless, peer),
             NonZeroU32::new(18)
+        );
+
+        let entries_slash32_10_7_1 = vec![
+            make_entry(
+                "utun5",
+                20,
+                true,
+                true,
+                Some("10.0.0.2"),
+                Some("255.0.0.0"),
+                Some("10.0.0.2"),
+            ),
+            make_entry(
+                "utun4",
+                14,
+                true,
+                true,
+                Some("10.7.1.1"),
+                Some("255.255.255.255"),
+                Some("10.7.1.1"),
+            ),
+        ];
+        assert_eq!(
+            select_tunnel_interface_index(&entries_slash32_10_7_1, peer),
+            NonZeroU32::new(14)
         );
     }
 

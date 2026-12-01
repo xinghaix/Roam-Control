@@ -31,14 +31,14 @@ struct LocationTarget: Codable, Hashable, Identifiable, Sendable {
 
     init(
         backupLocation: BackupLocation,
-        coordinateSource: CoordinateSource = .mapSelection
+        coordinateSource: CoordinateSource? = nil
     ) {
         self.init(
             name: backupLocation.name,
             subtitle: backupLocation.subtitle,
             latitude: backupLocation.latitude,
             longitude: backupLocation.longitude,
-            coordinateSource: coordinateSource
+            coordinateSource: coordinateSource ?? backupLocation.resolvedCoordinateSource
         )
     }
 
@@ -62,12 +62,23 @@ struct LocationTarget: Codable, Hashable, Identifiable, Sendable {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
+    func withCoordinateSource(_ newSource: CoordinateSource) -> LocationTarget {
+        LocationTarget(
+            name: name,
+            subtitle: subtitle,
+            latitude: latitude,
+            longitude: longitude,
+            coordinateSource: newSource
+        )
+    }
+
     var backupLocation: BackupLocation {
         BackupLocation(
             name: name,
             subtitle: subtitle,
             latitude: latitude,
-            longitude: longitude
+            longitude: longitude,
+            coordinateSourceRawValue: coordinateSource == .mapSelection ? nil : coordinateSource.rawValue
         )
     }
 }

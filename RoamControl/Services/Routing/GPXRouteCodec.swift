@@ -5,12 +5,47 @@ import Foundation
 struct GPXRouteData: Equatable, Sendable {
     let name: String?
     let coordinates: [CLLocationCoordinate2D]
+    let timestamps: [Date]?
+
+    init(
+        name: String?,
+        coordinates: [CLLocationCoordinate2D],
+        timestamps: [Date]? = nil
+    ) {
+        self.name = name
+        self.coordinates = coordinates
+        self.timestamps = timestamps
+    }
+
+    var recordedDuration: TimeInterval? {
+        guard let timestamps,
+              timestamps.count == coordinates.count,
+              let first = timestamps.first,
+              let last = timestamps.last
+        else { return nil }
+        let duration = last.timeIntervalSince(first)
+        return duration > 0 ? duration : nil
+    }
+
+    func recordedAverageSpeedMetresPerSecond(totalDistanceMetres: CLLocationDistance) -> Double? {
+        guard totalDistanceMetres.isFinite, totalDistanceMetres > 0,
+              let duration = recordedDuration, duration >= 0.5
+        else { return nil }
+        let speed = totalDistanceMetres / duration
+        return speed.isFinite && speed > 0 ? speed : nil
+    }
 
     static func == (lhs: GPXRouteData, rhs: GPXRouteData) -> Bool {
-        guard lhs.name == rhs.name, lhs.coordinates.count == rhs.coordinates.count else {
+        guard lhs.name == rhs.name,
+              lhs.timestamps == rhs.timestamps,
+              lhs.coordinates.count == rhs.coordinates.count
+        else {
             return false
         }
         for (a, b) in zip(lhs.coordinates, rhs.coordinates) {
+            if a.latitude != a.latitude || b.latitude != b.latitude {
+                return false
+            }
             if a.latitude != b.latitude || a.longitude != b.longitude {
                 return false
             }
@@ -106,30 +141,42 @@ enum GPXRouteCodec: Sendable {
             throw GPXCodecError.multipleTrackSegments(delegate.nonEmptyTrackSegments.count)
         }
 
-        let rawCoordinates: [CLLocationCoordinate2D]
+        let rawPoints: [TimedCoordinate]
         let chosenName: String?
 
         if let singleSegment = delegate.nonEmptyTrackSegments.first {
-            rawCoordinates = singleSegment
+            rawPoints = singleSegment
             chosenName = delegate.trackName ?? delegate.metadataName
         } else if delegate.nonEmptyRoutes.count > 1 {
             throw GPXCodecError.multipleRoutes(delegate.nonEmptyRoutes.count)
         } else if let singleRoute = delegate.nonEmptyRoutes.first {
-            rawCoordinates = singleRoute
+            rawPoints = singleRoute
             chosenName = delegate.routeName ?? delegate.metadataName
         } else {
             throw GPXCodecError.noTrackOrRouteFound
         }
 
-        let cleaned = deduplicateConsecutive(rawCoordinates)
+        let cleaned = deduplicateConsecutivePoints(rawPoints)
         guard cleaned.count >= 2 else {
             throw GPXCodecError.insufficientPoints(cleaned.count)
         }
 
-        return GPXRouteData(name: chosenName, coordinates: cleaned)
+        let cleanedCoordinates = cleaned.map(\.coordinate)
+        let extractedTimestamps = validatedMonotonicTimestamps(from: cleaned)
+
+        return GPXRouteData(
+            name: chosenName,
+            coordinates: cleanedCoordinates,
+            timestamps: extractedTimestamps
+        )
     }
 
-    static func export(coordinates: [CLLocationCoordinate2D], name: String) throws -> Data {
+    static func export(
+        coordinates: [CLLocationCoordinate2D],
+        name: String,
+        speedMetresPerSecond: Double? = nil,
+        startDate: Date = .now
+    ) throws -> Data {
         for coordinate in coordinates {
             guard isValidCoordinate(coordinate) else {
                 throw GPXCodecError.invalidCoordinate(
@@ -148,22 +195,40 @@ enum GPXRouteCodec: Sendable {
         let resolvedName = trimmedName.isEmpty ? "Roam Control Route" : trimmedName
         let escapedName = escapeXML(resolvedName)
         let posix = Locale(identifier: "en_US_POSIX")
+        let validSpeed = speedMetresPerSecond.flatMap { ($0.isFinite && $0 > 0) ? $0 : nil }
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
 
         var lines: [String] = []
-        lines.reserveCapacity(cleaned.count + 11)
+        lines.reserveCapacity(cleaned.count * (validSpeed != nil ? 3 : 1) + 12)
         lines.append(#"<?xml version="1.0" encoding="UTF-8"?>"#)
         lines.append(#"<gpx version="1.1" creator="Roam Control" xmlns="http://www.topografix.com/GPX/1/1">"#)
         lines.append("  <metadata>")
         lines.append("    <name>\(escapedName)</name>")
+        if validSpeed != nil {
+            lines.append("    <time>\(isoFormatter.string(from: startDate))</time>")
+        }
         lines.append("  </metadata>")
         lines.append("  <trk>")
         lines.append("    <name>\(escapedName)</name>")
         lines.append("    <trkseg>")
 
-        for coordinate in cleaned {
+        var elapsedSeconds: TimeInterval = 0
+        for (index, coordinate) in cleaned.enumerated() {
+            if let validSpeed, index > 0 {
+                let legDistance = haversineDistanceMetres(from: cleaned[index - 1], to: coordinate)
+                elapsedSeconds += legDistance / validSpeed
+            }
             let lat = String(format: "%.7f", locale: posix, coordinate.latitude)
             let lon = String(format: "%.7f", locale: posix, coordinate.longitude)
-            lines.append(#"      <trkpt lat="\#(lat)" lon="\#(lon)"/>"#)
+            if validSpeed != nil {
+                let timestamp = isoFormatter.string(from: startDate.addingTimeInterval(elapsedSeconds))
+                lines.append(#"      <trkpt lat="\#(lat)" lon="\#(lon)">"#)
+                lines.append("        <time>\(timestamp)</time>")
+                lines.append("      </trkpt>")
+            } else {
+                lines.append(#"      <trkpt lat="\#(lat)" lon="\#(lon)"/>"#)
+            }
         }
 
         lines.append("    </trkseg>")
@@ -179,11 +244,81 @@ enum GPXRouteCodec: Sendable {
 
     // MARK: - Private Helpers
 
+    private struct TimedCoordinate {
+        let coordinate: CLLocationCoordinate2D
+        var timestamp: Date?
+    }
+
+    private static func haversineDistanceMetres(
+        from start: CLLocationCoordinate2D,
+        to end: CLLocationCoordinate2D
+    ) -> CLLocationDistance {
+        let earthRadius = 6_371_008.8
+        let lat1 = start.latitude * .pi / 180.0
+        let lat2 = end.latitude * .pi / 180.0
+        let dLat = (end.latitude - start.latitude) * .pi / 180.0
+        var dLonDeg = (end.longitude - start.longitude).truncatingRemainder(dividingBy: 360.0)
+        if dLonDeg > 180.0 { dLonDeg -= 360.0 }
+        if dLonDeg < -180.0 { dLonDeg += 360.0 }
+        let dLon = dLonDeg * .pi / 180.0
+        let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1) * cos(lat2) * sin(dLon / 2) * sin(dLon / 2)
+        let clamped = min(max(a, 0.0), 1.0)
+        return earthRadius * 2.0 * atan2(sqrt(clamped), sqrt(max(0.0, 1.0 - clamped)))
+    }
+
     private static func isValidCoordinate(_ coordinate: CLLocationCoordinate2D) -> Bool {
         coordinate.latitude.isFinite
             && coordinate.longitude.isFinite
             && (-90.0...90.0).contains(coordinate.latitude)
             && (-180.0...180.0).contains(coordinate.longitude)
+    }
+
+    private static func deduplicateConsecutivePoints(
+        _ points: [TimedCoordinate]
+    ) -> [TimedCoordinate] {
+        var result: [TimedCoordinate] = []
+        result.reserveCapacity(points.count)
+
+        for point in points {
+            if let last = result.last,
+               abs(last.coordinate.latitude - point.coordinate.latitude) <= duplicateCoordinateToleranceDegrees,
+               abs(last.coordinate.longitude - point.coordinate.longitude) <= duplicateCoordinateToleranceDegrees
+            {
+                continue
+            }
+            result.append(point)
+        }
+        return result
+    }
+
+    private static func validatedMonotonicTimestamps(from points: [TimedCoordinate]) -> [Date]? {
+        guard points.count >= 2 else { return nil }
+        var dates: [Date] = []
+        dates.reserveCapacity(points.count)
+        for point in points {
+            guard let ts = point.timestamp else { return nil }
+            if let prev = dates.last, ts < prev {
+                return nil
+            }
+            dates.append(ts)
+        }
+        guard let first = dates.first, let last = dates.last, last > first else {
+            return nil
+        }
+        return dates
+    }
+
+    private static func parseISO8601Date(_ raw: String) -> Date? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: trimmed) {
+            return date
+        }
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        return standard.date(from: trimmed)
     }
 
     private static func deduplicateConsecutive(
@@ -240,18 +375,21 @@ enum GPXRouteCodec: Sendable {
     // MARK: - XMLParser Delegate
 
     private final class ParserDelegate: NSObject, XMLParserDelegate {
-        var nonEmptyTrackSegments: [[CLLocationCoordinate2D]] = []
-        var nonEmptyRoutes: [[CLLocationCoordinate2D]] = []
+        var nonEmptyTrackSegments: [[TimedCoordinate]] = []
+        var nonEmptyRoutes: [[TimedCoordinate]] = []
         var metadataName: String?
         var trackName: String?
         var routeName: String?
         var semanticError: GPXCodecError?
 
         private var elementStack: [String] = []
-        private var currentTrackSegmentPoints: [CLLocationCoordinate2D] = []
-        private var currentRoutePoints: [CLLocationCoordinate2D] = []
+        private var currentTrackSegmentPoints: [TimedCoordinate] = []
+        private var currentRoutePoints: [TimedCoordinate] = []
         private var isInsideTrackSegment = false
         private var isInsideRoute = false
+        private var isInsideTrackPoint = false
+        private var isInsideRoutePoint = false
+        private var isCapturingPointTime = false
         private var capturingNameTarget: NameTarget?
         private var textBuffer = ""
 
@@ -290,7 +428,8 @@ enum GPXRouteCodec: Sendable {
                     parser.abortParsing()
                     return
                 }
-                currentTrackSegmentPoints.append(coordinate)
+                isInsideTrackPoint = true
+                currentTrackSegmentPoints.append(TimedCoordinate(coordinate: coordinate, timestamp: nil))
 
             case "rtept" where isInsideRoute:
                 guard let coordinate = parseCoordinate(from: attributeDict) else {
@@ -301,7 +440,12 @@ enum GPXRouteCodec: Sendable {
                     parser.abortParsing()
                     return
                 }
-                currentRoutePoints.append(coordinate)
+                isInsideRoutePoint = true
+                currentRoutePoints.append(TimedCoordinate(coordinate: coordinate, timestamp: nil))
+
+            case "time" where (parent == "trkpt" && isInsideTrackPoint) || (parent == "rtept" && isInsideRoutePoint):
+                textBuffer = ""
+                isCapturingPointTime = true
 
             case "name":
                 textBuffer = ""
@@ -322,7 +466,7 @@ enum GPXRouteCodec: Sendable {
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
-            if capturingNameTarget != nil {
+            if capturingNameTarget != nil || isCapturingPointTime {
                 textBuffer.append(string)
             }
         }
@@ -342,6 +486,7 @@ enum GPXRouteCodec: Sendable {
                 }
                 currentTrackSegmentPoints = []
                 isInsideTrackSegment = false
+                isInsideTrackPoint = false
 
             case "rte":
                 if !currentRoutePoints.isEmpty {
@@ -349,6 +494,23 @@ enum GPXRouteCodec: Sendable {
                 }
                 currentRoutePoints = []
                 isInsideRoute = false
+                isInsideRoutePoint = false
+
+            case "trkpt":
+                isInsideTrackPoint = false
+
+            case "rtept":
+                isInsideRoutePoint = false
+
+            case "time" where isCapturingPointTime:
+                let parsedDate = GPXRouteCodec.parseISO8601Date(textBuffer)
+                if isInsideTrackPoint, !currentTrackSegmentPoints.isEmpty {
+                    currentTrackSegmentPoints[currentTrackSegmentPoints.count - 1].timestamp = parsedDate
+                } else if isInsideRoutePoint, !currentRoutePoints.isEmpty {
+                    currentRoutePoints[currentRoutePoints.count - 1].timestamp = parsedDate
+                }
+                isCapturingPointTime = false
+                textBuffer = ""
 
             case "name":
                 if let target = capturingNameTarget {

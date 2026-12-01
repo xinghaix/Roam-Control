@@ -62,6 +62,8 @@ enum CoordinateSource: String, Codable, Hashable, Sendable {
     case manualCoordinates
     /// Imported from a GPX file (defined by the GPX standard as WGS-84).
     case gpxImport
+    /// Obtained from Core Location hardware GPS (always WGS-84).
+    case realLocation
 }
 
 /// Pure, stateless WGS-84 <-> GCJ-02 coordinate conversion and Mainland China
@@ -229,14 +231,46 @@ enum CoordinateConverter: Sendable {
         return false
     }
 
-    /// Determines whether `deviceCoordinate(for:source:mode:)` will apply GCJ-02 -> WGS-84
-    /// correction for the given coordinate, source, and compatibility mode.
+    /// Returns true if `coordinate` lies inside Hong Kong SAR or Macau SAR.
+    /// On Mainland China (`CN`) region devices using the AutoNavi MapKit data provider,
+    /// MapKit returns GCJ-02 display coordinates in Hong Kong and Macau as well, whereas
+    /// international MapKit providers keep Hong Kong and Macau in WGS-84.
+    static func isInHongKongOrMacau(_ coordinate: CLLocationCoordinate2D) -> Bool {
+        guard isValidCoordinate(coordinate) else { return false }
+        let latitude = coordinate.latitude
+        let longitude = coordinate.longitude
+
+        if (22.105...22.217).contains(latitude) && (113.525...113.600).contains(longitude) {
+            return true
+        }
+        if (22.140...22.550).contains(latitude)
+            && (113.820...114.450).contains(longitude)
+            && pointInPolygon(latitude: latitude, longitude: longitude, polygon: hongKongExclusionPolygon)
+        {
+            return true
+        }
+        return false
+    }
+
+    /// Heuristic indicating whether the device is configured for the Mainland China (`CN`)
+    /// region where Apple Maps / MapKit uses the AutoNavi GCJ-02 tile & search provider
+    /// across Mainland China, Hong Kong SAR, and Macau SAR.
+    static func usesMainlandMapProvider(locale: Locale = .current) -> Bool {
+        locale.region?.identifier.uppercased() == "CN"
+    }
+
+    /// Determines whether `deviceCoordinate(for:source:mode:isMainlandMapProvider:)` will apply
+    /// GCJ-02 -> WGS-84 correction for the given coordinate, source, and compatibility mode.
     static func requiresCorrection(
         for displayCoordinate: CLLocationCoordinate2D,
         source: CoordinateSource,
-        mode: LocationCompatibilityMode
+        mode: LocationCompatibilityMode,
+        isMainlandMapProvider: Bool = false
     ) -> Bool {
         guard isValidCoordinate(displayCoordinate) else { return false }
+        if source == .realLocation {
+            return false
+        }
 
         switch mode {
         case .off:
@@ -245,7 +279,8 @@ enum CoordinateConverter: Sendable {
             switch source {
             case .mapSelection:
                 return isInMainlandChina(displayCoordinate)
-            case .manualCoordinates, .gpxImport:
+                    || (isMainlandMapProvider && isInHongKongOrMacau(displayCoordinate))
+            case .manualCoordinates, .gpxImport, .realLocation:
                 return false
             }
         case .forceCorrection:
@@ -257,15 +292,23 @@ enum CoordinateConverter: Sendable {
     /// that should be sent to the simulated iOS location service.
     ///
     /// - `.off`: returns `displayCoordinate` unchanged.
-    /// - `.automatic`: leaves `.manualCoordinates` and `.gpxImport` unchanged;
-    ///   converts `.mapSelection` from GCJ-02 to WGS-84 when inside Mainland China.
-    /// - `.forceCorrection`: converts from GCJ-02 to WGS-84 regardless of region or source.
+    /// - `.automatic`: leaves `.manualCoordinates`, `.gpxImport`, and `.realLocation` unchanged;
+    ///   converts `.mapSelection` from GCJ-02 to WGS-84 when inside Mainland China (plus
+    ///   Hong Kong & Macau when `isMainlandMapProvider` is true).
+    /// - `.forceCorrection`: converts from GCJ-02 to WGS-84 regardless of region or source
+    ///   (except `.realLocation`, which is already hardware WGS-84).
     static func deviceCoordinate(
         for displayCoordinate: CLLocationCoordinate2D,
         source: CoordinateSource,
-        mode: LocationCompatibilityMode
+        mode: LocationCompatibilityMode,
+        isMainlandMapProvider: Bool = false
     ) -> CLLocationCoordinate2D {
-        guard requiresCorrection(for: displayCoordinate, source: source, mode: mode) else {
+        guard requiresCorrection(
+            for: displayCoordinate,
+            source: source,
+            mode: mode,
+            isMainlandMapProvider: isMainlandMapProvider
+        ) else {
             return displayCoordinate
         }
         return gcj02ToWGS84(displayCoordinate)
@@ -276,12 +319,33 @@ enum CoordinateConverter: Sendable {
     static func displayCoordinate(
         for deviceCoordinate: CLLocationCoordinate2D,
         source: CoordinateSource,
-        mode: LocationCompatibilityMode
+        mode: LocationCompatibilityMode,
+        isMainlandMapProvider: Bool = false
     ) -> CLLocationCoordinate2D {
-        guard requiresCorrection(for: deviceCoordinate, source: source, mode: mode) else {
+        guard requiresCorrection(
+            for: deviceCoordinate,
+            source: source,
+            mode: mode,
+            isMainlandMapProvider: isMainlandMapProvider
+        ) else {
             return deviceCoordinate
         }
         return wgs84ToGCJ02(deviceCoordinate)
+    }
+
+    /// Maps a hardware WGS-84 coordinate from `CLLocationManager` onto MapKit's display
+    /// coordinate space so camera centering and joystick start anchors align with GCJ-02 tiles.
+    static func mapDisplayCoordinateForRealLocation(
+        _ wgs84Coordinate: CLLocationCoordinate2D,
+        mode: LocationCompatibilityMode,
+        isMainlandMapProvider: Bool = false
+    ) -> CLLocationCoordinate2D {
+        guard isValidCoordinate(wgs84Coordinate), mode != .off else {
+            return wgs84Coordinate
+        }
+        let needsGCJDisplay = isInMainlandChina(wgs84Coordinate)
+            || (isMainlandMapProvider && isInHongKongOrMacau(wgs84Coordinate))
+        return needsGCJDisplay ? wgs84ToGCJ02(wgs84Coordinate) : wgs84Coordinate
     }
 
     /// Forward mathematical WGS-84 -> GCJ-02 transform (always applied, without

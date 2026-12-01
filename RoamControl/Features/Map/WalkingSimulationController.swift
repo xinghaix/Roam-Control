@@ -30,9 +30,27 @@ final class WalkingSimulationController {
     private(set) var remainingDuration: TimeInterval = 0
     private(set) var isPausedAtManeuver = false
 
+    var highSpeedUnlocked = false {
+        didSet {
+            motionEngine?.setHighSpeedUnlocked(highSpeedUnlocked)
+            let clamped = mode.clampedSpeed(targetSpeedMetresPerSecond, highSpeedUnlocked: highSpeedUnlocked)
+            if clamped != targetSpeedMetresPerSecond {
+                targetSpeedMetresPerSecond = clamped
+            } else if let motionEngine {
+                remainingDuration = motionEngine.remainingDuration
+            }
+        }
+    }
+
+    var naturalSpeedVariationEnabled = false {
+        didSet {
+            motionEngine?.setNaturalSpeedVariationEnabled(naturalSpeedVariationEnabled)
+        }
+    }
+
     var targetSpeedMetresPerSecond: Double = RouteMovementMode.walking.defaultSpeedMetresPerSecond {
         didSet {
-            let clamped = mode.clampedSpeed(targetSpeedMetresPerSecond)
+            let clamped = mode.clampedSpeed(targetSpeedMetresPerSecond, highSpeedUnlocked: highSpeedUnlocked)
             if clamped != targetSpeedMetresPerSecond {
                 targetSpeedMetresPerSecond = clamped
                 return
@@ -98,17 +116,26 @@ final class WalkingSimulationController {
         route: PlannedRoute,
         mode: RouteMovementMode,
         destination: LocationTarget,
-        targetSpeed: Double? = nil
+        targetSpeed: Double? = nil,
+        highSpeedUnlocked: Bool = false,
+        naturalSpeedVariationEnabled: Bool = false
     ) {
         movementTask?.cancel()
         movementTask = nil
 
         self.mode = mode
-        let resolvedSpeed = mode.clampedSpeed(targetSpeed ?? mode.defaultSpeedMetresPerSecond)
+        self.highSpeedUnlocked = highSpeedUnlocked
+        self.naturalSpeedVariationEnabled = naturalSpeedVariationEnabled
+        let resolvedSpeed = mode.clampedSpeed(
+            targetSpeed ?? mode.defaultSpeedMetresPerSecond,
+            highSpeedUnlocked: highSpeedUnlocked
+        )
         let engine = RouteMotionEngine(
             route: route,
             mode: mode,
-            targetSpeedMetresPerSecond: resolvedSpeed
+            targetSpeedMetresPerSecond: resolvedSpeed,
+            highSpeedUnlocked: highSpeedUnlocked,
+            naturalSpeedVariationEnabled: naturalSpeedVariationEnabled
         )
         motionEngine = engine
         plannedRoute = route
@@ -156,7 +183,9 @@ final class WalkingSimulationController {
         let engine = RouteMotionEngine(
             route: reversedRoute,
             mode: mode,
-            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond
+            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond,
+            highSpeedUnlocked: highSpeedUnlocked,
+            naturalSpeedVariationEnabled: naturalSpeedVariationEnabled
         )
         motionEngine = engine
         self.plannedRoute = reversedRoute
@@ -217,7 +246,9 @@ final class WalkingSimulationController {
         let engine = RouteMotionEngine(
             route: route,
             mode: mode,
-            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond
+            targetSpeedMetresPerSecond: targetSpeedMetresPerSecond,
+            highSpeedUnlocked: highSpeedUnlocked,
+            naturalSpeedVariationEnabled: naturalSpeedVariationEnabled
         )
         motionEngine = engine
         distanceTravelled = 0

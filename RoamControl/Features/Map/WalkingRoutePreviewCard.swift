@@ -258,10 +258,32 @@ struct WalkingRoutePreviewCard: View {
             }
 
             if isShowingSpeedSlider {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(simulation.mode.speedPresets(includeHighSpeed: simulation.highSpeedUnlocked)) { preset in
+                                let isSelected = abs(simulation.targetSpeedMetresPerSecond - preset.speedMetresPerSecond) <= 0.12
+                                Button {
+                                    onSpeedChange(preset.speedMetresPerSecond)
+                                } label: {
+                                    Text(preset.localizedTitle)
+                                        .font(.caption2.weight(.semibold))
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(
+                                            isSelected ? Color.blue.opacity(0.22) : Color.secondary.opacity(0.10),
+                                            in: Capsule()
+                                        )
+                                        .foregroundStyle(isSelected ? .blue : .primary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
                     Slider(
                         value: speedBinding,
-                        in: simulation.mode.speedRange
+                        in: simulation.mode.speedRange(highSpeedUnlocked: simulation.highSpeedUnlocked)
                     )
                     .tint(.blue)
                     .accessibilityLabel(AppLocalization.format("%@ target speed", simulation.mode.localizedTitle))
@@ -294,7 +316,7 @@ struct WalkingRoutePreviewCard: View {
 
                         Text(
                             MovementFormatting.formatSpeed(
-                                simulation.mode.maxSpeedMetresPerSecond,
+                                simulation.mode.maxSpeedMetresPerSecond(highSpeedUnlocked: simulation.highSpeedUnlocked),
                                 unit: routeUnit,
                                 locale: resolvedLocale
                             )

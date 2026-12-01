@@ -246,7 +246,7 @@ struct EngineTestRunner {
             expectEqual(RouteMovementMode.driving.transportType, .automobile, "Driving transportType")
 
             expectEqual(RouteMovementMode.walking.defaultSpeedMetresPerSecond, 1.4, "Walking default speed")
-            expectEqual(RouteMovementMode.cycling.defaultSpeedMetresPerSecond, 5.0, "Cycling default speed")
+            expectEqual(RouteMovementMode.cycling.defaultSpeedMetresPerSecond, 4.2, "Cycling default speed")
             expectEqual(RouteMovementMode.driving.defaultSpeedMetresPerSecond, 13.9, "Driving default speed")
 
             expectEqual(RouteMovementMode.walking.defaultReturnTripActionTitle, "Walk Route Back", "Walking return title")
@@ -1122,6 +1122,189 @@ struct EngineTestRunner {
                 1,
                 "Prefers exact named POI over bare street address at index 0"
             )
+        }
+
+        // MARK: 10. Upstream Issue Enhancements & Edge-Case Regression Tests
+
+        runSection("Upstream issues: HK/Macau CN provider, realLocation, multi-stop, high-speed, variation & GPX time") {
+            // 1. Hong Kong Mong Kok (#22) & Macau: converted on CN AutoNavi provider, untouched internationally
+            let mongKok = CLLocationCoordinate2D(latitude: 22.3193, longitude: 114.1694)
+            let macau = CLLocationCoordinate2D(latitude: 22.1930, longitude: 113.5400)
+            expect(CoordinateConverter.isInHongKongOrMacau(mongKok), "Mong Kok recognized in HK/Macau")
+            expect(CoordinateConverter.isInHongKongOrMacau(macau), "Macau recognized in HK/Macau")
+            expect(
+                CoordinateConverter.usesMainlandMapProvider(locale: Locale(identifier: "zh_CN")),
+                "zh_CN locale uses Mainland map provider"
+            )
+            expect(
+                !CoordinateConverter.usesMainlandMapProvider(locale: Locale(identifier: "zh_HK")),
+                "zh_HK locale does not force Mainland map provider"
+            )
+
+            let hkCNDevice = CoordinateConverter.deviceCoordinate(
+                for: mongKok,
+                source: .mapSelection,
+                mode: .automatic,
+                isMainlandMapProvider: true
+            )
+            expect(
+                GeodesicMath.distance(from: mongKok, to: hkCNDevice) > 300.0,
+                "Mong Kok converts from GCJ-02 to WGS-84 on CN map provider"
+            )
+            let hkIntlDevice = CoordinateConverter.deviceCoordinate(
+                for: mongKok,
+                source: .mapSelection,
+                mode: .automatic,
+                isMainlandMapProvider: false
+            )
+            expectEqual(hkIntlDevice.latitude, mongKok.latitude, "Mong Kok stays WGS-84 on international map provider")
+
+            // 2. Hardware GPS (.realLocation) never double-converts even in .forceCorrection
+            let beijingGPS = CLLocationCoordinate2D(latitude: 39.908722, longitude: 116.397499)
+            let realForce = CoordinateConverter.deviceCoordinate(
+                for: beijingGPS,
+                source: .realLocation,
+                mode: .forceCorrection,
+                isMainlandMapProvider: true
+            )
+            expectEqual(realForce.latitude, beijingGPS.latitude, ".realLocation never applies gcj02ToWGS84")
+            let mappedDisplay = CoordinateConverter.mapDisplayCoordinateForRealLocation(
+                beijingGPS,
+                mode: .automatic,
+                isMainlandMapProvider: false
+            )
+            expect(
+                GeodesicMath.distance(from: beijingGPS, to: mappedDisplay) > 300.0,
+                "Real WGS-84 location maps onto GCJ-02 display space in Beijing"
+            )
+            let roundTrippedGPS = CoordinateConverter.deviceCoordinate(
+                for: mappedDisplay,
+                source: .mapSelection,
+                mode: .automatic
+            )
+            expectApprox(roundTrippedGPS.latitude, beijingGPS.latitude, tolerance: 1e-7, "Joystick display->device round-trip lat")
+            expectApprox(roundTrippedGPS.longitude, beijingGPS.longitude, tolerance: 1e-7, "Joystick display->device round-trip lon")
+
+            // 3. BackupLocation preserves CoordinateSource (.manualCoordinates / .gpxImport)
+            let manualTarget = LocationTarget(
+                name: "Entered WGS",
+                subtitle: "39.9042, 116.4074",
+                latitude: 39.9042,
+                longitude: 116.4074,
+                coordinateSource: .manualCoordinates
+            )
+            let highSpeedPrefs = MovementSpeedPreferences(
+                walkingSpeedMetresPerSecond: 1.4,
+                cyclingSpeedMetresPerSecond: 4.2,
+                drivingSpeedMetresPerSecond: 83.3,
+                isHighSpeedUnlocked: true,
+                isNaturalSpeedVariationEnabled: true
+            )
+            let backup = RoamControlBackup(
+                favourites: [manualTarget.backupLocation],
+                history: [],
+                appearanceRawValue: "automatic",
+                mapDisplayStyleRawValue: "standard",
+                routeUnitRawValue: "kilometres",
+                locationCompatibilityRawValue: "automatic",
+                movementSpeeds: highSpeedPrefs,
+                languageCode: "zh-Hans"
+            )
+            if let encoded = try? BackupCodec.encode(backup),
+               let decoded = try? BackupCodec.decode(data: encoded)
+            {
+                let restoredTarget = LocationTarget(backupLocation: decoded.favourites[0])
+                expectEqual(restoredTarget.coordinateSource, .manualCoordinates, "Backup preserves manualCoordinates source")
+                expectEqual(decoded.resolvedMovementSpeeds.isHighSpeedUnlocked, true, "Backup preserves isHighSpeedUnlocked")
+                expectEqual(decoded.resolvedMovementSpeeds.isNaturalSpeedVariationEnabled, true, "Backup preserves isNaturalSpeedVariationEnabled")
+                expectApprox(decoded.resolvedMovementSpeeds.drivingSpeedMetresPerSecond, 83.3, tolerance: 1e-6, "Backup preserves rail driving speed")
+            } else {
+                expect(false, "Backup with coordinateSource and highSpeedPrefs should encode and decode")
+            }
+
+            // 4. Speed presets, High-Speed ceiling (#18/#17), and Natural Speed Variation (#21)
+            expectEqual(RouteMovementMode.cycling.speedPresets().count, 4, "Cycling exposes 4 speed tiers")
+            expectEqual(RouteMovementMode.driving.speedPresets(includeHighSpeed: false).count, 3, "Standard driving exposes 3 speed tiers")
+            expectEqual(RouteMovementMode.driving.speedPresets(includeHighSpeed: true).count, 5, "Unlocked driving adds Rail & Jet tiers")
+
+            let start = CLLocationCoordinate2D(latitude: 31.2304, longitude: 121.4737)
+            let farEnd = GeodesicMath.destination(from: start, bearingDegrees: 90, distanceMetres: 5_000)
+            if let straightRoute = PlannedRoute.fromManualPoints([start, farEnd], destinationName: "Straight") {
+                var variedEngine = RouteMotionEngine(
+                    route: straightRoute,
+                    mode: .walking,
+                    targetSpeedMetresPerSecond: 1.5,
+                    naturalSpeedVariationEnabled: true
+                )
+                var speeds: [Double] = []
+                for _ in 0..<40 {
+                    let snap = variedEngine.step(dt: 0.5)
+                    speeds.append(snap.currentSpeedMetresPerSecond)
+                }
+                let cruiseSlice = Array(speeds.suffix(30))
+                let minCruise = cruiseSlice.min() ?? 0
+                let maxCruise = cruiseSlice.max() ?? 0
+                expect(maxCruise - minCruise > 0.03, "Natural speed variation fluctuates smoothly over time")
+                expect(minCruise > 1.5 * 0.88 && maxCruise < 1.5 * 1.12, "Natural speed variation stays bounded within ±12%")
+
+                var jetEngine = RouteMotionEngine(
+                    route: straightRoute,
+                    mode: .driving,
+                    targetSpeedMetresPerSecond: 250.0,
+                    highSpeedUnlocked: true
+                )
+                for _ in 0..<80 {
+                    _ = jetEngine.step(dt: 0.5)
+                }
+                expect(jetEngine.hasArrived, "High-speed 250 m/s jet route completes 5 km cleanly within 40 s")
+            }
+
+            // 5. Multi-stop route concatenation (up to 10 stops, #21)
+            let s0 = CLLocationCoordinate2D(latitude: 35.6812, longitude: 139.7671)
+            let s1 = GeodesicMath.destination(from: s0, bearingDegrees: 0, distanceMetres: 300)
+            let s2 = GeodesicMath.destination(from: s1, bearingDegrees: 90, distanceMetres: 400)
+            let s3 = GeodesicMath.destination(from: s2, bearingDegrees: 0, distanceMetres: 300)
+            if let leg1 = PlannedRoute.fromManualPoints([s0, s1]),
+               let leg2 = PlannedRoute.fromManualPoints([s1, s2]),
+               let leg3 = PlannedRoute.fromManualPoints([s2, s3]),
+               let multiRoute = PlannedRoute.concatenatingLegs(
+                   [leg1, leg2, leg3],
+                   intermediateStops: [s1, s2],
+                   pauseAtIntermediateStops: true,
+                   destinationName: "Final Stop"
+               )
+            {
+                expectApprox(multiRoute.totalDistance, 1_000.0, tolerance: 1.0, "3-leg multi-stop route total distance ~1000m")
+                expectEqual(multiRoute.intermediateStopCoordinates.count, 2, "2 intermediate stop coordinates retained")
+                expectEqual(multiRoute.destinationName, "Final Stop", "Multi-stop destination name")
+                let pauseStops = multiRoute.maneuvers.filter(\.shouldPauseBriefly)
+                expect(pauseStops.count >= 2, "Intermediate stop boundaries insert brief pause maneuvers")
+            } else {
+                expect(false, "Multi-stop PlannedRoute.concatenatingLegs must succeed")
+            }
+
+            // 6. GPX <time> timestamp export & recorded-pace import (#21)
+            let gpxStart = CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)
+            let gpxMid = GeodesicMath.destination(from: gpxStart, bearingDegrees: 90, distanceMetres: 500)
+            let gpxEnd = GeodesicMath.destination(from: gpxMid, bearingDegrees: 90, distanceMetres: 500)
+            let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+            if let timedGPX = try? GPXRouteCodec.export(
+                coordinates: [gpxStart, gpxMid, gpxEnd],
+                name: "Timed Ride",
+                speedMetresPerSecond: 5.0,
+                startDate: baseDate
+            ),
+               let reparsed = try? GPXRouteCodec.parse(data: timedGPX),
+               let gpxRoute = PlannedRoute.fromGPX(reparsed)
+            {
+                let xmlText = String(data: timedGPX, encoding: .utf8) ?? ""
+                expect(xmlText.contains("<time>"), "Exported timed GPX contains <time> tags")
+                expectEqual(reparsed.timestamps?.count, 3, "Parsed GPX recovers 3 timestamps")
+                let avgSpeed = reparsed.recordedAverageSpeedMetresPerSecond(totalDistanceMetres: gpxRoute.totalDistance) ?? 0
+                expectApprox(avgSpeed, 5.0, tolerance: 0.15, "Parsed GPX recovers ~5.0 m/s recorded average speed")
+            } else {
+                expect(false, "Timed GPX export and parse round-trip must succeed")
+            }
         }
 
         print("")

@@ -13,17 +13,25 @@ struct LocationSelectionCard: View {
     let isRecoveringConnection: Bool
     let isCoordinateCorrectionActive: Bool
     let willApplyCoordinateCorrection: Bool
+    var locationCompatibilityMode: LocationCompatibilityMode = .automatic
     @Binding var selectedMovementMode: RouteMovementMode
+    var intermediateStops: [LocationTarget] = []
+    var canAddSelectedAsStop: Bool = false
     let isPreviewingRoute: Bool
     let routeError: String?
     let onToggleFavourite: () -> Void
     let onClearSelection: () -> Void
     let onPreviewRoute: () -> Void
+    var onAddSelectedAsStop: (() -> Void)? = nil
+    var onRemoveIntermediateStop: ((Int) -> Void)? = nil
+    var onClearIntermediateStops: (() -> Void)? = nil
     let onDrawManualRoute: () -> Void
     let onImportGPX: () -> Void
     let onOpenJoystick: () -> Void
     let onStart: () -> Void
     let onStop: () -> Void
+    var onChangeCompatibilityMode: ((LocationCompatibilityMode) -> Void)? = nil
+    var onToggleManualCoordinateDatum: (() -> Void)? = nil
     var onOpenPairingSetup: (() -> Void)? = nil
 
     @State private var didCopyCoordinates = false
@@ -254,16 +262,22 @@ struct LocationSelectionCard: View {
                     .accessibilityLabel(didCopyCoordinates ? "Location copied" : "Copy location")
                 }
 
-                Text(
-                    BiDiIsolation.isolateCoordinate(
-                        latitude: location.latitude,
-                        longitude: location.longitude
+                HStack(spacing: 8) {
+                    Text(
+                        BiDiIsolation.isolateCoordinate(
+                            latitude: location.latitude,
+                            longitude: location.longitude
+                        )
                     )
-                )
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .monospacedDigit()
-                .lineLimit(1)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+
+                    if onChangeCompatibilityMode != nil {
+                        coordinateCompatibilityMenu(for: location, compact: true)
+                    }
+                }
             }
         }
     }
@@ -319,11 +333,92 @@ struct LocationSelectionCard: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 4)
+
+            if let location, onChangeCompatibilityMode != nil {
+                coordinateCompatibilityMenu(for: location, compact: false)
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .roamGlassSubcard(cornerRadius: 12, tint: .blue)
+    }
+
+    @ViewBuilder
+    private func coordinateCompatibilityMenu(for location: LocationTarget, compact: Bool) -> some View {
+        Menu {
+            Section(AppLocalization.string("Location Compatibility")) {
+                ForEach(LocationCompatibilityMode.allCases) { mode in
+                    Button {
+                        onChangeCompatibilityMode?(mode)
+                    } label: {
+                        HStack {
+                            Text(mode.localizedTitle)
+                            if mode == locationCompatibilityMode {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let onToggleManualCoordinateDatum,
+               location.coordinateSource == .manualCoordinates || location.name == AppLocalization.string("Entered Location")
+            {
+                Section(AppLocalization.string("Entered Coordinates")) {
+                    Button {
+                        if location.coordinateSource != .manualCoordinates {
+                            onToggleManualCoordinateDatum()
+                        }
+                    } label: {
+                        HStack {
+                            Text(AppLocalization.string("Treat as WGS-84 (GPS)"))
+                            if location.coordinateSource == .manualCoordinates {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+
+                    Button {
+                        if location.coordinateSource == .manualCoordinates {
+                            onToggleManualCoordinateDatum()
+                        }
+                    } label: {
+                        HStack {
+                            Text(AppLocalization.string("Treat as GCJ-02 (CN Map)"))
+                            if location.coordinateSource != .manualCoordinates {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: locationCompatibilityMode.systemImage)
+                Text(
+                    location.coordinateSource == .manualCoordinates && locationCompatibilityMode == .automatic
+                        ? BiDiIsolation.isolateLTR("WGS-84")
+                        : locationCompatibilityMode.localizedTitle
+                )
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(compact ? Color.secondary : Color.blue)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Color.blue.opacity(compact ? 0.10 : 0.14), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            AppLocalization.format(
+                "Location compatibility, %@",
+                locationCompatibilityMode.localizedTitle
+            )
+        )
     }
 
     @ViewBuilder
@@ -367,6 +462,10 @@ struct LocationSelectionCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     movementModePicker
 
+                    if !intermediateStops.isEmpty {
+                        intermediateStopsList
+                    }
+
                     if hasSelectedLocation {
                         Button(action: onPreviewRoute) {
                             HStack(spacing: 8) {
@@ -383,6 +482,24 @@ struct LocationSelectionCard: View {
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                         .disabled(isPreviewingRoute)
+
+                        if canAddSelectedAsStop, let onAddSelectedAsStop {
+                            Button(action: onAddSelectedAsStop) {
+                                Label(
+                                    AppLocalization.format(
+                                        "Add as Stop (%lld/%lld)",
+                                        intermediateStops.count + 1,
+                                        WalkingRoutePlanner.maxRouteStops - 1
+                                    ),
+                                    systemImage: "plus.circle"
+                                )
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.regular)
+                            .disabled(isPreviewingRoute)
+                        }
                     }
 
                     if dynamicTypeSize.isAccessibilitySize {
@@ -404,6 +521,61 @@ struct LocationSelectionCard: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }
+    }
+
+    @ViewBuilder
+    private var intermediateStopsList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(
+                    AppLocalization.format("Stops (%lld)", intermediateStops.count),
+                    systemImage: "list.number"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+                Spacer()
+
+                if let onClearIntermediateStops {
+                    Button("Clear", role: .destructive, action: onClearIntermediateStops)
+                        .font(.caption2.weight(.semibold))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.red)
+                }
+            }
+
+            ForEach(Array(intermediateStops.enumerated()), id: \.offset) { index, stop in
+                HStack(spacing: 8) {
+                    Text(verbatim: "\(index + 1)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                        .frame(width: 18, height: 18)
+                        .background(.indigo, in: Circle())
+                        .accessibilityHidden(true)
+
+                    Text(stop.name)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+
+                    Spacer(minLength: 4)
+
+                    if let onRemoveIntermediateStop {
+                        Button {
+                            onRemoveIntermediateStop(index)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(AppLocalization.format("Remove stop %lld", index + 1))
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+        .padding(10)
+        .background(Color.indigo.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     @ViewBuilder

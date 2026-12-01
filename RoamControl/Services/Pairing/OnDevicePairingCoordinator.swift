@@ -63,6 +63,7 @@ final class OnDevicePairingCoordinator {
     private(set) var didExpirePairing = false
     private(set) var expiryRecoveryGuidance: String?
     private(set) var isNotificationAuthorizationDenied = false
+    private(set) var isLocationKeepAliveDenied = false
     private(set) var lastFailureStage: FailureStage?
     private(set) var schedulerFailureReason: SchedulerFailureReason?
     private(set) var taskConfigurationStatus: BackgroundTaskConfigurationStatus = .notChecked
@@ -89,6 +90,7 @@ final class OnDevicePairingCoordinator {
 
     private let publisher = PairingBonjourPublisher()
     private let backgroundKeepAlive = BackgroundLocationKeepAlive()
+    private let permissionLocationManager = CLLocationManager()
     private var notificationDelegate: PairingNotificationCenterDelegate?
     private var activeSession: OpaquePointer?
     private var activeRunIdentifier: UUID?
@@ -106,11 +108,19 @@ final class OnDevicePairingCoordinator {
         workerIsRunning || storageIsRunning || phase == .preparing
     }
 
+    var isSupportingOSForOnDevicePairing: Bool {
+        if #available(iOS 27.0, *) {
+            return true
+        } else {
+            return false
+        }
+    }
+
     var isAvailableOnThisDevice: Bool {
 #if targetEnvironment(simulator)
         false
 #else
-        true
+        isSupportingOSForOnDevicePairing
 #endif
     }
 
@@ -135,11 +145,13 @@ final class OnDevicePairingCoordinator {
             clearDeliveredStatusNotifications()
         }
         ensureNotificationAuthorization()
+        prepareLocationKeepAliveAuthorization()
     }
 
     func handleAppDidBecomeActive() {
         clearDeliveredStatusNotifications()
         refreshNotificationAuthorizationStatus()
+        refreshLocationKeepAliveAuthorizationStatus()
     }
 
     func start(storeRecord: @escaping RecordStore) {
@@ -212,10 +224,11 @@ final class OnDevicePairingCoordinator {
 
     private func beginBackgroundAssertion() {
         backgroundTaskFinished = false
-        let locationAuth = CLLocationManager().authorizationStatus
-        if locationAuth == .authorizedWhenInUse || locationAuth == .authorizedAlways {
+        let locationAuth = permissionLocationManager.authorizationStatus
+        if locationAuth != .denied && locationAuth != .restricted {
             backgroundKeepAlive.start()
         }
+        refreshLocationKeepAliveAuthorizationStatus()
         pairingTimeoutTask?.cancel()
         pairingTimeoutTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(Self.pairingSessionTimeoutSeconds))
@@ -478,6 +491,26 @@ final class OnDevicePairingCoordinator {
         }
     }
 
+    private func prepareLocationKeepAliveAuthorization() {
+        let status = permissionLocationManager.authorizationStatus
+        switch status {
+        case .notDetermined:
+            permissionLocationManager.requestWhenInUseAuthorization()
+            isLocationKeepAliveDenied = false
+        case .denied, .restricted:
+            isLocationKeepAliveDenied = true
+        case .authorizedAlways, .authorizedWhenInUse:
+            isLocationKeepAliveDenied = false
+        @unknown default:
+            isLocationKeepAliveDenied = false
+        }
+    }
+
+    private func refreshLocationKeepAliveAuthorizationStatus() {
+        let status = permissionLocationManager.authorizationStatus
+        isLocationKeepAliveDenied = (status == .denied || status == .restricted)
+    }
+
     private static func areBannersUnavailable(_ settings: UNNotificationSettings) -> Bool {
         if settings.authorizationStatus == .denied {
             return true
@@ -577,6 +610,7 @@ final class OnDevicePairingCoordinator {
         content.title = title
         content.body = body
         content.sound = .default
+        content.interruptionLevel = .active
         let request = UNNotificationRequest(
             identifier: identifier,
             content: content,

@@ -8,6 +8,35 @@ struct BackupLocation: Codable, Hashable, Identifiable, Sendable {
     let subtitle: String
     let latitude: Double
     let longitude: Double
+    let coordinateSourceRawValue: String?
+
+    init(
+        name: String,
+        subtitle: String,
+        latitude: Double,
+        longitude: Double,
+        coordinateSourceRawValue: String? = nil
+    ) {
+        self.name = name
+        self.subtitle = subtitle
+        self.latitude = latitude
+        self.longitude = longitude
+        self.coordinateSourceRawValue = coordinateSourceRawValue
+    }
+
+    var resolvedCoordinateSource: CoordinateSource {
+        guard let raw = coordinateSourceRawValue,
+              let source = CoordinateSource(rawValue: raw)
+        else {
+            return .mapSelection
+        }
+        return source
+    }
+
+    var hasValidCoordinateSource: Bool {
+        guard let raw = coordinateSourceRawValue else { return true }
+        return CoordinateSource(rawValue: raw) != nil
+    }
 
     var id: String {
         "\(latitude.bitPattern)-\(longitude.bitPattern)"
@@ -238,6 +267,8 @@ enum BackupCodec: Sendable {
         // Strictly validate raw movement speed bounds before constructing clamped MovementSpeedPreferences.
         let validatedSpeeds: MovementSpeedPreferences?
         if let rawSpeeds = raw.movementSpeeds {
+            let highSpeed = rawSpeeds.isHighSpeedUnlocked ?? false
+            let naturalVariation = rawSpeeds.isNaturalSpeedVariationEnabled ?? false
             let walking = rawSpeeds.walkingSpeedMetresPerSecond
                 ?? RouteMovementMode.walking.defaultSpeedMetresPerSecond
             let cycling = rawSpeeds.cyclingSpeedMetresPerSecond
@@ -251,14 +282,16 @@ enum BackupCodec: Sendable {
             guard cycling.isFinite, RouteMovementMode.cycling.speedRange.contains(cycling) else {
                 throw BackupCodecError.invalidMovementSpeed(mode: .cycling, value: cycling)
             }
-            guard driving.isFinite, RouteMovementMode.driving.speedRange.contains(driving) else {
+            guard driving.isFinite, RouteMovementMode.driving.speedRange(highSpeedUnlocked: highSpeed).contains(driving) else {
                 throw BackupCodecError.invalidMovementSpeed(mode: .driving, value: driving)
             }
 
             validatedSpeeds = MovementSpeedPreferences(
                 walkingSpeedMetresPerSecond: walking,
                 cyclingSpeedMetresPerSecond: cycling,
-                drivingSpeedMetresPerSecond: driving
+                drivingSpeedMetresPerSecond: driving,
+                isHighSpeedUnlocked: highSpeed,
+                isNaturalSpeedVariationEnabled: naturalVariation
             )
         } else {
             validatedSpeeds = nil
@@ -315,18 +348,22 @@ enum BackupCodec: Sendable {
             throw BackupCodecError.invalidLanguageCode(languageCode)
         }
 
-        for (index, location) in backup.favourites.enumerated() where !location.hasValidCoordinate {
-            throw BackupCodecError.invalidLocationCoordinate(section: "favourites", index: index)
+        for (index, location) in backup.favourites.enumerated() {
+            if !location.hasValidCoordinate || !location.hasValidCoordinateSource {
+                throw BackupCodecError.invalidLocationCoordinate(section: "favourites", index: index)
+            }
         }
 
-        for (index, location) in backup.history.enumerated() where !location.hasValidCoordinate {
-            throw BackupCodecError.invalidLocationCoordinate(section: "history", index: index)
+        for (index, location) in backup.history.enumerated() {
+            if !location.hasValidCoordinate || !location.hasValidCoordinateSource {
+                throw BackupCodecError.invalidLocationCoordinate(section: "history", index: index)
+            }
         }
 
         if let speeds = backup.movementSpeeds {
             for mode in RouteMovementMode.allCases {
                 let speed = speeds.speed(for: mode)
-                guard speed.isFinite, mode.speedRange.contains(speed) else {
+                guard speed.isFinite, mode.speedRange(highSpeedUnlocked: speeds.isHighSpeedUnlocked).contains(speed) else {
                     throw BackupCodecError.invalidMovementSpeed(mode: mode, value: speed)
                 }
             }
@@ -339,6 +376,8 @@ enum BackupCodec: Sendable {
         let walkingSpeedMetresPerSecond: Double?
         let cyclingSpeedMetresPerSecond: Double?
         let drivingSpeedMetresPerSecond: Double?
+        let isHighSpeedUnlocked: Bool?
+        let isNaturalSpeedVariationEnabled: Bool?
     }
 
     private struct RawBackupPayload: Decodable {

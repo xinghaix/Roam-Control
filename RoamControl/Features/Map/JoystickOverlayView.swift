@@ -589,6 +589,9 @@ struct JoystickOverlayView: View {
         if displayCurrent < 10 {
             return 1.0
         }
+        if displayCurrent >= 120 {
+            return 25.0
+        }
         return 5.0
     }
 

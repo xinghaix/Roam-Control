@@ -210,6 +210,7 @@ struct PlannedRoute: Equatable, Sendable {
     let origin: RouteOrigin
     let destinationName: String?
     let maneuvers: [RouteManeuver]
+    let intermediateStopCoordinates: [CLLocationCoordinate2D]
 
     var startCoordinate: CLLocationCoordinate2D? {
         coordinates.first
@@ -227,7 +228,8 @@ struct PlannedRoute: Equatable, Sendable {
         coordinates: [CLLocationCoordinate2D],
         origin: RouteOrigin,
         destinationName: String? = nil,
-        maneuvers: [RouteManeuver]? = nil
+        maneuvers: [RouteManeuver]? = nil,
+        intermediateStopCoordinates: [CLLocationCoordinate2D] = []
     ) {
         let cleaned = Self.cleanCoordinates(coordinates)
         guard cleaned.count >= 2 else { return nil }
@@ -242,6 +244,7 @@ struct PlannedRoute: Equatable, Sendable {
         self.destinationName = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true
             ? nil
             : destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.intermediateStopCoordinates = intermediateStopCoordinates.filter(GeodesicMath.isValidCoordinate)
 
         if let providedManeuvers = maneuvers {
             self.maneuvers = providedManeuvers
@@ -261,11 +264,17 @@ struct PlannedRoute: Equatable, Sendable {
               lhs.totalDistance == rhs.totalDistance,
               lhs.maneuvers == rhs.maneuvers,
               lhs.cumulativeDistances == rhs.cumulativeDistances,
-              lhs.coordinates.count == rhs.coordinates.count
+              lhs.coordinates.count == rhs.coordinates.count,
+              lhs.intermediateStopCoordinates.count == rhs.intermediateStopCoordinates.count
         else {
             return false
         }
         for (a, b) in zip(lhs.coordinates, rhs.coordinates) {
+            if a.latitude != b.latitude || a.longitude != b.longitude {
+                return false
+            }
+        }
+        for (a, b) in zip(lhs.intermediateStopCoordinates, rhs.intermediateStopCoordinates) {
             if a.latitude != b.latitude || a.longitude != b.longitude {
                 return false
             }
@@ -364,6 +373,100 @@ struct PlannedRoute: Equatable, Sendable {
             origin: .appleMaps,
             destinationName: resolvedName,
             maneuvers: merged
+        )
+    }
+
+    /// Concatenates one or more sequential route legs into a single multi-stop `PlannedRoute`,
+    /// preserving per-leg maneuvers and inserting brief pause maneuvers at intermediate stops.
+    static func concatenatingLegs(
+        _ legs: [PlannedRoute],
+        intermediateStops: [CLLocationCoordinate2D] = [],
+        pauseAtIntermediateStops: Bool = true,
+        destinationName: String? = nil
+    ) -> PlannedRoute? {
+        guard let firstLeg = legs.first else { return nil }
+        if legs.count == 1 && intermediateStops.isEmpty {
+            return PlannedRoute(
+                coordinates: firstLeg.coordinates,
+                origin: firstLeg.origin,
+                destinationName: destinationName ?? firstLeg.destinationName,
+                maneuvers: firstLeg.maneuvers,
+                intermediateStopCoordinates: []
+            )
+        }
+
+        var combinedCoordinates: [CLLocationCoordinate2D] = []
+        var combinedManeuvers: [RouteManeuver] = []
+        var runningOffset: CLLocationDistance = 0
+
+        for (legIndex, leg) in legs.enumerated() {
+            guard !leg.coordinates.isEmpty else { continue }
+            if let previousEnd = combinedCoordinates.last,
+               let nextStart = leg.coordinates.first
+            {
+                let gap = GeodesicMath.distance(from: previousEnd, to: nextStart)
+                if gap >= 1e-3 {
+                    runningOffset += gap
+                    combinedCoordinates.append(contentsOf: leg.coordinates)
+                } else {
+                    combinedCoordinates.append(contentsOf: leg.coordinates.dropFirst())
+                }
+            } else {
+                combinedCoordinates.append(contentsOf: leg.coordinates)
+            }
+
+            for maneuver in leg.maneuvers {
+                combinedManeuvers.append(
+                    RouteManeuver(
+                        distanceAlongRoute: runningOffset + maneuver.distanceAlongRoute,
+                        turnAngleDegrees: maneuver.turnAngleDegrees,
+                        shouldPauseBriefly: maneuver.shouldPauseBriefly,
+                        instruction: maneuver.instruction
+                    )
+                )
+            }
+
+            runningOffset += leg.totalDistance
+            if pauseAtIntermediateStops && legIndex < legs.count - 1 && runningOffset > 5.0 {
+                combinedManeuvers.append(
+                    RouteManeuver(
+                        distanceAlongRoute: runningOffset,
+                        turnAngleDegrees: 90.0,
+                        shouldPauseBriefly: true,
+                        instruction: nil
+                    )
+                )
+            }
+        }
+
+        let merged = mergeManeuvers(combinedManeuvers, mergeWithinMetres: 15.0)
+        return PlannedRoute(
+            coordinates: combinedCoordinates,
+            origin: firstLeg.origin,
+            destinationName: destinationName ?? legs.last?.destinationName,
+            maneuvers: merged,
+            intermediateStopCoordinates: intermediateStops
+        )
+    }
+
+    /// Builds a multi-stop `PlannedRoute` from ordered MapKit `MKRoute` legs.
+    static func fromMKRouteLegs(
+        _ routes: [MKRoute],
+        intermediateStops: [CLLocationCoordinate2D] = [],
+        destinationName: String? = nil
+    ) -> PlannedRoute? {
+        guard !routes.isEmpty else { return nil }
+        var legs: [PlannedRoute] = []
+        legs.reserveCapacity(routes.count)
+        for route in routes {
+            guard let leg = fromMKRoute(route) else { return nil }
+            legs.append(leg)
+        }
+        return concatenatingLegs(
+            legs,
+            intermediateStops: intermediateStops,
+            pauseAtIntermediateStops: true,
+            destinationName: destinationName
         )
     }
 
@@ -486,7 +589,8 @@ struct PlannedRoute: Equatable, Sendable {
             coordinates: reversedCoordinates,
             origin: origin,
             destinationName: destinationName,
-            maneuvers: reversedManeuvers
+            maneuvers: reversedManeuvers,
+            intermediateStopCoordinates: Array(intermediateStopCoordinates.reversed())
         ) ?? self
     }
 

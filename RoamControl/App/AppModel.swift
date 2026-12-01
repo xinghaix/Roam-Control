@@ -122,11 +122,33 @@ final class AppModel {
             || activeDisplayTarget.longitude != activeDeviceTarget.longitude
     }
 
+    var usesMainlandMapProvider: Bool {
+        CoordinateConverter.usesMainlandMapProvider(locale: .current)
+    }
+
+    func requiresCoordinateCorrection(for displayTarget: LocationTarget) -> Bool {
+        CoordinateConverter.requiresCorrection(
+            for: displayTarget.coordinate,
+            source: displayTarget.coordinateSource,
+            mode: locationCompatibilityMode,
+            isMainlandMapProvider: usesMainlandMapProvider
+        )
+    }
+
+    func mapDisplayCoordinateForRealLocation(_ wgs84Coordinate: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        CoordinateConverter.mapDisplayCoordinateForRealLocation(
+            wgs84Coordinate,
+            mode: locationCompatibilityMode,
+            isMainlandMapProvider: usesMainlandMapProvider
+        )
+    }
+
     func deviceTarget(for displayTarget: LocationTarget) -> LocationTarget {
         let converted = CoordinateConverter.deviceCoordinate(
             for: displayTarget.coordinate,
             source: displayTarget.coordinateSource,
-            mode: locationCompatibilityMode
+            mode: locationCompatibilityMode,
+            isMainlandMapProvider: usesMainlandMapProvider
         )
         guard
             converted.latitude != displayTarget.latitude

@@ -6,9 +6,14 @@ import Observation
 @MainActor
 @Observable
 final class WalkingRoutePlanner {
+    /// Maximum total stops in a multi-stop route (up to 9 intermediate stops + 1 final destination).
+    static let maxRouteStops = 10
+
     var selectedMode: RouteMovementMode = .walking
     private(set) var plannedRoute: PlannedRoute?
     private(set) var destination: LocationTarget?
+    private(set) var intermediateStops: [LocationTarget] = []
+    private(set) var importedGPXRecordedSpeedMetresPerSecond: Double?
     private(set) var routeStartLabel = AppLocalization.string("Current Location")
     private(set) var isLoading = false
     private(set) var errorMessage: String?
@@ -24,6 +29,8 @@ final class WalkingRoutePlanner {
 
     @ObservationIgnored
     private var directions: MKDirections?
+    @ObservationIgnored
+    private var previewGeneration: UInt64 = 0
 
     // MARK: - Computed Manual Drawing Helpers
 
@@ -91,7 +98,46 @@ final class WalkingRoutePlanner {
         return manualTotalDistanceMetres > 0.5
     }
 
-    // MARK: - Apple Maps Route Preview
+    // MARK: - Multi-Stop Waypoint Queue (up to 10 total stops)
+
+    var maxIntermediateStops: Int {
+        Self.maxRouteStops - 1
+    }
+
+    func canAddIntermediateStop(_ target: LocationTarget) -> Bool {
+        guard intermediateStops.count < maxIntermediateStops else { return false }
+        return intermediateStops.last?.id != target.id
+    }
+
+    func addIntermediateStop(_ target: LocationTarget) {
+        guard canAddIntermediateStop(target) else { return }
+        intermediateStops.append(target)
+        errorMessage = nil
+    }
+
+    func removeIntermediateStop(at index: Int) {
+        guard intermediateStops.indices.contains(index) else { return }
+        intermediateStops.remove(at: index)
+        errorMessage = nil
+    }
+
+    func clearIntermediateStops() {
+        intermediateStops.removeAll()
+        errorMessage = nil
+    }
+
+    func clearPlannedPreviewPreservingStops() {
+        previewGeneration &+= 1
+        directions?.cancel()
+        directions = nil
+        plannedRoute = nil
+        destination = nil
+        importedGPXRecordedSpeedMetresPerSecond = nil
+        isLoading = false
+        errorMessage = nil
+    }
+
+    // MARK: - Apple Maps Route Preview (Single or Multi-Stop)
 
     func preview(
         to target: LocationTarget,
@@ -102,10 +148,14 @@ final class WalkingRoutePlanner {
         let resolvedMode = mode ?? selectedMode
         selectedMode = resolvedMode
 
+        previewGeneration &+= 1
+        let generation = previewGeneration
         directions?.cancel()
+        directions = nil
         cancelManualRoute()
         plannedRoute = nil
         destination = target
+        importedGPXRecordedSpeedMetresPerSecond = nil
         errorMessage = nil
 
         if isOffline {
@@ -115,51 +165,76 @@ final class WalkingRoutePlanner {
             return nil
         }
 
-        isLoading = true
+        let effectiveStops = Array(
+            intermediateStops
+                .filter { $0.id != target.id }
+                .prefix(maxIntermediateStops)
+        )
+        let allWaypoints = effectiveStops + [target]
 
-        let request = MKDirections.Request()
+        isLoading = true
         if let source {
-            request.source = MKMapItem(
-                location: CLLocation(latitude: source.latitude, longitude: source.longitude),
-                address: nil
-            )
             routeStartLabel = source.name.isEmpty ? AppLocalization.string("Simulated Location") : source.name
         } else {
-            request.source = .forCurrentLocation()
             routeStartLabel = AppLocalization.string("Current Location")
         }
 
-        request.destination = MKMapItem(
-            location: CLLocation(latitude: target.latitude, longitude: target.longitude),
-            address: nil
-        )
-        request.transportType = resolvedMode.transportType
-        request.requestsAlternateRoutes = false
-
-        let calculation = MKDirections(request: request)
-        directions = calculation
-
         defer {
-            if directions === calculation {
+            if previewGeneration == generation {
                 directions = nil
                 isLoading = false
             }
         }
 
         do {
-            let response = try await calculation.calculate()
-            guard directions === calculation else { return nil }
-            guard let preferredRoute = response.routes.first,
-                  let built = PlannedRoute.fromMKRoute(preferredRoute, destinationName: target.name)
-            else {
-                switch resolvedMode {
-                case .walking:
-                    errorMessage = AppLocalization.string("No walking route was found for this destination.")
-                case .cycling:
-                    errorMessage = AppLocalization.string("No cycling route was found for this destination.")
-                case .driving:
-                    errorMessage = AppLocalization.string("No driving route was found for this destination.")
+            var calculatedLegs: [MKRoute] = []
+            calculatedLegs.reserveCapacity(allWaypoints.count)
+
+            for (legIndex, legDestination) in allWaypoints.enumerated() {
+                guard previewGeneration == generation, !Task.isCancelled else { return nil }
+
+                let request = MKDirections.Request()
+                if legIndex == 0 {
+                    if let source {
+                        request.source = MKMapItem(
+                            location: CLLocation(latitude: source.latitude, longitude: source.longitude),
+                            address: nil
+                        )
+                    } else {
+                        request.source = .forCurrentLocation()
+                    }
+                } else {
+                    let prevStop = allWaypoints[legIndex - 1]
+                    request.source = MKMapItem(
+                        location: CLLocation(latitude: prevStop.latitude, longitude: prevStop.longitude),
+                        address: nil
+                    )
                 }
+
+                request.destination = MKMapItem(
+                    location: CLLocation(latitude: legDestination.latitude, longitude: legDestination.longitude),
+                    address: nil
+                )
+                request.transportType = resolvedMode.transportType
+                request.requestsAlternateRoutes = false
+
+                let calculation = MKDirections(request: request)
+                directions = calculation
+                let response = try await calculation.calculate()
+                guard previewGeneration == generation, !Task.isCancelled else { return nil }
+                guard let preferredLeg = response.routes.first else {
+                    setNoRouteFoundError(for: resolvedMode)
+                    return nil
+                }
+                calculatedLegs.append(preferredLeg)
+            }
+
+            guard let built = PlannedRoute.fromMKRouteLegs(
+                calculatedLegs,
+                intermediateStops: effectiveStops.map(\.coordinate),
+                destinationName: target.name
+            ) else {
+                setNoRouteFoundError(for: resolvedMode)
                 return nil
             }
 
@@ -168,7 +243,7 @@ final class WalkingRoutePlanner {
         } catch is CancellationError {
             return nil
         } catch {
-            guard directions === calculation else { return nil }
+            guard previewGeneration == generation else { return nil }
             switch resolvedMode {
             case .walking:
                 errorMessage = AppLocalization.string("Walking directions are unavailable here. Check Location access and internet connection, or draw a manual route.")
@@ -178,6 +253,17 @@ final class WalkingRoutePlanner {
                 errorMessage = AppLocalization.string("Driving directions are unavailable here. Check Location access and internet connection, or draw a manual route.")
             }
             return nil
+        }
+    }
+
+    private func setNoRouteFoundError(for mode: RouteMovementMode) {
+        switch mode {
+        case .walking:
+            errorMessage = AppLocalization.string("No walking route was found for this destination.")
+        case .cycling:
+            errorMessage = AppLocalization.string("No cycling route was found for this destination.")
+        case .driving:
+            errorMessage = AppLocalization.string("No driving route was found for this destination.")
         }
     }
 
@@ -404,6 +490,9 @@ final class WalkingRoutePlanner {
 
         plannedRoute = route
         destination = resolvedDestination
+        importedGPXRecordedSpeedMetresPerSecond = parsed.recordedAverageSpeedMetresPerSecond(
+            totalDistanceMetres: route.totalDistance
+        )
         routeStartLabel = AppLocalization.string("GPX Start")
         errorMessage = nil
         return (route, resolvedDestination)
@@ -417,23 +506,28 @@ final class WalkingRoutePlanner {
         mode: RouteMovementMode,
         startLabel: String
     ) {
+        previewGeneration &+= 1
         directions?.cancel()
         directions = nil
         cancelManualRoute()
         selectedMode = mode
         plannedRoute = route
         self.destination = destination
+        importedGPXRecordedSpeedMetresPerSecond = nil
         routeStartLabel = startLabel
         isLoading = false
         errorMessage = nil
     }
 
     func clear() {
+        previewGeneration &+= 1
         directions?.cancel()
         directions = nil
         cancelManualRoute()
         plannedRoute = nil
         destination = nil
+        intermediateStops.removeAll()
+        importedGPXRecordedSpeedMetresPerSecond = nil
         routeStartLabel = AppLocalization.string("Current Location")
         isLoading = false
         errorMessage = nil

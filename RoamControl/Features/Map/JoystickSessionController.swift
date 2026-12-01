@@ -16,12 +16,22 @@ final class JoystickSessionController {
     private(set) var currentSpeedMetresPerSecond: Double = 0
     private(set) var errorMessage: String?
 
+    var highSpeedUnlocked = false {
+        didSet {
+            let ceiling = RouteMovementMode.driving.maxSpeedMetresPerSecond(highSpeedUnlocked: highSpeedUnlocked)
+            if maxSpeedMetresPerSecond > ceiling {
+                maxSpeedMetresPerSecond = ceiling
+            }
+        }
+    }
+
     var maxSpeedMetresPerSecond: Double = RouteMovementMode.walking.defaultSpeedMetresPerSecond {
         didSet {
+            let ceiling = RouteMovementMode.driving.maxSpeedMetresPerSecond(highSpeedUnlocked: highSpeedUnlocked)
             let clamped = min(
                 max(maxSpeedMetresPerSecond.isFinite ? maxSpeedMetresPerSecond : RouteMovementMode.walking.defaultSpeedMetresPerSecond,
                     RouteMovementMode.walking.minSpeedMetresPerSecond),
-                RouteMovementMode.driving.maxSpeedMetresPerSecond
+                ceiling
             )
             if clamped != maxSpeedMetresPerSecond {
                 maxSpeedMetresPerSecond = clamped
@@ -57,6 +67,7 @@ final class JoystickSessionController {
     func open(
         startingAt target: LocationTarget,
         maxSpeed: Double,
+        highSpeedUnlocked: Bool = false,
         using appModel: AppModel
     ) async {
         tickTask?.cancel()
@@ -65,6 +76,7 @@ final class JoystickSessionController {
         isActive = true
         errorMessage = nil
         input = .zero
+        self.highSpeedUnlocked = highSpeedUnlocked
         maxSpeedMetresPerSecond = maxSpeed
         currentSpeedMetresPerSecond = 0
         coordinateSource = target.coordinateSource
