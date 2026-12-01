@@ -1,6 +1,24 @@
 # Roam Control Release History
 
-This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` release followed by historical upstream release records.
+This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
+
+## 0.9.10 (Build 106)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.10`).
+
+- Created: 1 December 2026 (`2026-12-01T05:06:18Z`)
+- Package: `RoamControl-0.9.10.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `a57ab8a4e0d1ef47980cb37af1ac519c0785702a35b6db0c0c0334e706f4ba23`
+- Scope:
+  - Pairing code notification banner (`com.roamcontrol.pairing.code`) delivering the grouped 6-digit PIN directly over iOS Settings, foreground/multitasking presentation delegate, tap-to-open Device Setup routing, background pairing-complete notification, pre-session permission prompt, disabled-notification Settings shortcut, live Home pairing banner, and automatic notification cleanup.
+  - Non-destructive cryptographic pairing verification (`rc_verify_peer_pairing`) in `RoamPairingFFI` + `ConnectionDiagnosticsCoordinator`, unified two-stage VPN activation in **Connection Health**, independent `lastTunnelProbeState` vs. pairing status reporting, automatic `AppModel` pairing invalidation and Keychain cleanup when iOS rejects a revoked pairing record, stale session-error reset upon re-pairing, and direct **Pair This iPhone** recovery actions across all settings, map, route, joystick, and session-recovery views.
+  - Built-in VPN non-IP `serverAddress` routing fix, cellular-off-first startup ordering (`BuiltInCellularStartupPolicy`), and live network scenario guidance (`NetworkOperatingScenario`).
+  - Expanded 10-language String Catalogs (`1,026` Localizable keys + `4` InfoPlist keys × 10 languages; `95.1%` `zh-Hans`/`zh-Hant` script distinction).
+- Validation: `cargo test --locked` (20/20), all 8 Python verification scripts (`test-background-session.py`, `test-background-task-identifiers.py`, `test-builtin-tunnel.py`, `test-failure-stages.py`, `test-failure-telemetry.py`, `test-localization.py` including `--app-bundle`, `test-pairing-invalidation.py`, `test-release-invariants.py`), `scripts/test-engines.swift` (663/663), clean iOS Simulator & iOS Device Release builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
 
 ## 0.9.9-1 (Build 105)
 

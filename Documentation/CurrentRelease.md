@@ -1,24 +1,25 @@
-# Roam Control 0.9.9-1 (Build 105)
+# Roam Control 0.9.10 (Build 106)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.9-1 (Build 105)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.10 (Build 106)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.9-1` (Build 105)** was built on **30 November 2026** (`2026-11-30T05:32:13Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.9-1.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.10` (Build 106)** was built on **1 December 2026** (`2026-12-01T05:06:18Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.10.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.9-1`
-- **Version / Build:** `0.9.9` (`Build 105`) on both `RoamControl.app` and `RoamControlTunnel.appex`
-- **Package:** `RoamControl-0.9.9-1.ipa`
-- **Build timestamp:** `2026-11-30T05:32:13Z`
-- **SHA-256:** `5be0df913eb61bd28c2d9f352480cf267b6173c2ea2aa05b247f5c8e985387d6`
-- **Download:** [GitHub Releases (`v0.9.9-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.9-1)
+- **Release tag:** `v0.9.10`
+- **Version / Build:** `0.9.10` (`Build 106`) on both `RoamControl.app` and `RoamControlTunnel.appex`
+- **Package:** `RoamControl-0.9.10.ipa`
+- **Build timestamp:** `2026-12-01T05:06:18Z`
+- **SHA-256:** `a57ab8a4e0d1ef47980cb37af1ac519c0785702a35b6db0c0c0334e706f4ba23`
+- **Download:** [GitHub Releases (`v0.9.10`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.10)
 
 ## Highlights
 
-- **Built-in PacketTunnel VPN + Third-Party Proxy VPN Modes:** includes Roam Control's own local-only `NEPacketTunnelProvider` (`10.7.0.1/32` reflection, prioritized by default) plus selectable Surge, Loon, Shadowrocket, sing-box, and other compatible VPN modes with [ProxyPlugins](../ProxyPlugins/README.md).
-- **Two-Stage Verification & Strict Stop Policy:** verifies VPN state plus interface-bound `rc_probe_peer_tcp` double-check probes against `10.7.0.1` both after saving a VPN mode in Settings and before starting every location session. Automatically closes the built-in VPN only when the session used the built-in VPN; never closes third-party VPNs.
+- **Pairing Code Notification Banner:** immediately delivers the 6-digit pairing code in a system notification banner (`123 456`) when pairing enters the PIN stage so you can enter it directly in iOS Settings without switching back to Roam Control, with automatic notification cleanup and a Settings shortcut when notifications are disabled.
+- **Cryptographic Pairing Check & Full-Link Invalidation (`rc_verify_peer_pairing`):** **Run Connection Check** and **Save & Verify** now temporarily start the built-in VPN when needed, probe `10.7.0.1` reflection, and perform non-destructive `validate_pairing` verification against iOS without touching location simulation. Clearing pairing in iOS **Settings › Developer** immediately invalidates `pairingStatus`, purges the stale Keychain record, preserves green VPN tunnel reachability when the tunnel itself is healthy, and surfaces one-tap **Pair This iPhone** actions across all screens.
+- **Built-in PacketTunnel VPN, Cellular Startup & Third-Party Proxy VPN Modes:** includes Roam Control's local-only `NEPacketTunnelProvider` (`10.7.0.1/32` reflection, cellular-off-first startup policy, and live Wi-Fi/Cellular/Offline guidance) plus selectable Surge, Loon, Shadowrocket, sing-box, and other compatible VPN modes with [ProxyPlugins](../ProxyPlugins/README.md).
 - **Full 0.9.3–0.9.9 Parity:** Walking, Cycling, and Driving 5 Hz physics & custom speeds, analog Joystick movement, Points & Freehand route drawing with waypoints, GPX 1.1 import/export with copy-based Document Picker, Mainland China GCJ-02 coordinate correction, local JSON Backup & Restore, Miles/Kilometres formatting, 11-section Glass UI, pairing prep sheet & expiry notification, bounded active-session auto-reconnect, semantic update checker, and automated build timestamps.
 - **10 Interface Languages:** English (`en`), Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`), Hebrew (`he`), Arabic (`ar`), Japanese (`ja`), Vietnamese (`vi`), French (`fr`), German (`de`), and Spanish (`es`), plus System Default — with distinct Simplified vs. Traditional Chinese, instant switching without restart, and RTL/BiDi isolation.
 - **100% Telemetry & Private-Backend Removal:** zero TelemetryDeck, zero self-hosted analytics endpoints, zero install-country requests, and 100% offline status-only diagnostics review/export.

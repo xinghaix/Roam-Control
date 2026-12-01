@@ -2,9 +2,33 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.9-1 (Build 105)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.10 (Build 106)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.10 (Build 106)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.10`). Released 1 December 2026.
+
+### Pairing Notifications & Revoked-Pairing Detection
+
+- **Pairing code notification banner**: immediately delivers a system notification banner with the grouped 6-digit pairing code (for example `123 456`) when on-device pairing enters the PIN stage, so you can enter the code directly in iOS Settings without switching back to Roam Control.
+- **Foreground/Split View support & auto-cleanup**: presents pairing banners in foreground/multitasking contexts, opens **Device Setup** when tapped, notifies upon background Keychain completion, pre-requests notification authorization in **Get Settings Ready**, shows a one-tap Notification Settings shortcut if notifications are turned off, surfaces live PIN/progress status on the Home screen, and automatically clears used or stale pairing notifications.
+- **Non-destructive cryptographic pairing verification (`rc_verify_peer_pairing`)**: **Run Connection Check** in **Connection Health** and **Save & Verify** in **VPN Tunnel** now start the built-in VPN temporarily when needed, verify `10.7.0.1` reflection, and perform a real `attempt_pair_verify` + `validate_pairing` Ed25519 handshake against `remotepairingd` without starting RSD/DVT or altering simulated location state.
+- **Full-link revoked-pairing invalidation & UI sync**: when a pairing record has been cleared in iOS **Settings › Developer**, `AppModel` immediately demotes `pairingStatus`, purges the invalidated Keychain record so restarts do not resurrect a false `Ready` status, keeps healthy VPN tunnel reachability green rather than blaming the tunnel, clears residual session errors after re-pairing, and surfaces direct **Pair This iPhone** actions across **Connection Health**, **VPN Tunnel**, **Settings**, **Home**, **Location Selection**, **Walking/Cycling/Driving Route Preview**, **Joystick**, and **Session Recovery**.
+
+### Built-in VPN Routing, Cellular Startup & Live Network Guidance
+
+- **Built-in VPN routing bypass fix**: uses a non-IP `serverAddress` label and omits `excludedRoutes = [.default()]` in `PacketTunnelProvider` so iOS routes only `10.7.0.1/32` into the virtual tunnel interface without interfering with general traffic.
+- **Cellular-off-first startup & offline guidance**: detects Wi-Fi vs. cellular-only vs. offline states (`NetworkOperatingScenario`), guides cellular-only sessions cleanly before bringing up a fresh `utun`, and surfaces live network environment cards and contextual tips across **Home**, **VPN Tunnel**, and **Connection Health**.
+- **Expanded 10-language localization**: updated String Catalogs (`1,026` `Localizable.xcstrings` keys + `4` `InfoPlist.xcstrings` keys × 10 languages) across English, Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`), Hebrew, Arabic, Japanese, Vietnamese, French, German, and Spanish.
+
+### Release Artifact (`v0.9.10`)
+
+- IPA: `RoamControl-0.9.10.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T05:06:18Z`
+- SHA-256: `a57ab8a4e0d1ef47980cb37af1ac519c0785702a35b6db0c0c0334e706f4ba23`
+- [GitHub release (`v0.9.10`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.10)
 
 ## 0.9.9-1 (Build 105)
 
