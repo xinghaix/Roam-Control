@@ -7476,6 +7476,71 @@
         }
       }
     },
+    "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ when %@ is running on a cellular virtual interface. Connect to Wi-Fi and reconnect %@, or turn off Cellular Data briefly, reconnect %@, verify, and turn cellular back on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ when %@ is running on a cellular virtual interface. Connect to Wi-Fi and reconnect %@, or turn off Cellular Data briefly, reconnect %@, verify, and turn cellular back on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前未连接 Wi-Fi 且开启了蜂窝数据：当 %2$@ 运行在蜂窝虚拟网卡上时，iOS 会拦截发往 %1$@ 的本机配对连接。请连接 Wi-Fi 后重连一次 %3$@；或先短暂关闭蜂窝数据、重连一次 %4$@ 并完成验证，随后即可重新打开蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未連接 Wi-Fi 且開啟了行動數據：當 %2$@ 運作於行動網路虛擬網卡上時，iOS 會攔截發往 %1$@ 的本機配對連線。請連接 Wi-Fi 後重新連線一次 %3$@；或先短暫關閉行動數據、重新連線一次 %4$@ 並完成驗證，隨後即可重新開啟行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתונים סלולריים פעילים ללא Wi-Fi: מערכת iOS חוסמת שיוך מקומי דרך %1$@ כאשר %2$@ פועל על ממשק וירטואלי סלולרי. התחבר ל-Wi-Fi והתחבר מחדש ל-%3$@, או כבה זמנית נתונים סלולריים, חבר מחדש את %4$@, אמת והפעל שוב נתונים סלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات الخلوية نشطة بدون Wi-Fi: يحظر iOS الاقتران المحلي عبر %1$@ عندما يعمل %2$@ على واجهة افتراضية خلوية. اتصل بشبكة Wi-Fi وأعد توصيل %3$@، أو أوقف البيانات الخلوية مؤقتاً وأعد توصيل %4$@ ثم تحقق وأعد تشغيلها."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi未接続でモバイルデータ通信がオンのため、%2$@がモバイル仮想インターフェース上で動作しているとiOSにより%1$@へのローカルペアリングがブロックされます。Wi-Fiに接続して%3$@を再接続するか、モバイルデータ通信を一時的にオフにして%4$@を再接続・検証してからオンに戻してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu di động đang bật mà không có Wi-Fi: iOS chặn ghép nối cục bộ qua %1$@ khi %2$@ chạy trên giao diện ảo di động. Hãy kết nối Wi-Fi và kết nối lại %3$@, hoặc tạm tắt Dữ liệu di động, kết nối lại %4$@, xác minh rồi bật lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les données cellulaires sont actives sans Wi-Fi : iOS bloque le jumelage local via %1$@ lorsque %2$@ fonctionne sur une interface virtuelle cellulaire. Connectez-vous au Wi-Fi et reconnectez %3$@, ou coupez brièvement les données cellulaires, reconnectez %4$@, vérifiez puis réactivez-les."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten sind ohne WLAN aktiv: iOS blockiert die lokale Kopplung über %1$@, wenn %2$@ auf einer mobilen virtuellen Schnittstelle läuft. Verbinde dich mit WLAN und verbinde %3$@ neu, oder schalte mobile Daten kurz aus, verbinde %4$@ neu, prüfe und schalte mobile Daten wieder ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los datos móviles están activos sin Wi-Fi: iOS bloquea el enlace local por %1$@ cuando %2$@ se ejecuta sobre una interfaz virtual móvil. Conéctate a Wi-Fi y reconecta %3$@, o apaga brevemente los datos móviles, reconecta %4$@, verifica y vuelve a activarlos."
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "extractionState": "manual",
       "localizations": {
@@ -30612,6 +30677,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modo sin conexión: buscar lugares requiere Internet. Introduce coordenadas (p. ej. 39.9042, 116.4074), coloca un marcador o elige en Favoritos."
+          }
+        }
+      }
+    },
+    "On cellular-only networks (no Wi-Fi), iOS blocks local pairing on %@ tunnels started while cellular data is on. Connect to Wi-Fi and reconnect %@, or briefly turn off Cellular Data, toggle %@ off and on, verify, and restore cellular.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On cellular-only networks (no Wi-Fi), iOS blocks local pairing on %@ tunnels started while cellular data is on. Connect to Wi-Fi and reconnect %@, or briefly turn off Cellular Data, toggle %@ off and on, verify, and restore cellular."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纯蜂窝网络下（未连 Wi-Fi），若在蜂窝数据开启时启动 %1$@，iOS 系统会拦截本机配对流量。请连接 Wi-Fi 后重连一次 %2$@；若无 Wi-Fi，请先短暂关闭蜂窝数据，将 %3$@ 开关关闭再打开，验证通过后即可恢复蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "純行動網路下（未連 Wi-Fi），若在行動數據開啟時啟動 %1$@，iOS 系統會攔截本機配對流量。請連接 Wi-Fi 後重新連線一次 %2$@；若無 Wi-Fi，請先短暫關閉行動數據，將 %3$@ 開關關閉再開啟，驗證通過後即可恢復行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברשת סלולרית בלבד (ללא Wi-Fi), iOS חוסם שיוך מקומי במנהרות %1$@ שהופעלו בזמן שנתונים סלולריים פעילים. התחבר ל-Wi-Fi וחבר מחדש את %2$@, או כבה זמנית נתונים סלולריים, כבה והפעל את %3$@, אמת והחזר נתונים סלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في الشبكات الخلوية فقط (بدون Wi-Fi)، يحظر iOS الاقتران المحلي عبر أنفاق %1$@ التي بدأت أثناء تشغيل البيانات الخلوية. اتصل بشبكة Wi-Fi وأعد توصيل %2$@، أو أوقف البيانات الخلوية مؤقتاً وأعد تشغيل %3$@ ثم تحقق وأعد البيانات الخلوية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイル通信のみ（Wi-Fiなし）の環境では、モバイルデータ通信オンの状態で起動された%1$@トンネル上のローカルペアリングがiOSによりブロックされます。Wi-Fiに接続して%2$@を再接続するか、モバイルデータ通信を一時オフにして%3$@をオフ→オンにし、検証後にモバイルデータ通信を戻してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên mạng chỉ dùng di động (không có Wi-Fi), iOS chặn ghép nối cục bộ trên đường hầm %1$@ được bật khi dữ liệu di động đang mở. Hãy kết nối Wi-Fi và kết nối lại %2$@, hoặc tạm tắt Dữ liệu di động, tắt rồi bật lại %3$@, xác minh rồi bật lại di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En réseau cellulaire seul (sans Wi-Fi), iOS bloque le jumelage local sur les tunnels %1$@ démarrés avec les données cellulaires actives. Connectez-vous au Wi-Fi et reconnectez %2$@, ou coupez brièvement les données cellulaires, relancez %3$@, vérifiez puis réactivez le cellulaire."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im reinen Mobilfunknetz (ohne WLAN) blockiert iOS die lokale Kopplung über %1$@-Tunnel, die bei aktiven mobilen Daten gestartet wurden. Verbinde dich mit WLAN und verbinde %2$@ neu, oder schalte mobile Daten kurz aus, schalte %3$@ aus und ein, prüfe und schalte Mobilfunk wieder ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En redes solo móviles (sin Wi-Fi), iOS bloquea el enlace local en túneles %1$@ iniciados con los datos móviles activos. Conéctate a Wi-Fi y reconecta %2$@, o apaga brevemente los datos móviles, apaga y enciende %3$@, verifica y restaura los datos móviles."
           }
         }
       }
@@ -55832,6 +55962,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "El destino permanece activo hasta que detengas la simulación y restaures tu ubicación real."
+          }
+        }
+      }
+    },
+    "The device announcement matched, but iOS blocked %@ over %@ because cellular data is active without Wi-Fi. Connect to Wi-Fi and reconnect %@, or switch off Cellular Data briefly, toggle %@ off and back on, verify here, then turn cellular back on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The device announcement matched, but iOS blocked %@ over %@ because cellular data is active without Wi-Fi. Connect to Wi-Fi and reconnect %@, or switch off Cellular Data briefly, toggle %@ off and back on, verify here, then turn cellular back on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备广播已匹配，但因当前未连 Wi-Fi 且开启了蜂窝数据，iOS 拦截了通过 %2$@ 发往 %1$@ 的连接。请连接 Wi-Fi 并重连一次 %3$@；或先在控制中心短暂关闭蜂窝数据，将 %4$@ 开关关闭再重新打开，返回此处完成验证后再恢复蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置廣播已相符，但因目前未連 Wi-Fi 且開啟了行動數據，iOS 攔截了透過 %2$@ 發往 %1$@ 的連線。請連接 Wi-Fi 並重新連線一次 %3$@；或先在控制中心短暫關閉行動數據，將 %4$@ 開關關閉再重新開啟，返回此處完成驗證後再恢復行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הודעת המכשיר תואמת, אך iOS חסם את %1$@ דרך %2$@ משום שנתונים סלולריים פעילים ללא Wi-Fi. התחבר ל-Wi-Fi וחבר מחדש את %3$@, או כבה זמנית נתונים סלולריים, כבה והפעל את %4$@, אמת כאן והפעל שוב נתונים סלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطابق إعلان الجهاز، لكن iOS حظر %1$@ عبر %2$@ لأن البيانات الخلوية نشطة بدون Wi-Fi. اتصل بشبكة Wi-Fi وأعد توصيل %3$@، أو أوقف البيانات الخلوية مؤقتاً وأغلق %4$@ ثم أعد تشغيله وتحقق هنا، ثم أعد تشغيل البيانات الخلوية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス通知は一致しましたが、Wi-Fi未接続でモバイルデータ通信がオンのため、iOSが%2$@経由の%1$@通信をブロックしました。Wi-Fiに接続して%3$@を再接続するか、モバイルデータ通信を一時オフにした状態で%4$@を一度オフ→オンにし、ここで検証してからモバイルデータ通信を戻してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quảng bá thiết bị đã khớp, nhưng iOS đã chặn %1$@ qua %2$@ vì dữ liệu di động đang bật mà không có Wi-Fi. Hãy kết nối Wi-Fi và kết nối lại %3$@, hoặc tạm tắt Dữ liệu di động, tắt rồi bật lại %4$@, xác minh tại đây rồi bật lại dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’annonce de l’appareil correspond, mais iOS a bloqué %1$@ via %2$@ car les données cellulaires sont actives sans Wi-Fi. Connectez-vous au Wi-Fi et reconnectez %3$@, ou coupez brièvement les données cellulaires, désactivez puis réactivez %4$@, vérifiez ici, puis réactivez les données cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geräteankündigung stimmt überein, aber iOS hat %1$@ über %2$@ blockiert, weil mobile Daten ohne WLAN aktiv sind. Verbinde dich mit WLAN und verbinde %3$@ neu, oder schalte mobile Daten kurz aus, schalte %4$@ aus und wieder ein, prüfe hier und aktiviere danach mobile Daten wieder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El anuncio del dispositivo coincide, pero iOS bloqueó %1$@ a través de %2$@ porque los datos móviles están activos sin Wi-Fi. Conéctate a Wi-Fi y reconecta %3$@, o desactiva brevemente los datos móviles, apaga y vuelve a encender %4$@, verifica aquí y reactiva los datos móviles."
           }
         }
       }

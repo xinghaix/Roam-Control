@@ -295,6 +295,16 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                         "This iPhone was not reachable through the built-in VPN tunnel. Restart the tunnel, or on mobile data switch data off briefly and run the check again."
                     )
                 ))
+            } else if self.activeNetworkScenario == .cellularOnly {
+                self.finish(.failed(
+                    AppLocalization.format(
+                        "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ when %@ is running on a cellular virtual interface. Connect to Wi-Fi and reconnect %@, or turn off Cellular Data briefly, reconnect %@, verify, and turn cellular back on.",
+                        BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
+                        provider.localizedShortTitle,
+                        provider.localizedShortTitle,
+                        provider.localizedShortTitle
+                    )
+                ))
             } else {
                 self.finish(.failed(
                     AppLocalization.format(
@@ -504,6 +514,18 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                         )
                     ))
                 }
+            } else if scenario == .cellularOnly {
+                self.probeTask = nil
+                self.lastTunnelProbeState = .unreachable
+                self.finish(.failed(
+                    AppLocalization.format(
+                        "The device announcement matched, but iOS blocked %@ over %@ because cellular data is active without Wi-Fi. Connect to Wi-Fi and reconnect %@, or switch off Cellular Data briefly, toggle %@ off and back on, verify here, then turn cellular back on.",
+                        peerAddress,
+                        provider.localizedShortTitle,
+                        provider.localizedShortTitle,
+                        provider.localizedShortTitle
+                    )
+                ))
             } else {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable

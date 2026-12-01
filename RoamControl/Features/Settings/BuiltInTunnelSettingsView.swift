@@ -303,6 +303,30 @@ struct BuiltInTunnelSettingsView: View {
 
     private var thirdPartyIntegratedSection: some View {
         VStack(spacing: 10) {
+            if appModel.deviceSession.networkScenario == .cellularOnly {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+                    Text(
+                        AppLocalization.format(
+                            "On cellular-only networks (no Wi-Fi), iOS blocks local pairing on %@ tunnels started while cellular data is on. Connect to Wi-Fi and reconnect %@, or briefly turn off Cellular Data, toggle %@ off and on, verify, and restore cellular.",
+                            draftProvider.localizedShortTitle,
+                            draftProvider.localizedShortTitle,
+                            draftProvider.localizedShortTitle
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+            }
+
             if tunnel.isConnected {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "arrow.triangle.swap")
