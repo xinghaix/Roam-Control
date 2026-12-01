@@ -6826,6 +6826,71 @@
         }
       }
     },
+    "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 VPN 已连接，但无 Wi-Fi 时 iOS 需要先短暂关闭蜂窝数据才能放行本地通道。请在控制中心关闭蜂窝数据——Roam Control 会立即自动重连并验证 %@，通过后即可重新打开蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 VPN 已連線，但無 Wi-Fi 時 iOS 需要先短暫關閉行動數據才能放行本機通道。請在控制中心關閉行動數據——Roam Control 會立即自動重新連線並驗證 %@，通過後即可重新開啟行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-VPN המובנה מחובר, אך כשאין Wi-Fi נדרש ב-iOS לכבות זמנית נתונים סלולריים. כבה נתונים סלולריים במרכז הבקרה — Roam Control יאמת מחדש את %@ אוטומטית מיד, ולאחר מכן תוכל להפעילם שוב."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اتصال VPN المدمج، لكن عند عدم توفر Wi-Fi يتطلب iOS إيقاف البيانات الخلوية مؤقتاً. أوقف البيانات الخلوية من مركز التحكم — سيعيد Roam Control التحقق من %@ تلقائياً فوراً، ثم يمكنك إعادة تشغيلها."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNは接続済みですが、Wi-Fi未接続時はiOSの仕様によりモバイルデータ通信を一時的にオフにする必要があります。コントロールセンターでモバイルデータ通信をオフにすると、自動的に%@を再検証します（完了後すぐにオンに戻せます）。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN tích hợp đã kết nối, nhưng khi không có Wi-Fi, iOS yêu cầu tạm tắt dữ liệu di động. Hãy tắt Dữ liệu di động trong Trung tâm điều khiển — Roam Control sẽ tự động xác minh lại %@ ngay lập tức, sau đó bạn có thể bật lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le VPN intégré est connecté, mais sans Wi-Fi, iOS exige de couper brièvement les données cellulaires. Désactivez les données cellulaires dans le Centre de contrôle — Roam Control revérifiera automatiquement %@ aussitôt, puis vous pourrez les réactiver."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das integrierte VPN ist verbunden, aber ohne WLAN verlangt iOS ein kurzes Ausschalten der mobilen Daten. Schalte im Kontrollzentrum die mobilen Daten aus — Roam Control prüft %@ sofort automatisch erneut; danach kannst du sie wieder einschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La VPN integrada está conectada, pero sin Wi-Fi iOS requiere desactivar brevemente los datos móviles. Apaga los datos móviles en el Centro de control — Roam Control volverá a verificar %@ automáticamente al instante y luego podrás reactivarlos."
+          }
+        }
+      }
+    },
     "Built-in VPN is prioritized by default. After selecting and saving any VPN mode, Roam Control runs a two-stage check (VPN status + %@ reflection double-check) to confirm location simulation will succeed.": {
       "extractionState": "manual",
       "localizations": {
@@ -6952,6 +7017,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Firmar la VPN integrada requiere perfiles de aprovisionamiento con el permiso Network Extension (packet-tunnel-provider) tanto para la app principal como para la extensión de túnel."
+          }
+        }
+      }
+    },
+    "Built-in VPN verified! You can turn cellular data back on now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in VPN verified! You can turn cellular data back on now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 VPN 验证已通过！现在可以重新打开蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 VPN 驗證已通過！現在可以重新開啟行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-VPN המובנה אומת! כעת ניתן להפעיל מחדש את הנתונים הסלולריים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من VPN المدمج! يمكنك إعادة تشغيل البيانات الخلوية الآن."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNの検証が完了しました！モバイルデータ通信をオンに戻せます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xác minh VPN tích hợp! Bây giờ bạn có thể bật lại dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN intégré vérifié ! Vous pouvez réactiver les données cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes VPN bestätigt! Du kannst die mobilen Daten jetzt wieder einschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡VPN integrada verificada! Ya puedes volver a activar los datos móviles."
           }
         }
       }

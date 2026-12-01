@@ -32,6 +32,17 @@ struct ConnectionHealthView: View {
         .task {
             await tunnel.refresh()
         }
+        .onChange(of: appModel.deviceSession.networkScenario) { _, newScenario in
+            guard
+                appModel.deviceSession.currentTunnelProvider.isBuiltIn,
+                diagnostics.isAwaitingCellularOffForBuiltInCheck,
+                diagnostics.state != .running,
+                !appModel.deviceSession.isBusy,
+                newScenario != .cellularOnly,
+                newScenario != .checking
+            else { return }
+            Task { await runConnectionCheck(restartBuiltInFirst: true) }
+        }
         .onDisappear {
             diagnostics.cancel()
         }
@@ -969,7 +980,7 @@ struct ConnectionHealthView: View {
     // MARK: - Actions & Redacted Diagnostics
 
     @MainActor
-    private func runConnectionCheck() async {
+    private func runConnectionCheck(restartBuiltInFirst: Bool = false) async {
         await tunnel.refresh()
         let provider = appModel.deviceSession.currentTunnelProvider
         diagnostics.onPairingInvalidated = { [appModel] reason in
@@ -982,7 +993,8 @@ struct ConnectionHealthView: View {
             sessionPhase: appModel.deviceSession.phase,
             builtInTunnel: tunnel,
             selectionStore: nil,
-            networkScenario: appModel.deviceSession.networkScenario
+            networkScenario: appModel.deviceSession.networkScenario,
+            restartBuiltInFirst: restartBuiltInFirst
         )
     }
 

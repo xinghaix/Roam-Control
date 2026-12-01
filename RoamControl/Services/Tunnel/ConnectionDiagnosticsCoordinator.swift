@@ -39,6 +39,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
     private(set) var state: ConnectionCheckState = .notRun
     private(set) var lastTunnelProbeState: TunnelProbeState = .notChecked
+    private(set) var isAwaitingCellularOffForBuiltInCheck = false
     private(set) var lastChecked: Date?
     var onPairingInvalidated: ((String) -> Void)?
 
@@ -68,6 +69,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         activeNetworkScenario = networkScenario
         builtInTunnelForCheck = builtInTunnel
         startedBuiltInTemporarily = false
+        isAwaitingCellularOffForBuiltInCheck = false
         lastTunnelProbeState = .notChecked
 
         guard let pairingRecord else {
@@ -273,6 +275,14 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                         provider.localizedShortTitle
                     )
                 ))
+            } else if provider.isBuiltIn && self.activeNetworkScenario == .cellularOnly {
+                self.isAwaitingCellularOffForBuiltInCheck = true
+                self.finish(.failed(
+                    AppLocalization.format(
+                        "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on.",
+                        BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
+                    )
+                ))
             } else if provider.isBuiltIn && !builtInTunnelConnected {
                 self.finish(.failed(
                     AppLocalization.string(
@@ -331,6 +341,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         if resetState, state == .running {
             state = .notRun
             lastTunnelProbeState = .notChecked
+            isAwaitingCellularOffForBuiltInCheck = false
         }
     }
 
@@ -471,9 +482,10 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable
                 if scenario == .cellularOnly {
+                    self.isAwaitingCellularOffForBuiltInCheck = true
                     self.finish(.failed(
                         AppLocalization.format(
-                            "Built-in VPN is connected and the device announcement matched, but iOS did not route local pairing over %@ while cellular data is active. Connect to Wi-Fi, or briefly turn off cellular data and tap Verify again.",
+                            "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on.",
                             peerAddress
                         )
                     ))

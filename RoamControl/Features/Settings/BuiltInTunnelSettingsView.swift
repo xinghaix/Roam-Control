@@ -46,6 +46,22 @@ struct BuiltInTunnelSettingsView: View {
         .onChange(of: draftProvider) { _, _ in
             transientActionMessage = nil
         }
+        .onChange(of: appModel.deviceSession.networkScenario) { _, newScenario in
+            guard
+                draftProvider.isBuiltIn,
+                verifier.isAwaitingCellularOffForBuiltInCheck,
+                !selectionStore.verificationState.isVerifying,
+                !appModel.deviceSession.isBusy,
+                newScenario != .cellularOnly,
+                newScenario != .checking
+            else { return }
+            Task {
+                await solidifyAndVerifySelection(
+                    restartBuiltInFirst: true,
+                    triggeredAfterCellularOff: newScenario == .offlineNoNetwork
+                )
+            }
+        }
         .onDisappear {
             verifier.cancel()
         }
@@ -157,19 +173,20 @@ struct BuiltInTunnelSettingsView: View {
                 .roamGlassSubcard(cornerRadius: 14, tint: verificationColor == .secondary ? nil : verificationColor)
 
             if let transientActionMessage {
+                let isPositiveNotice = selectionStore.verificationState.isVerified && !requiresPairingAction
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                    Image(systemName: isPositiveNotice ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(isPositiveNotice ? .green : .orange)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
                     Text(transientActionMessage)
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(isPositiveNotice ? .green : .orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+                .roamGlassSubcard(cornerRadius: 12, tint: isPositiveNotice ? .green : .orange)
             } else if draftProvider.isBuiltIn,
                       let tunnelError = tunnel.lastError,
                       !isTunnelErrorAlreadyInVerificationState(tunnelError)
@@ -693,7 +710,10 @@ struct BuiltInTunnelSettingsView: View {
     }
 
     @MainActor
-    private func solidifyAndVerifySelection(restartBuiltInFirst: Bool) async {
+    private func solidifyAndVerifySelection(
+        restartBuiltInFirst: Bool,
+        triggeredAfterCellularOff: Bool = false
+    ) async {
         transientActionMessage = nil
         selectionStore.solidifySelection(draftProvider)
         verifier.onPairingInvalidated = { [appModel] reason in
@@ -710,9 +730,18 @@ struct BuiltInTunnelSettingsView: View {
             keepBuiltInConnectedAfterVerify: draftProvider.isBuiltIn,
             restartBuiltInFirst: restartBuiltInFirst
         )
-        if case .failed(let reason) = result, selectionStore.verificationState.isVerified {
-            // Tunnel reflection passed (so tunnel stays verified), while pairing needs attention.
-            transientActionMessage = TunnelMessageLocalizer.localize(reason)
+        switch result {
+        case .passed:
+            if triggeredAfterCellularOff {
+                transientActionMessage = AppLocalization.string(
+                    "Built-in VPN verified! You can turn cellular data back on now."
+                )
+            }
+        case .failed(let reason):
+            if selectionStore.verificationState.isVerified {
+                // Tunnel reflection passed (so tunnel stays verified), while pairing needs attention.
+                transientActionMessage = TunnelMessageLocalizer.localize(reason)
+            }
         }
     }
 
