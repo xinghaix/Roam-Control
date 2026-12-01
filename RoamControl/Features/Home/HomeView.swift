@@ -38,6 +38,7 @@ struct HomeView: View {
     @State private var recoveredSessionError: String?
     @State private var hasDeferredUpdatePanel = false
     @State private var dismissedNetworkBannerScenario: NetworkOperatingScenario?
+    @State private var selectedMapFeature: MapFeature?
     @FocusState private var isSearchFocused: Bool
 
     init(
@@ -413,7 +414,7 @@ struct HomeView: View {
         MapReader { proxy in
             ZStack {
                 TimelineView(.animation(paused: !shouldAnimateMovingMarker)) { timeline in
-                    Map(position: $mapModel.cameraPosition) {
+                    Map(position: $mapModel.cameraPosition, selection: $selectedMapFeature) {
                         // Planned route polyline & clear Start / End markers
                         if let route = walkingRoutePlanner.plannedRoute {
                             MapPolyline(coordinates: route.coordinates)
@@ -499,33 +500,47 @@ struct HomeView: View {
                         }
                     }
                     .roamControlMapStyle(appModel.mapDisplayStyle)
+                    .mapFeatureSelectionAccessory(nil)
+                    .mapFeatureSelectionDisabled { feature in
+                        !canSelectMapFeatures || feature.kind == .territory
+                    }
                     .mapControls {
                         MapScaleView()
                     }
                     .onMapCameraChange(frequency: .continuous) { context in
-                        mapModel.handleCameraChange(context.camera, isEnd: false)
+                        mapModel.handleCameraChange(context.camera, region: context.region, isEnd: false)
                     }
                     .onMapCameraChange(frequency: .onEnd) { context in
-                        mapModel.handleCameraChange(context.camera, isEnd: true)
+                        mapModel.handleCameraChange(context.camera, region: context.region, isEnd: true)
                     }
-                    .onTapGesture { point in
-                        if isSearchFocused {
-                            isSearchFocused = false
-                            return
-                        }
-
-                        if walkingRoutePlanner.isDrawingManualRoute {
-                            guard walkingRoutePlanner.manualDrawingMode == .points,
-                                  let coordinate = proxy.convert(point, from: .local)
-                            else { return }
-                            walkingRoutePlanner.addManualPoint(coordinate)
-                            return
-                        }
-
-                        guard !isSelectionLocked else { return }
-                        guard let coordinate = proxy.convert(point, from: .local) else { return }
-                        Task { await mapModel.selectDroppedPin(at: coordinate) }
+                    .onChange(of: selectedMapFeature) { _, feature in
+                        guard let feature else { return }
+                        selectedMapFeature = nil
+                        guard canSelectMapFeatures, feature.kind != .territory else { return }
+                        Task { await mapModel.selectMapFeature(feature) }
                     }
+                    .simultaneousGesture(
+                        SpatialTapGesture()
+                            .onEnded { value in
+                                let point = value.location
+                                if isSearchFocused {
+                                    isSearchFocused = false
+                                    return
+                                }
+
+                                if walkingRoutePlanner.isDrawingManualRoute {
+                                    guard walkingRoutePlanner.manualDrawingMode == .points,
+                                          let coordinate = proxy.convert(point, from: .local)
+                                    else { return }
+                                    walkingRoutePlanner.addManualPoint(coordinate)
+                                    return
+                                }
+
+                                guard !isSelectionLocked else { return }
+                                guard let coordinate = proxy.convert(point, from: .local) else { return }
+                                Task { await mapModel.selectDroppedPin(at: coordinate) }
+                            }
+                    )
                 }
 
                 // Single-finger Freehand drawing overlay with two-finger map passthrough
@@ -1412,6 +1427,10 @@ struct HomeView: View {
         walkingSimulation.locksDestination
             || walkingRoutePlanner.isDrawingManualRoute
             || joystickController.isActive
+    }
+
+    private var canSelectMapFeatures: Bool {
+        !isSearchFocused && !isSelectionLocked
     }
 
     private var needsPairingPrompt: Bool {

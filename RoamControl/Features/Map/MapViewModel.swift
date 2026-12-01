@@ -14,9 +14,16 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     var errorMessage: String?
     var cameraPosition: MapCameraPosition
     private(set) var visibleCamera: MapCamera?
+    private(set) var visibleRegion: MKCoordinateRegion?
 
     @ObservationIgnored
     private let searchCompleter = MKLocalSearchCompleter()
+    @ObservationIgnored
+    private var suggestionCompletions: [String: MKLocalSearchCompletion] = [:]
+    @ObservationIgnored
+    private var selectionGeneration: UInt64 = 0
+    @ObservationIgnored
+    private var lastMapFeatureSelectedAt: Date = .distantPast
     @ObservationIgnored
     private let locationManager = CLLocationManager()
     @ObservationIgnored
@@ -69,7 +76,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         switch coordinateInput(from: trimmedQuery) {
         case .coordinate, .invalid:
-            searchSuggestions = []
+            clearSuggestions()
             searchCompleter.queryFragment = ""
             return
         case .notCoordinates:
@@ -77,21 +84,113 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         }
 
         guard trimmedQuery.count >= 2 else {
-            searchSuggestions = []
+            clearSuggestions()
             searchCompleter.queryFragment = ""
             return
         }
 
+        if let region = visibleRegion, Self.isValidSearchRegion(region) {
+            searchCompleter.region = region
+        }
         searchCompleter.queryFragment = trimmedQuery
     }
 
     func selectDroppedPin(at coordinate: CLLocationCoordinate2D) async {
+        guard Date.now.timeIntervalSince(lastMapFeatureSelectedAt) >= 0.35 else { return }
         await selectCoordinate(
             coordinate,
             fallbackName: AppLocalization.string("Dropped Pin"),
             fallbackDescription: AppLocalization.string("Selected from the map"),
             coordinateSource: .mapSelection,
             recenter: false
+        )
+    }
+
+    func selectMapFeature(_ feature: MapFeature) async {
+        let coordinate = feature.coordinate
+        guard GeodesicMath.isValidCoordinate(coordinate) else { return }
+
+        lastMapFeatureSelectedAt = Date.now
+        selectionGeneration &+= 1
+        let generation = selectionGeneration
+        errorMessage = nil
+
+        let featureTitle = PlaceSearchResolver.clean(feature.title)
+        let fallbackName = featureTitle.isEmpty
+            ? AppLocalization.string("Dropped Pin")
+            : featureTitle
+        let fallbackDescription = AppLocalization.string("Selected from the map")
+        let unavailablePlaceholder = AppLocalization.string("Location details unavailable")
+
+        selectedLocation = LocationTarget(
+            name: fallbackName,
+            subtitle: AppLocalization.string("Finding nearby address…"),
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            coordinateSource: .mapSelection
+        )
+
+        var resolvedCoordinate = coordinate
+        if let item = try? await MKMapItemRequest(feature: feature).mapItem {
+            guard selectionGeneration == generation else { return }
+            if GeodesicMath.isValidCoordinate(item.location.coordinate) {
+                resolvedCoordinate = item.location.coordinate
+            }
+            let metadata = PlaceItemMetadata(mapItem: item)
+            let hasAddress = !PlaceSearchResolver.clean(metadata.shortAddress).isEmpty
+                || !PlaceSearchResolver.clean(metadata.cityWithContext).isEmpty
+                || !PlaceSearchResolver.clean(metadata.fullAddress).isEmpty
+
+            if hasAddress {
+                let resolved = PlaceSearchResolver.resolve(
+                    item: metadata,
+                    origin: .mapFeature(title: featureTitle),
+                    unavailablePlaceholder: unavailablePlaceholder
+                )
+                selectedLocation = LocationTarget(
+                    name: resolved.name.isEmpty ? fallbackName : resolved.name,
+                    subtitle: resolved.subtitle,
+                    latitude: resolvedCoordinate.latitude,
+                    longitude: resolvedCoordinate.longitude,
+                    coordinateSource: .mapSelection
+                )
+                return
+            }
+        }
+
+        guard selectionGeneration == generation else { return }
+
+        if let reverseRequest = MKReverseGeocodingRequest(
+            location: CLLocation(latitude: resolvedCoordinate.latitude, longitude: resolvedCoordinate.longitude)
+        ),
+           let reverseItems = try? await reverseRequest.mapItems,
+           let firstReverse = reverseItems.first
+        {
+            guard selectionGeneration == generation else { return }
+            let resolved = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(mapItem: firstReverse),
+                origin: featureTitle.isEmpty
+                    ? .reverseGeocode(fallbackName: fallbackName, fallbackDescription: fallbackDescription)
+                    : .mapFeature(title: featureTitle),
+                unavailablePlaceholder: unavailablePlaceholder
+            )
+            selectedLocation = LocationTarget(
+                name: resolved.name.isEmpty ? fallbackName : resolved.name,
+                subtitle: resolved.subtitle,
+                latitude: resolvedCoordinate.latitude,
+                longitude: resolvedCoordinate.longitude,
+                coordinateSource: .mapSelection
+            )
+            return
+        }
+
+        guard selectionGeneration == generation else { return }
+        selectedLocation = LocationTarget(
+            name: fallbackName,
+            subtitle: fallbackDescription,
+            latitude: resolvedCoordinate.latitude,
+            longitude: resolvedCoordinate.longitude,
+            coordinateSource: .mapSelection
         )
     }
 
@@ -114,7 +213,7 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
             isSearching = false
             return
         case .invalid:
-            searchSuggestions = []
+            clearSuggestions()
             errorMessage = AppLocalization.string("Enter latitude from −90 to 90 and longitude from −180 to 180.")
             return
         case .notCoordinates:
@@ -122,10 +221,17 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         }
 
         if isOffline {
-            searchSuggestions = []
+            clearSuggestions()
             errorMessage = AppLocalization.string(
                 "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
             )
+            return
+        }
+
+        if let topSuggestion = searchSuggestions.first,
+           PlaceSearchResolver.clean(topSuggestion.title).caseInsensitiveCompare(trimmedQuery) == .orderedSame
+        {
+            await selectSuggestion(topSuggestion)
             return
         }
 
@@ -133,16 +239,14 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     func selectSuggestion(_ suggestion: MapSearchSuggestion) async {
+        let completion = suggestionCompletions[suggestion.id]
         searchQuery = suggestion.title
-        searchSuggestions = []
-
-        let query = [suggestion.title, suggestion.subtitle]
-            .filter { !$0.isEmpty }
-            .joined(separator: ", ")
-        await performSearch(for: query)
+        clearSuggestions()
+        await performCompletionSearch(for: suggestion, completion: completion)
     }
 
     func show(_ target: LocationTarget) {
+        selectionGeneration &+= 1
         selectedLocation = target
         resetSearchField()
         errorMessage = nil
@@ -261,9 +365,12 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         userGestureCooldownUntil = .distantPast
     }
 
-    func handleCameraChange(_ camera: MapCamera, isEnd: Bool) {
+    func handleCameraChange(_ camera: MapCamera, region: MKCoordinateRegion? = nil, isEnd: Bool) {
         let previousCamera = visibleCamera
         visibleCamera = camera
+        if let region, Self.isValidSearchRegion(region) {
+            visibleRegion = region
+        }
 
         guard isFollowingSimulatedLocation, let followed = lastFollowedCoordinate else {
             return
@@ -371,59 +478,158 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     func clearSelectedLocation() {
+        selectionGeneration &+= 1
         selectedLocation = nil
         errorMessage = nil
     }
 
     // MARK: - Private Search & Geocoding
 
-    private func performSearch(for query: String) async {
+    private func performCompletionSearch(
+        for suggestion: MapSearchSuggestion,
+        completion: MKLocalSearchCompletion?
+    ) async {
+        selectionGeneration &+= 1
+        let generation = selectionGeneration
         isSearching = true
         errorMessage = nil
-        searchSuggestions = []
+        clearSuggestions()
+        defer { isSearching = false }
+
+        let origin = PlaceSearchOrigin.completion(
+            title: suggestion.title,
+            subtitle: suggestion.subtitle
+        )
+
+        if let completion {
+            let completionRequest = MKLocalSearch.Request(completion: completion)
+            do {
+                let response = try await MKLocalSearch(request: completionRequest).start()
+                guard selectionGeneration == generation else { return }
+                if !response.mapItems.isEmpty {
+                    applySearchItems(response.mapItems, origin: origin)
+                    return
+                }
+            } catch is CancellationError {
+                return
+            } catch let nsError as NSError where Self.isOfflineNetworkError(nsError) {
+                errorMessage = AppLocalization.string(
+                    "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
+                )
+                return
+            } catch {
+                // Fall back to natural-language search while preserving suggestion metadata.
+            }
+        }
+
+        let fallbackQueries = [
+            PlaceSearchResolver.clean(suggestion.title),
+            [suggestion.title, suggestion.subtitle]
+                .map { PlaceSearchResolver.clean($0) }
+                .filter { !$0.isEmpty }
+                .joined(separator: " "),
+        ]
+        var seenQueries: Set<String> = []
+
+        for candidateQuery in fallbackQueries where !candidateQuery.isEmpty && seenQueries.insert(candidateQuery).inserted {
+            let request = MKLocalSearch.Request()
+            request.naturalLanguageQuery = candidateQuery
+            if let region = visibleRegion, Self.isValidSearchRegion(region) {
+                request.region = region
+            }
+
+            do {
+                let response = try await MKLocalSearch(request: request).start()
+                guard selectionGeneration == generation else { return }
+                if !response.mapItems.isEmpty {
+                    applySearchItems(response.mapItems, origin: origin)
+                    return
+                }
+            } catch is CancellationError {
+                return
+            } catch let nsError as NSError where Self.isOfflineNetworkError(nsError) {
+                errorMessage = AppLocalization.string(
+                    "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
+                )
+                return
+            } catch {
+                continue
+            }
+        }
+
+        guard selectionGeneration == generation else { return }
+        errorMessage = AppLocalization.string("No matching place found.")
+    }
+
+    private func performSearch(for query: String) async {
+        selectionGeneration &+= 1
+        let generation = selectionGeneration
+        isSearching = true
+        errorMessage = nil
+        clearSuggestions()
         defer { isSearching = false }
 
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = query
+        if let region = visibleRegion, Self.isValidSearchRegion(region) {
+            request.region = region
+        }
 
         do {
             let response = try await MKLocalSearch(request: request).start()
-            guard let item = response.mapItems.first else {
+            guard selectionGeneration == generation else { return }
+            guard !response.mapItems.isEmpty else {
                 errorMessage = AppLocalization.string("No matching place found.")
                 return
             }
 
-            let coordinate = item.location.coordinate
-            let target = LocationTarget(
-                name: item.name ?? searchQuery,
-                subtitle: placeDescription(for: item),
-                latitude: coordinate.latitude,
-                longitude: coordinate.longitude,
-                coordinateSource: .mapSelection
-            )
-
-            selectedLocation = target
-            stopFollowingSimulatedLocation()
-            programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
-            cameraPosition = .region(
-                MKCoordinateRegion(
-                    center: coordinate,
-                    span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
-                )
-            )
-            resetSearchField()
+            applySearchItems(response.mapItems, origin: .directQuery(query))
         } catch is CancellationError {
             return
-        } catch let nsError as NSError where nsError.domain == NSURLErrorDomain
-            && (nsError.code == NSURLErrorNotConnectedToInternet
-                || nsError.code == NSURLErrorNetworkConnectionLost)
-        {
+        } catch let nsError as NSError where Self.isOfflineNetworkError(nsError) {
             errorMessage = AppLocalization.string(
                 "Offline mode: place search needs internet. Enter coordinates (for example 39.9042, 116.4074), drop a pin, or pick from Favourites."
             )
         } catch {
             errorMessage = AppLocalization.string("Search is unavailable right now.")
         }
+    }
+
+    private func applySearchItems(_ mapItems: [MKMapItem], origin: PlaceSearchOrigin) {
+        let metadataList = mapItems.map(PlaceItemMetadata.init(mapItem:))
+        guard let index = PlaceSearchResolver.preferredItemIndex(in: metadataList, origin: origin),
+              mapItems.indices.contains(index)
+        else {
+            errorMessage = AppLocalization.string("No matching place found.")
+            return
+        }
+
+        let chosenItem = mapItems[index]
+        let coordinate = chosenItem.location.coordinate
+        let resolved = PlaceSearchResolver.resolve(
+            item: metadataList[index],
+            origin: origin,
+            unavailablePlaceholder: AppLocalization.string("Location details unavailable")
+        )
+
+        let target = LocationTarget(
+            name: resolved.name.isEmpty ? searchQuery : resolved.name,
+            subtitle: resolved.subtitle,
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            coordinateSource: .mapSelection
+        )
+
+        selectedLocation = target
+        stopFollowingSimulatedLocation()
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.6)
+        cameraPosition = .region(
+            MKCoordinateRegion(
+                center: coordinate,
+                span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
+            )
+        )
+        resetSearchField()
     }
 
     private func selectCoordinate(
@@ -433,6 +639,8 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         coordinateSource: CoordinateSource,
         recenter: Bool
     ) async {
+        selectionGeneration &+= 1
+        let generation = selectionGeneration
         errorMessage = nil
         let pendingTarget = LocationTarget(
             name: fallbackName,
@@ -469,17 +677,25 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
 
         do {
             let items = try await request.mapItems
-            guard selectedLocation?.id == pendingTarget.id, let item = items.first else { return }
+            guard selectionGeneration == generation, let item = items.first else { return }
 
+            let resolved = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(mapItem: item),
+                origin: .reverseGeocode(
+                    fallbackName: fallbackName,
+                    fallbackDescription: fallbackDescription
+                ),
+                unavailablePlaceholder: AppLocalization.string("Location details unavailable")
+            )
             selectedLocation = LocationTarget(
-                name: item.name ?? fallbackName,
-                subtitle: placeDescription(for: item),
+                name: resolved.name.isEmpty ? fallbackName : resolved.name,
+                subtitle: resolved.subtitle,
                 latitude: coordinate.latitude,
                 longitude: coordinate.longitude,
                 coordinateSource: coordinateSource
             )
         } catch {
-            guard selectedLocation?.id == pendingTarget.id else { return }
+            guard selectionGeneration == generation else { return }
             selectedLocation = LocationTarget(
                 name: fallbackName,
                 subtitle: fallbackDescription,
@@ -515,8 +731,27 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
 
     private func resetSearchField() {
         searchQuery = ""
-        searchSuggestions = []
+        clearSuggestions()
         searchCompleter.queryFragment = ""
+    }
+
+    private func clearSuggestions() {
+        searchSuggestions = []
+        suggestionCompletions.removeAll()
+    }
+
+    private static func isValidSearchRegion(_ region: MKCoordinateRegion) -> Bool {
+        GeodesicMath.isValidCoordinate(region.center)
+            && region.span.latitudeDelta.isFinite
+            && region.span.longitudeDelta.isFinite
+            && region.span.latitudeDelta > 0
+            && region.span.longitudeDelta > 0
+    }
+
+    private static func isOfflineNetworkError(_ nsError: NSError) -> Bool {
+        nsError.domain == NSURLErrorDomain
+            && (nsError.code == NSURLErrorNotConnectedToInternet
+                || nsError.code == NSURLErrorNetworkConnectionLost)
     }
 
     private func boundingMapRect(for coordinates: [CLLocationCoordinate2D]) -> MKMapRect? {
@@ -563,12 +798,15 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        let suggestions = completer.results.prefix(6).map {
-            MapSearchSuggestion(title: $0.title, subtitle: $0.subtitle)
-        }
-
-        Task { @MainActor [weak self] in
-            self?.searchSuggestions = suggestions
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                applyCompleterResults(from: completer)
+            }
+        } else {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.applyCompleterResults(from: self.searchCompleter)
+            }
         }
     }
 
@@ -577,27 +815,31 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         didFailWithError error: any Error
     ) {
         Task { @MainActor [weak self] in
-            self?.searchSuggestions = []
+            self?.clearSuggestions()
         }
     }
 
-    private func placeDescription(for item: MKMapItem) -> String {
-        let invisibleCharacters = CharacterSet.whitespacesAndNewlines.union(
-            CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{FEFF}")
-        )
-        let candidates = [
-            item.address?.shortAddress,
-            item.addressRepresentations?.cityWithContext,
-            item.address?.fullAddress
-        ]
-
-        for candidate in candidates {
-            let detail = candidate?.trimmingCharacters(in: invisibleCharacters) ?? ""
-            if !detail.isEmpty {
-                return detail
-            }
+    private func applyCompleterResults(from completer: MKLocalSearchCompleter) {
+        guard !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            clearSuggestions()
+            return
         }
-        return AppLocalization.string("Location details unavailable")
+
+        var nextSuggestions: [MapSearchSuggestion] = []
+        var nextCompletions: [String: MKLocalSearchCompletion] = [:]
+
+        for (index, completion) in completer.results.prefix(6).enumerated() {
+            let suggestion = MapSearchSuggestion(
+                id: "\(index)|\(completion.title)|\(completion.subtitle)",
+                title: completion.title,
+                subtitle: completion.subtitle
+            )
+            nextSuggestions.append(suggestion)
+            nextCompletions[suggestion.id] = completion
+        }
+
+        suggestionCompletions = nextCompletions
+        searchSuggestions = nextSuggestions
     }
 
     private func requestCurrentLocation(
@@ -769,10 +1011,13 @@ extension MapViewModel: CLLocationManagerDelegate {
 }
 
 struct MapSearchSuggestion: Identifiable, Sendable {
+    let id: String
     let title: String
     let subtitle: String
 
-    var id: String {
-        "\(title)|\(subtitle)"
+    init(id: String? = nil, title: String, subtitle: String) {
+        self.id = id ?? "\(title)|\(subtitle)"
+        self.title = title
+        self.subtitle = subtitle
     }
 }

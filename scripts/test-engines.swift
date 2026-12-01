@@ -7,6 +7,7 @@ import MapKit
 // Compile & run on macOS:
 //   swiftc -swift-version 6 -parse-as-library \
 //     RoamControl/Services/Location/CoordinateConverter.swift \
+//     RoamControl/Services/Location/PlaceSearchResolver.swift \
 //     RoamControl/Services/Routing/RouteMovementMode.swift \
 //     RoamControl/Services/Routing/GPXRouteCodec.swift \
 //     RoamControl/Services/Routing/PlannedRoute.swift \
@@ -963,6 +964,164 @@ struct EngineTestRunner {
 
             let urlText = BiDiIsolation.isolateURL(URL(string: "https://github.com/xinghaix/Roam-Control")!)
             expect(urlText.hasPrefix("\u{2066}") && urlText.hasSuffix("\u{2069}"), "URL wrapped in LRI/PDI")
+        }
+
+        // MARK: 9. PlaceSearchResolver Tests
+
+        runSection("PlaceSearchResolver: POI, park, hospital, institution & MapFeature retention") {
+            let unavailable = "暂无地点详情"
+
+            // 1. Normal completion POI match preserves POI name and structured shortAddress.
+            let normalPark = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "青山公园",
+                    shortAddress: "武汉市 和平大道1546号",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区和平大道1546号"
+                ),
+                origin: .completion(title: "青山公园", subtitle: "和平大道1546号"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(normalPark.name, "青山公园", "Normal park completion name")
+            expectEqual(normalPark.subtitle, "武汉市 和平大道1546号", "Normal park completion subtitle")
+
+            // 2. Completion fallback when MapKit degrades to a bare street-address item (company / building).
+            let bareCompany = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "湖北省武汉市青山区工业路3号",
+                    shortAddress: "",
+                    cityWithContext: "",
+                    fullAddress: "",
+                    hasPointOfInterestCategory: false
+                ),
+                origin: .completion(title: "一冶综合科技大楼", subtitle: "工业路3号"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(bareCompany.name, "一冶综合科技大楼", "Bare-address degradation retains company/building title")
+            expectEqual(bareCompany.subtitle, "湖北省武汉市青山区工业路3号", "Bare-address degradation promotes street address to subtitle")
+
+            // 3. Completion fallback when MapKit returns the street address from subtitle instead of park name.
+            let streetDegradedPark = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "建设四路3号",
+                    shortAddress: "武汉市 建设四路3号",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区建设四路3号"
+                ),
+                origin: .completion(title: "武汉市和平公园", subtitle: "新沟桥街道建设四路3号"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(streetDegradedPark.name, "武汉市和平公园", "Park name retained when item name degrades to street")
+            expectEqual(streetDegradedPark.subtitle, "武汉市 建设四路3号", "Street address kept as subtitle")
+
+            // 4. Sub-building completion where MapKit shortAddress merely repeats "<City> <BuildingName>".
+            let hospitalBuilding = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "武汉市普仁医院5号楼",
+                    shortAddress: "武汉市 武汉市普仁医院5号楼",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区武汉市普仁医院5号楼"
+                ),
+                origin: .completion(title: "武汉市普仁医院5号楼", subtitle: "本溪街1号武汉科技大学附属普仁医院附近"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(hospitalBuilding.name, "武汉市普仁医院5号楼", "Hospital building name preserved")
+            expectEqual(hospitalBuilding.subtitle, "武汉市 本溪街1号武汉科技大学附属普仁医院附近", "Hospital building subtitle enriched with street context")
+
+            // 5. Station / park completion where shortAddress only has city name while subtitle carries line detail.
+            let stationCompletion = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "和平公园",
+                    shortAddress: "武汉市",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区"
+                ),
+                origin: .completion(title: "和平公园", subtitle: "5号线"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(stationCompletion.name, "和平公园", "Station/park completion name")
+            expectEqual(stationCompletion.subtitle, "武汉市 5号线", "City-only shortAddress enriched with line subtitle")
+
+            // 6. Generic "Search Nearby" / "搜索附近" completion keeps the specific POI returned by MapKit.
+            let genericNearby = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "华润武钢总医院",
+                    shortAddress: "武汉市 冶金大道209号",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区冶金大道209号",
+                    hasPointOfInterestCategory: true
+                ),
+                origin: .completion(title: "医院", subtitle: "搜索附近"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(genericNearby.name, "华润武钢总医院", "Generic nearby query keeps concrete hospital name")
+            expectEqual(genericNearby.subtitle, "武汉市 冶金大道209号", "Generic nearby query keeps hospital address")
+
+            // 7. Direct composite query ("<Company>, <Address>") degrading to bare street address preserves company name.
+            let compositeDirect = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "湖北省武汉市青山区和平大道1560号",
+                    shortAddress: "",
+                    cityWithContext: "",
+                    fullAddress: ""
+                ),
+                origin: .directQuery("中国十九冶集团有限公司湖北分公司, 和平大道1560号"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(compositeDirect.name, "中国十九冶集团有限公司湖北分公司", "Composite direct query retains company name")
+            expectEqual(compositeDirect.subtitle, "湖北省武汉市青山区和平大道1560号", "Composite direct query uses resolved address as subtitle")
+
+            // 8. Direct pure-address query keeps the resolved street address as title.
+            let pureAddressDirect = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "湖北省武汉市青山区工业路3号",
+                    shortAddress: "",
+                    cityWithContext: "",
+                    fullAddress: ""
+                ),
+                origin: .directQuery("青山区工业路3号"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(pureAddressDirect.name, "湖北省武汉市青山区工业路3号", "Pure address query keeps street address title")
+            expectEqual(pureAddressDirect.subtitle, unavailable, "Pure address query uses unavailable placeholder when no extra detail exists")
+
+            // 9. Tapped MapFeature preserves POI/institution/hospital/park title even on reverse-geocode fallback.
+            let tappedFeatureFallback = PlaceSearchResolver.resolve(
+                item: PlaceItemMetadata(
+                    name: "临江大道868号",
+                    shortAddress: "武汉市 临江大道868号",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区临江大道868号"
+                ),
+                origin: .mapFeature(title: "武汉市青山区人民政府"),
+                unavailablePlaceholder: unavailable
+            )
+            expectEqual(tappedFeatureFallback.name, "武汉市青山区人民政府", "Tapped MapFeature retains institution title")
+            expectEqual(tappedFeatureFallback.subtitle, "武汉市 临江大道868号", "Tapped MapFeature uses reverse-geocoded street subtitle")
+
+            // 10. preferredItemIndex selects named POI when first item is a bare street address.
+            let candidates = [
+                PlaceItemMetadata(
+                    name: "湖北省武汉市青山区工业路3号",
+                    shortAddress: "",
+                    cityWithContext: "",
+                    fullAddress: ""
+                ),
+                PlaceItemMetadata(
+                    name: "一冶综合科技大楼",
+                    shortAddress: "武汉市 工业路3号",
+                    cityWithContext: "中国湖北省武汉市",
+                    fullAddress: "中国湖北省武汉市青山区工业路3号"
+                ),
+            ]
+            expectEqual(
+                PlaceSearchResolver.preferredItemIndex(
+                    in: candidates,
+                    origin: .directQuery("一冶综合科技大楼")
+                ),
+                1,
+                "Prefers exact named POI over bare street address at index 0"
+            )
         }
 
         print("")
