@@ -62,6 +62,7 @@ final class BuiltInTunnelManager {
     /// `NETunnelProviderProtocol.serverAddress` as the external VPN gateway and routes it
     /// outside the tunnel, which breaks 10.7.0.1 local reflection.
     static let tunnelServerAddress = "Roam Control local device"
+    static let configurationSchemaVersion = 2
 
     private let preferences: UserDefaults
     private var manager: NETunnelProviderManager?
@@ -364,10 +365,12 @@ final class BuiltInTunnelManager {
         guard let tunnel = manager else { return true }
         let savedProtocol = tunnel.protocolConfiguration as? NETunnelProviderProtocol
         let savedAddress = savedProtocol?.providerConfiguration?["localAddress"] as? String
+        let savedSchema = savedProtocol?.providerConfiguration?["schemaVersion"] as? Int
         return !tunnel.isEnabled
             || savedProtocol?.providerBundleIdentifier != providerBundleIdentifier
             || savedProtocol?.serverAddress != Self.tunnelServerAddress
             || savedAddress != localAddress
+            || savedSchema != Self.configurationSchemaVersion
             || tunnel.localizedDescription != Self.tunnelDisplayName
     }
 
@@ -392,7 +395,10 @@ final class BuiltInTunnelManager {
                 let configuration = NETunnelProviderProtocol()
                 configuration.providerBundleIdentifier = providerBundleIdentifier
                 configuration.serverAddress = Self.tunnelServerAddress
-                configuration.providerConfiguration = ["localAddress": localAddress]
+                configuration.providerConfiguration = [
+                    "localAddress": localAddress,
+                    "schemaVersion": Self.configurationSchemaVersion,
+                ]
                 tunnel.protocolConfiguration = configuration
                 tunnel.localizedDescription = Self.tunnelDisplayName
                 tunnel.isEnabled = true

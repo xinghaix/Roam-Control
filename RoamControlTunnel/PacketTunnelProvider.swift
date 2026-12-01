@@ -10,10 +10,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     static let defaultLocalAddress = "10.7.0.2/30"
     static let peerAddress = "10.7.0.1"
     static let peerSubnetMask = "255.255.255.255"
-    /// Must NOT equal `peerAddress` ("10.7.0.1"): iOS `nesessionmanager` pins a host bypass
-    /// route for `tunnelRemoteAddress` over the physical interface (`en0` / `pdp_ip0`), which
-    /// otherwise hijacks `remotepairingd` SYN-ACK replies to `10.7.0.1` outside `utun`.
-    static let tunnelRemoteAddress = "127.0.0.1"
+    /// Must NOT equal `peerAddress` ("10.7.0.1") or loopback ("127.0.0.1"): iOS
+    /// `nesessionmanager` pins a host bypass route for `tunnelRemoteAddress` over the
+    /// physical interface (`en0` / `pdp_ip0`). Using RFC 5737 TEST-NET-1 `192.0.2.1`
+    /// ensures neither `10.7.0.1/32` nor `lo0` is ever hijacked outside `utun`.
+    static let tunnelRemoteAddress = "192.0.2.1"
 
     private let runningState = OSAllocatedUnfairLock(initialState: false)
 
@@ -103,6 +104,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let version = firstByte >> 4
         let headerLength = Int(firstByte & 0x0F) * 4
         guard version == 4, headerLength >= 20, headerLength <= packet.count else { return nil }
+
+        let dstFirstOctet = packet[packet.startIndex + 16]
+        // Ignore multicast (224.0.0.0/4) and limited broadcast (255.255.255.255) noise.
+        guard dstFirstOctet < 224 else { return nil }
 
         var modified = packet
         modified.withUnsafeMutableBytes { rawBuffer in
