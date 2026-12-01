@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.11 (Build 107)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.11-1 (Build 108)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.11-1 (Build 108)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.11-1`). Released 1 December 2026.
+
+### Built-in VPN `10.7.0.1` Return-Route Fix & Fused Verification UI
+
+- **Fix `NEPacketTunnelNetworkSettings.tunnelRemoteAddress` hijacking `10.7.0.1/32` (`RoamControlTunnel`)**: replaces `tunnelRemoteAddress: "10.7.0.1"` with `"127.0.0.1"` (and sets `mtu = 1500`) in `PacketTunnelProvider`. Passing `"10.7.0.1"` as `tunnelRemoteAddress` caused iOS `nesessionmanager` to pin a host bypass route for `10.7.0.1/32` onto the physical interface (`en0` / `pdp_ip0`), hijacking `remotepairingd` `SYN-ACK` replies outside `utun` even when Built-in VPN showed **Connected**.
+- **Fused Built-in VPN Connect & Verify UI + Third-Party VPN Separation (`BuiltInTunnelSettingsView`)**: merges the competing **Verify** and **Connect Built-in VPN** cards into a single cohesive **Connect & Verify Built-in VPN** / **Reconnect & Verify Built-in VPN** flow that starts and keeps Built-in VPN connected before immediately running two-stage verification, eliminates duplicate error banners, and cleanly isolates third-party VPN modes (Surge, Loon, Shadowrocket, sing-box, Other) from Built-in VPN controls.
+- **Post-release revision versioning (`0.9.x-n`)**: adds `RoamControlReleaseVersion` in `Info.plist` / `Local.xcconfig` and teaches `SemanticVersion` to treat numeric hyphen revisions (`0.9.11-1 > 0.9.11`) as post-release updates while keeping alphabetic tags (`-beta`, `-rc`) as prereleases (`1,035` Localizable keys × 10 languages).
+
+### Release Artifact (`v0.9.11-1`)
+
+- IPA: `RoamControl-0.9.11-1.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T06:09:55Z`
+- SHA-256: `90a4187f6b0aa76259e2a3552ce966671a975c593b5f6069f226c20e1fa0b7dc`
+- [GitHub release (`v0.9.11-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11-1)
 
 ## 0.9.11 (Build 107)
 

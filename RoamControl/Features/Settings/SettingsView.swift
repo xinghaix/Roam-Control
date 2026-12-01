@@ -676,6 +676,12 @@ struct SettingsView: View {
     }
 
     private var versionText: String {
+        if let releaseVersion = (Bundle.main.object(forInfoDictionaryKey: "RoamControlReleaseVersion") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !releaseVersion.isEmpty
+        {
+            return releaseVersion
+        }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let trimmed = version?.trimmingCharacters(in: .whitespacesAndNewlines)
         return (trimmed?.isEmpty == false) ? trimmed! : "1.0"

@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.11-1 (Build 108)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.11-1`).
+
+- Created: 1 December 2026 (`2026-12-01T06:09:55Z`)
+- Package: `RoamControl-0.9.11-1.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `90a4187f6b0aa76259e2a3552ce966671a975c593b5f6069f226c20e1fa0b7dc`
+- Scope:
+  - Fixed `PacketTunnelProvider` `NEPacketTunnelNetworkSettings(tunnelRemoteAddress:)` using `"127.0.0.1"` instead of `"10.7.0.1"` (plus `mtu = 1500`) so iOS `nesessionmanager` no longer routes `remotepairingd` `SYN-ACK` packets to `10.7.0.1` over physical interfaces outside `utun`.
+  - Fused Built-in VPN connection and two-stage verification into a single **Connect & Verify Built-in VPN** / **Reconnect & Verify Built-in VPN** card in **Settings › VPN Tunnel**, eliminated duplicate failure banners, added network-aware cellular diagnostics, and cleanly separated third-party VPN mode controls.
+  - Added `RoamControlReleaseVersion` (`0.9.11-1`) and post-release numeric revision ordering (`0.9.x-n > 0.9.x`) in `ReleaseUpdateChecker` (`1,035` Localizable keys × 10 languages).
+- Validation: `cargo test --locked` (21/21), all 8 Python verification scripts, clean iOS Simulator & iOS Device Release builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.11 (Build 107)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.11`).

@@ -1393,7 +1393,13 @@ struct HomeView: View {
     }
 
     private var currentBundleVersion: String? {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        if let releaseVersion = (Bundle.main.object(forInfoDictionaryKey: "RoamControlReleaseVersion") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !releaseVersion.isEmpty
+        {
+            return releaseVersion
+        }
+        return Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 
     private var isMapSearchDisabled: Bool {

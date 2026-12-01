@@ -1,22 +1,23 @@
-# Roam Control 0.9.11 (Build 107)
+# Roam Control 0.9.11-1 (Build 108)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.11 (Build 107)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.11-1 (Build 108)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.11` (Build 107)** was built on **1 December 2026** (`2026-12-01T05:40:12Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.11.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.11-1` (Build 108)** was built on **1 December 2026** (`2026-12-01T06:09:55Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.11-1.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.11`
-- **Version / Build:** `0.9.11` (`Build 107`) on both `RoamControl.app` and `RoamControlTunnel.appex`
-- **Package:** `RoamControl-0.9.11.ipa`
-- **Build timestamp:** `2026-12-01T05:40:12Z`
-- **SHA-256:** `5cab81f43273a7074635fc72e9e05cef162c7d158a206ef6941d399e0fbee135`
-- **Download:** [GitHub Releases (`v0.9.11`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11)
+- **Release tag:** `v0.9.11-1`
+- **Version / Build:** `0.9.11-1` (`Build 108`) on both `RoamControl.app` and `RoamControlTunnel.appex`
+- **Package:** `RoamControl-0.9.11-1.ipa`
+- **Build timestamp:** `2026-12-01T06:09:55Z`
+- **SHA-256:** `90a4187f6b0aa76259e2a3552ce966671a975c593b5f6069f226c20e1fa0b7dc`
+- **Download:** [GitHub Releases (`v0.9.11-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11-1)
 
 ## Highlights
 
+- **Built-in VPN `10.7.0.1` Return-Route Fix & Fused Connect + Verify UI:** sets `NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")` so iOS `nesessionmanager` never hijacks `10.7.0.1/32` reply packets onto physical interfaces, merges Built-in VPN connection and verification into one **Connect & Verify Built-in VPN** flow without duplicate banners, and cleanly separates third-party proxy VPN controls.
 - **Dual-Stack IPv6/IPv4 Pairing, 3-Minute Keep-Alive & Post-Passcode Banner:** binds on-device pairing on dual-stack `[::]:0` (working over 5G/5GA cellular, AWDL, and Wi-Fi), keeps pairing alive in the background for up to 3 minutes, delivers the grouped 6-digit pairing code banner (`123 456`) right after iOS dismisses its **Enter Passcode** (`CoreAuthUI`) screen, and clearly distinguishes your iPhone unlock passcode from the 6-digit pairing code.
 - **Cryptographic Pairing Check & Full-Link Invalidation (`rc_verify_peer_pairing`):** **Run Connection Check** and **Save & Verify** now temporarily start the built-in VPN when needed, probe `10.7.0.1` reflection, and perform non-destructive `validate_pairing` verification against iOS without touching location simulation. Clearing pairing in iOS **Settings › Developer** immediately invalidates `pairingStatus`, purges the stale Keychain record, preserves green VPN tunnel reachability when the tunnel itself is healthy, and surfaces one-tap **Pair This iPhone** actions across all screens.
 - **Built-in PacketTunnel VPN, Cellular Startup & Third-Party Proxy VPN Modes:** includes Roam Control's local-only `NEPacketTunnelProvider` (`10.7.0.1/32` reflection, cellular-off-first startup policy, and live Wi-Fi/Cellular/Offline guidance) plus selectable Surge, Loon, Shadowrocket, sing-box, and other compatible VPN modes with [ProxyPlugins](../ProxyPlugins/README.md).

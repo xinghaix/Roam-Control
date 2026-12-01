@@ -981,12 +981,16 @@ struct ConnectionHealthView: View {
             pairingRecord: pairingRecord,
             sessionPhase: appModel.deviceSession.phase,
             builtInTunnel: tunnel,
-            selectionStore: nil
+            selectionStore: nil,
+            networkScenario: appModel.deviceSession.networkScenario
         )
     }
 
     private var diagnosticsText: String {
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        let releaseVersion = (Bundle.main.object(forInfoDictionaryKey: "RoamControlReleaseVersion") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let appVersion = (releaseVersion?.isEmpty == false ? releaseVersion : nil)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown"
         let runtimeBundleIdentifier = Bundle.main.bundleIdentifier ?? "Unknown"
         let permittedBackgroundTasks = (

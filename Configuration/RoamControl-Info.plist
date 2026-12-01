@@ -60,6 +60,8 @@
 	<string>Roam Control uses location updates to keep fixed and walking sessions running in the background, and to recenter on your real position after a session stops.</string>
 	<key>RoamControlBuildTimestamp</key>
 	<string></string>
+	<key>RoamControlReleaseVersion</key>
+	<string>$(ROAMCONTROL_RELEASE_VERSION)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

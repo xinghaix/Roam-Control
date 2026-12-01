@@ -49,6 +49,7 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
 
     let core: [Int]
     let prerelease: [PrereleaseIdentifier]
+    let postReleaseRevision: Int
 
     var major: Int { core.count > 0 ? core[0] : 0 }
     var minor: Int { core.count > 1 ? core[1] : 0 }
@@ -57,8 +58,13 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
     var canonicalString: String {
         let baseCore = core.count >= 3 ? core : core + Array(repeating: 0, count: 3 - core.count)
         let coreText = baseCore.map(String.init).joined(separator: ".")
-        guard !prerelease.isEmpty else { return coreText }
-        return "\(coreText)-\(prerelease.map(\.rawString).joined(separator: "."))"
+        if !prerelease.isEmpty {
+            return "\(coreText)-\(prerelease.map(\.rawString).joined(separator: "."))"
+        }
+        if postReleaseRevision > 0 {
+            return "\(coreText)-\(postReleaseRevision)"
+        }
+        return coreText
     }
 
     init?(parsing rawValue: String) {
@@ -113,16 +119,23 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
         }
 
         var parsedPrerelease: [PrereleaseIdentifier] = []
+        var parsedRevision = 0
         if var suffix = suffixString {
             // Treat "-build.105", "-build105", or "-build-105" as build metadata rather than a prerelease.
             suffix = Self.strippingBuildSuffix(from: suffix)
             if !suffix.isEmpty {
-                for rawIdentifier in suffix.split(separator: ".") where !rawIdentifier.isEmpty {
-                    let text = String(rawIdentifier)
-                    if text.allSatisfy(\.isNumber), let number = Int(text) {
-                        parsedPrerelease.append(.numeric(number))
-                    } else {
-                        parsedPrerelease.append(.alphanumeric(text.lowercased()))
+                if suffix.allSatisfy(\.isNumber), let revisionNumber = Int(suffix), revisionNumber > 0 {
+                    // Pure numeric hyphen suffixes such as "0.9.11-1" or "0.9.11-2" denote
+                    // post-release bugfix/enhancement revisions newer than "0.9.11".
+                    parsedRevision = revisionNumber
+                } else {
+                    for rawIdentifier in suffix.split(separator: ".") where !rawIdentifier.isEmpty {
+                        let text = String(rawIdentifier)
+                        if text.allSatisfy(\.isNumber), let number = Int(text) {
+                            parsedPrerelease.append(.numeric(number))
+                        } else {
+                            parsedPrerelease.append(.alphanumeric(text.lowercased()))
+                        }
                     }
                 }
             }
@@ -130,6 +143,7 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
 
         self.core = parsedCore
         self.prerelease = parsedPrerelease
+        self.postReleaseRevision = parsedRevision
     }
 
     static func < (lhs: SemanticVersion, rhs: SemanticVersion) -> Bool {
@@ -142,7 +156,7 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
 
         switch (lhs.prerelease.isEmpty, rhs.prerelease.isEmpty) {
         case (true, true):
-            return false
+            return lhs.postReleaseRevision < rhs.postReleaseRevision
         case (true, false):
             // Stable release has higher precedence than a prerelease of the same core version.
             return false
@@ -345,7 +359,13 @@ final class ReleaseUpdateCoordinator {
         preferences: UserDefaults = .standard,
         automaticCheckCooldown: TimeInterval = defaultAutomaticCheckCooldown,
         localVersionProvider: @escaping () -> String = {
-            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+            if let releaseVersion = (Bundle.main.object(forInfoDictionaryKey: "RoamControlReleaseVersion") as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+               !releaseVersion.isEmpty
+            {
+                return releaseVersion
+            }
+            return Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
         },
         fetcher: (@Sendable () async throws -> PublishedRelease)? = nil
     ) {
