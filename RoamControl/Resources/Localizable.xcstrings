@@ -20671,6 +20671,71 @@
         }
       }
     },
+    "If iOS prompts to Enter Passcode first, enter this iPhone's lock-screen passcode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If iOS prompts to Enter Passcode first, enter this iPhone's lock-screen passcode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "若 iOS 先弹出“输入密码”，请输入本机的锁屏密码（并非配对码）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "若 iOS 先顯示「輸入密碼」，請先輸入此 iPhone 的鎖定畫面密碼（並非配對碼）。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם iOS מבקש תחילה ״הזן קוד גישה״, הזן את קוד נעילת המסך של ה-iPhone הזה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا طلب iOS أولاً «إدخال رمز الدخول»، فأدخل رمز قفل شاشة هذا الـ iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOSで先に「パスコードを入力」と表示された場合は、このiPhoneのロック解除パスコードを入力してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu iOS yêu cầu Nhập mật mã trước, hãy nhập mật mã khóa màn hình của iPhone này."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si iOS demande d’abord « Saisir le code », entrez le code de verrouillage de cet iPhone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn iOS zuerst nach „Code eingeben“ fragt, gib den Sperrcode dieses iPhones ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si iOS pide primero «Introducir código», escribe el código de bloqueo de este iPhone."
+          }
+        }
+      }
+    },
     "If this iPhone still appears unpaired, start pairing again and keep Roam Control in the foreground until saving finishes.": {
       "extractionState": "manual",
       "localizations": {
@@ -52322,6 +52387,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soporte"
+          }
+        }
+      }
+    },
+    "Switch back to Settings and tap Pair with Roam Control. If iOS asks for your iPhone passcode first, enter it — Roam Control will then pop up a notification banner with the six-digit pairing code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch back to Settings and tap Pair with Roam Control. If iOS asks for your iPhone passcode first, enter it — Roam Control will then pop up a notification banner with the six-digit pairing code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切回“设置”并轻点“与 Roam Control 配对”。若 iOS 先要求“输入密码”，请先输入本机锁屏密码；随后顶部会弹出含 6 位配对码的通知横幅。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換回「設定」並點選「與 Roam Control 配對」。若 iOS 先要求「輸入密碼」，請先輸入此 iPhone 的鎖定畫面密碼；隨後頂部會彈出含 6 位數配對碼的通知橫幅。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עבור חזרה ל״הגדרות״ והקש על ״שייך עם Roam Control״. אם iOS מבקש תחילה את קוד הגישה של ה-iPhone, הזן אותו — לאחר מכן Roam Control יציג באנר התראה עם קוד השיוך בן 6 הספרות."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارجع إلى الإعدادات واضغط على «إقران مع Roam Control». إذا طلب iOS رمز دخول الـ iPhone أولاً فأدخله، ثم سيُظهر Roam Control إشعاراً علوياً يتضمن رمز الاقتران المكوّن من 6 أرقام."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」に戻り「Roam Controlとペアリング」をタップします。先にiPhoneのパスコードを求められたら入力してください。その後、6桁のペアリングコードが通知バナーで表示されます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển lại sang Cài đặt và chạm Ghép nối với Roam Control. Nếu iOS hỏi mật mã iPhone trước, hãy nhập mật mã đó — sau đó Roam Control sẽ hiển thị biểu ngữ thông báo chứa mã ghép nối 6 chữ số."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez dans Réglages et touchez Jumeler avec Roam Control. Si iOS demande d’abord le code de votre iPhone, saisissez-le — Roam Control affichera ensuite une bannière de notification avec le code à six chiffres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechsle zurück zu den Einstellungen und tippe auf „Mit Roam Control koppeln“. Falls iOS zuerst nach deinem iPhone-Code fragt, gib ihn ein — danach blendet Roam Control ein Mitteilungsbanner mit dem sechsstelligen Kopplungscode ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a Ajustes y toca Enlazar con Roam Control. Si iOS pide primero el código del iPhone, introdúcelo; a continuación, Roam Control mostrará una notificación con el código de enlace de seis dígitos."
           }
         }
       }

@@ -617,6 +617,33 @@ pub unsafe extern "C" fn rc_location_session_destroy(session: *mut LocationSessi
     }
 }
 
+fn bind_dual_stack_pairing_listener() -> Result<TcpListener, String> {
+    if let Ok(socket) = socket2::Socket::new(
+        socket2::Domain::IPV6,
+        socket2::Type::STREAM,
+        Some(socket2::Protocol::TCP),
+    ) {
+        let _ = socket.set_only_v6(false);
+        let _ = socket.set_reuse_address(true);
+        let _ = socket.set_nonblocking(true);
+        let addr = SocketAddr::new(Ipv6Addr::UNSPECIFIED.into(), 0);
+        if socket.bind(&addr.into()).is_ok() && socket.listen(16).is_ok() {
+            let std_listener: std::net::TcpListener = socket.into();
+            if let Ok(listener) = TcpListener::from_std(std_listener) {
+                return Ok(listener);
+            }
+        }
+    }
+
+    let std_listener = std::net::TcpListener::bind(SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), 0))
+        .map_err(|_| "Roam Control could not open a local pairing connection.".to_string())?;
+    std_listener
+        .set_nonblocking(true)
+        .map_err(|_| "Roam Control could not open a local pairing connection.".to_string())?;
+    TcpListener::from_std(std_listener)
+        .map_err(|_| "Roam Control could not open a local pairing connection.".to_string())
+}
+
 async fn run_pairing(
     host_name: String,
     host_model: String,
@@ -627,9 +654,7 @@ async fn run_pairing(
         return Err(CANCELLED_ERROR.to_string());
     }
 
-    let listener = TcpListener::bind(SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), 0))
-        .await
-        .map_err(|_| "Roam Control could not open a local pairing connection.".to_string())?;
+    let listener = bind_dual_stack_pairing_listener()?;
     let port = listener
         .local_addr()
         .map_err(|_| "Roam Control could not determine its pairing port.".to_string())?
@@ -642,32 +667,48 @@ async fn run_pairing(
 
     publish_ready_callback(&callbacks, &service_identifier, port, &host_info);
 
-    let (stream, _) = tokio::select! {
-        accepted = listener.accept() => {
-            accepted.map_err(|_| "The iPhone could not connect to Roam Control.".to_string())?
-        }
-        _ = wait_for_cancellation(Arc::clone(&cancellation)) => {
-            return Err(CANCELLED_ERROR.to_string());
-        }
-    };
-
     let pin_callback = callbacks.pin;
     let callback_context = callbacks.context as usize;
-    let socket = RpPairingSocket::new_device(stream);
-    let mut pairable_host = PairableHost::new(socket, host_info);
 
-    let peer = tokio::select! {
-        outcome = pairable_host.accept(&mut pairing_record, move |pin| async move {
-            if let Some(callback) = pin_callback
-                && let Ok(pin) = CString::new(pin)
-            {
-                callback(callback_context as *mut c_void, pin.as_ptr());
+    let peer = loop {
+        let (stream, _) = tokio::select! {
+            accepted = listener.accept() => {
+                accepted.map_err(|_| "The iPhone could not connect to Roam Control.".to_string())?
             }
-        }) => {
-            outcome.map_err(|error| friendly_pairing_error(&error.to_string()))?
-        }
-        _ = wait_for_cancellation(Arc::clone(&cancellation)) => {
-            return Err(CANCELLED_ERROR.to_string());
+            _ = wait_for_cancellation(Arc::clone(&cancellation)) => {
+                return Err(CANCELLED_ERROR.to_string());
+            }
+        };
+
+        let pin_presented = Arc::new(AtomicBool::new(false));
+        let pin_presented_flag = Arc::clone(&pin_presented);
+        let socket = RpPairingSocket::new_device(stream);
+        let mut pairable_host = PairableHost::new(socket, host_info.clone());
+
+        let attempt = tokio::select! {
+            outcome = pairable_host.accept(&mut pairing_record, move |pin| async move {
+                pin_presented_flag.store(true, Ordering::Release);
+                if let Some(callback) = pin_callback
+                    && let Ok(pin) = CString::new(pin)
+                {
+                    callback(callback_context as *mut c_void, pin.as_ptr());
+                }
+            }) => outcome,
+            _ = wait_for_cancellation(Arc::clone(&cancellation)) => {
+                return Err(CANCELLED_ERROR.to_string());
+            }
+        };
+
+        match attempt {
+            Ok(peer) => break peer,
+            Err(error) => {
+                if !pin_presented.load(Ordering::Acquire) && !cancellation.load(Ordering::Acquire) {
+                    // Absorb preflight/probe connections (such as pair-verify probes or sockets
+                    // closed while iOS prompts for the device passcode) and keep listening.
+                    continue;
+                }
+                return Err(friendly_pairing_error(&error.to_string()));
+            }
         }
     };
 
@@ -2023,5 +2064,34 @@ mod coordinate_session_tests {
         );
 
         unsafe { rc_location_session_destroy(session) };
+    }
+
+    #[tokio::test]
+    async fn dual_stack_pairing_listener_accepts_both_ipv4_and_ipv6() {
+        let listener = bind_dual_stack_pairing_listener().expect("dual-stack listener must bind");
+        let port = listener.local_addr().unwrap().port();
+        assert!(port > 0);
+
+        let v4_client = tokio::spawn(async move {
+            TcpStream::connect(SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port))
+                .await
+                .expect("IPv4 loopback must connect to dual-stack pairing listener")
+        });
+        let (_accepted_v4, _) = timeout(Duration::from_secs(2), listener.accept())
+            .await
+            .expect("IPv4 accept timed out")
+            .expect("IPv4 accept failed");
+        let _ = v4_client.await.unwrap();
+
+        let v6_client = tokio::spawn(async move {
+            TcpStream::connect(SocketAddr::new(Ipv6Addr::LOCALHOST.into(), port))
+                .await
+                .expect("IPv6 loopback must connect to dual-stack pairing listener")
+        });
+        let (_accepted_v6, _) = timeout(Duration::from_secs(2), listener.accept())
+            .await
+            .expect("IPv6 accept timed out")
+            .expect("IPv6 accept failed");
+        let _ = v6_client.await.unwrap();
     }
 }

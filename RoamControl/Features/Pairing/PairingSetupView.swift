@@ -8,6 +8,7 @@ struct PairingSetupView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
     @State private var isImporting = false
     @State private var isShowingSettingsReadySheet = false
     @State private var isConfirmingRemoval = false
@@ -140,6 +141,10 @@ struct PairingSetupView: View {
                     expiryGuidanceCard
                 }
 
+                if appModel.onDevicePairing.isNotificationAuthorizationDenied {
+                    notificationBannersDisabledCard
+                }
+
                 if appModel.onDevicePairing.isAvailableOnThisDevice {
                     if appModel.onDevicePairing.isRunning {
                         Button("Cancel Pairing", role: .cancel) {
@@ -225,6 +230,35 @@ struct PairingSetupView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var notificationBannersDisabledCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Notifications Are Turned Off", systemImage: "bell.slash.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+
+            Text("Allow notifications so Roam Control can show the six-digit pairing code banner directly over Settings without switching apps.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            #if canImport(UIKit)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Open Notification Settings", systemImage: "bell.badge")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            #endif
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16, tint: .orange)
+    }
+
     @ViewBuilder
     private var pairingProgress: some View {
         switch appModel.onDevicePairing.phase {
@@ -247,6 +281,7 @@ struct PairingSetupView: View {
                     .font(.subheadline.weight(.semibold))
                 instructionRow("Open Settings › Privacy & Security › Developer Mode.")
                 instructionRow("Tap Pair with Roam Control.")
+                instructionRow("If iOS prompts to Enter Passcode first, enter this iPhone's lock-screen passcode.")
                 instructionRow("Enter the six-digit code from the notification banner, or return here to view it.")
             }
             .padding(14)

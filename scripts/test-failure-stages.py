@@ -55,10 +55,14 @@ assert 'didExpirePairing = true' in pairing
 assert 'lastFailureStage = .pairingExpired' in pairing
 assert 'UNUserNotificationCenter' in pairing
 assert 'pairingCodeNotificationIdentifier = "com.roamcontrol.pairing.code"' in pairing
+assert 'pairingCodeReminderNotificationIdentifier = "com.roamcontrol.pairing.code.reminder"' in pairing
 assert 'pairingCompletedNotificationIdentifier = "com.roamcontrol.pairing.completed"' in pairing
+assert 'pairingSessionTimeoutSeconds = 180' in pairing
+assert 'backgroundKeepAlive = BackgroundLocationKeepAlive()' in pairing
 assert 'postPairingCodeNotification(pin: pin)' in pairing
 assert 'clearPairingCodeNotification()' in pairing
 assert 'PairingNotificationCenterDelegate' in pairing
+assert 'bind_dual_stack_pairing_listener' in native
 
 app_lang = root / 'RoamControl/Services/Localization/AppLanguage.swift'
 pin_helper_start = pairing.index('    static func formatNotificationPIN(')

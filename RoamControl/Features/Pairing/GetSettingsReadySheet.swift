@@ -140,7 +140,7 @@ struct GetSettingsReadySheet: View {
             stepRow(
                 number: 4,
                 title: "Tap Start Pairing Now",
-                detail: "Roam Control will start the timed pairing session and send the six-digit code in a notification banner so you can enter it directly in Settings."
+                detail: "Switch back to Settings and tap Pair with Roam Control. If iOS asks for your iPhone passcode first, enter it — Roam Control will then pop up a notification banner with the six-digit pairing code."
             )
         }
         .padding(18)
