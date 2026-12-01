@@ -1082,6 +1082,48 @@ fn select_tunnel_interface_index(
         .map(|(_, index)| index)
 }
 
+fn proxy_vif_priority(ip: Ipv4Addr) -> u8 {
+    let octets = ip.octets();
+    // Benchmark/proxy VIF blocks used by Surge (198.18.0.0/15), sing-box (172.18.x.x),
+    // Loon, and Shadowrocket (198.18.x.x / 240.x.x.x / 192.168.x.x).
+    if octets[0] == 198 && (octets[1] == 18 || octets[1] == 19) {
+        3
+    } else if (octets[0] == 172 && (16..=31).contains(&octets[1])) || octets[0] >= 240 {
+        2
+    } else {
+        1
+    }
+}
+
+fn select_fallback_ipv4_utun_indices(
+    entries: &[InterfaceAddressEntry],
+    excluding: Option<NonZeroU32>,
+) -> Vec<NonZeroU32> {
+    let mut candidates: Vec<(u8, u32, NonZeroU32)> = entries
+        .iter()
+        .filter_map(|entry| {
+            if !entry.is_up || entry.index == 0 || !is_tunnel_interface_name(&entry.name) {
+                return None;
+            }
+            let index = NonZeroU32::new(entry.index)?;
+            if Some(index) == excluding {
+                return None;
+            }
+            let Some(IpAddr::V4(v4)) = entry.addr else {
+                return None;
+            };
+            if v4.is_unspecified() || v4.is_loopback() || v4.is_multicast() {
+                return None;
+            }
+            Some((proxy_vif_priority(v4), entry.index, index))
+        })
+        .collect();
+
+    candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    candidates.dedup_by_key(|(_, _, idx)| *idx);
+    candidates.into_iter().map(|(_, _, idx)| idx).collect()
+}
+
 #[cfg(target_vendor = "apple")]
 struct IfAddrsGuard(*mut libc::ifaddrs);
 
@@ -1220,32 +1262,87 @@ fn enumerate_darwin_interfaces() -> Vec<InterfaceAddressEntry> {
 }
 
 #[cfg(target_vendor = "apple")]
-fn find_tunnel_interface_index(peer_ip: IpAddr) -> Option<NonZeroU32> {
-    let entries = enumerate_darwin_interfaces();
-    select_tunnel_interface_index(&entries, peer_ip)
+async fn connect_bound_tcp(
+    address: SocketAddr,
+    interface_index: NonZeroU32,
+) -> std::io::Result<TcpStream> {
+    let socket = match address {
+        SocketAddr::V4(_) => TcpSocket::new_v4()?,
+        SocketAddr::V6(_) => TcpSocket::new_v6()?,
+    };
+    match address {
+        SocketAddr::V4(_) => {
+            socket2::SockRef::from(&socket).bind_device_by_index_v4(Some(interface_index))?;
+        }
+        SocketAddr::V6(_) => {
+            socket2::SockRef::from(&socket).bind_device_by_index_v6(Some(interface_index))?;
+        }
+    }
+    socket.connect(address).await
 }
 
 async fn connect_peer_tcp(address: SocketAddr) -> std::io::Result<TcpStream> {
     #[cfg(target_vendor = "apple")]
-    if let Some(interface_index) = find_tunnel_interface_index(address.ip()) {
-        let socket = match address {
-            SocketAddr::V4(_) => TcpSocket::new_v4()?,
-            SocketAddr::V6(_) => TcpSocket::new_v6()?,
+    {
+        let entries = enumerate_darwin_interfaces();
+        let primary = select_tunnel_interface_index(&entries, address.ip());
+        let fallbacks = if address.is_ipv4() {
+            select_fallback_ipv4_utun_indices(&entries, primary)
+        } else {
+            Vec::new()
         };
-        let bind_result = match address {
-            SocketAddr::V4(_) => {
-                socket2::SockRef::from(&socket).bind_device_by_index_v4(Some(interface_index))
+
+        let mut last_error: Option<std::io::Error> = None;
+        let step_budget = Duration::from_millis(650);
+
+        if let Some(interface_index) = primary {
+            match timeout(step_budget, connect_bound_tcp(address, interface_index)).await {
+                Ok(Ok(stream)) => return Ok(stream),
+                Ok(Err(err)) => last_error = Some(err),
+                Err(_) => {
+                    last_error = Some(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "primary utun connect timed out",
+                    ));
+                }
             }
-            SocketAddr::V6(_) => {
-                socket2::SockRef::from(&socket).bind_device_by_index_v6(Some(interface_index))
-            }
-        };
-        if bind_result.is_ok() {
-            return socket.connect(address).await;
         }
+
+        if fallbacks.is_empty() {
+            return match TcpStream::connect(address).await {
+                Ok(stream) => Ok(stream),
+                Err(err) => Err(last_error.unwrap_or(err)),
+            };
+        }
+
+        match timeout(step_budget, TcpStream::connect(address)).await {
+            Ok(Ok(stream)) => return Ok(stream),
+            Ok(Err(err)) => last_error = Some(err),
+            Err(_) => {
+                last_error = Some(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "system-routed connect timed out",
+                ));
+            }
+        }
+
+        for fallback_index in fallbacks {
+            match timeout(step_budget, connect_bound_tcp(address, fallback_index)).await {
+                Ok(Ok(stream)) => return Ok(stream),
+                Ok(Err(err)) => last_error = Some(err),
+                Err(_) => {}
+            }
+        }
+
+        Err(last_error.unwrap_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::TimedOut, "peer connect timed out")
+        }))
     }
 
-    TcpStream::connect(address).await
+    #[cfg(not(target_vendor = "apple"))]
+    {
+        TcpStream::connect(address).await
+    }
 }
 
 fn check_location_cancellation(cancelled: &Arc<AtomicBool>) -> Result<(), String> {
@@ -2093,5 +2190,46 @@ mod coordinate_session_tests {
             .expect("IPv6 accept timed out")
             .expect("IPv6 accept failed");
         let _ = v6_client.await.unwrap();
+    }
+
+    #[test]
+    fn fallback_ipv4_utun_prioritizes_surge_and_singbox_vifs() {
+        let entries = vec![
+            InterfaceAddressEntry {
+                name: "utun0".to_string(),
+                index: 5,
+                is_up: true,
+                is_point_to_point: true,
+                addr: Some("fe80::1".parse().unwrap()),
+                netmask: None,
+                dst_addr: None,
+            },
+            InterfaceAddressEntry {
+                name: "utun2".to_string(),
+                index: 9,
+                is_up: true,
+                is_point_to_point: true,
+                addr: Some("172.18.0.1".parse().unwrap()),
+                netmask: Some("255.255.255.252".parse().unwrap()),
+                dst_addr: Some("172.18.0.1".parse().unwrap()),
+            },
+            InterfaceAddressEntry {
+                name: "utun3".to_string(),
+                index: 12,
+                is_up: true,
+                is_point_to_point: true,
+                addr: Some("198.18.0.1".parse().unwrap()),
+                netmask: Some("255.254.0.0".parse().unwrap()),
+                dst_addr: Some("198.18.0.1".parse().unwrap()),
+            },
+        ];
+
+        let primary = select_tunnel_interface_index(&entries, "10.7.0.1".parse().unwrap());
+        assert_eq!(primary, None);
+        let fallbacks = select_fallback_ipv4_utun_indices(&entries, primary);
+        assert_eq!(
+            fallbacks,
+            vec![NonZeroU32::new(12).unwrap(), NonZeroU32::new(9).unwrap()]
+        );
     }
 }

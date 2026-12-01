@@ -359,7 +359,7 @@ enum TunnelPeerProber {
     static func probe(
         peerAddress: String = BuiltInTunnelAddressValidator.peerAddress,
         port: UInt16,
-        timeoutMilliseconds: UInt32 = 1200
+        timeoutMilliseconds: UInt32 = 2000
     ) async -> Bool {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
@@ -377,7 +377,7 @@ enum TunnelPeerProber {
     static func doubleCheckReachable(
         peerAddress: String = BuiltInTunnelAddressValidator.peerAddress,
         port: UInt16,
-        timeoutMilliseconds: UInt32 = 1200,
+        timeoutMilliseconds: UInt32 = 2000,
         confirmDelayMilliseconds: UInt64 = 180
     ) async -> Bool {
         let first = await probe(
