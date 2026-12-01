@@ -1,23 +1,23 @@
-# Roam Control 0.9.10 (Build 106)
+# Roam Control 0.9.11 (Build 107)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.10 (Build 106)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.11 (Build 107)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.10` (Build 106)** was built on **1 December 2026** (`2026-12-01T05:06:18Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.10.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.11` (Build 107)** was built on **1 December 2026** (`2026-12-01T05:40:12Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.11.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.10`
-- **Version / Build:** `0.9.10` (`Build 106`) on both `RoamControl.app` and `RoamControlTunnel.appex`
-- **Package:** `RoamControl-0.9.10.ipa`
-- **Build timestamp:** `2026-12-01T05:06:18Z`
-- **SHA-256:** `a57ab8a4e0d1ef47980cb37af1ac519c0785702a35b6db0c0c0334e706f4ba23`
-- **Download:** [GitHub Releases (`v0.9.10`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.10)
+- **Release tag:** `v0.9.11`
+- **Version / Build:** `0.9.11` (`Build 107`) on both `RoamControl.app` and `RoamControlTunnel.appex`
+- **Package:** `RoamControl-0.9.11.ipa`
+- **Build timestamp:** `2026-12-01T05:40:12Z`
+- **SHA-256:** `5cab81f43273a7074635fc72e9e05cef162c7d158a206ef6941d399e0fbee135`
+- **Download:** [GitHub Releases (`v0.9.11`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11)
 
 ## Highlights
 
-- **Pairing Code Notification Banner:** immediately delivers the 6-digit pairing code in a system notification banner (`123 456`) when pairing enters the PIN stage so you can enter it directly in iOS Settings without switching back to Roam Control, with automatic notification cleanup and a Settings shortcut when notifications are disabled.
+- **Dual-Stack IPv6/IPv4 Pairing, 3-Minute Keep-Alive & Post-Passcode Banner:** binds on-device pairing on dual-stack `[::]:0` (working over 5G/5GA cellular, AWDL, and Wi-Fi), keeps pairing alive in the background for up to 3 minutes, delivers the grouped 6-digit pairing code banner (`123 456`) right after iOS dismisses its **Enter Passcode** (`CoreAuthUI`) screen, and clearly distinguishes your iPhone unlock passcode from the 6-digit pairing code.
 - **Cryptographic Pairing Check & Full-Link Invalidation (`rc_verify_peer_pairing`):** **Run Connection Check** and **Save & Verify** now temporarily start the built-in VPN when needed, probe `10.7.0.1` reflection, and perform non-destructive `validate_pairing` verification against iOS without touching location simulation. Clearing pairing in iOS **Settings › Developer** immediately invalidates `pairingStatus`, purges the stale Keychain record, preserves green VPN tunnel reachability when the tunnel itself is healthy, and surfaces one-tap **Pair This iPhone** actions across all screens.
 - **Built-in PacketTunnel VPN, Cellular Startup & Third-Party Proxy VPN Modes:** includes Roam Control's local-only `NEPacketTunnelProvider` (`10.7.0.1/32` reflection, cellular-off-first startup policy, and live Wi-Fi/Cellular/Offline guidance) plus selectable Surge, Loon, Shadowrocket, sing-box, and other compatible VPN modes with [ProxyPlugins](../ProxyPlugins/README.md).
 - **Full 0.9.3–0.9.9 Parity:** Walking, Cycling, and Driving 5 Hz physics & custom speeds, analog Joystick movement, Points & Freehand route drawing with waypoints, GPX 1.1 import/export with copy-based Document Picker, Mainland China GCJ-02 coordinate correction, local JSON Backup & Restore, Miles/Kilometres formatting, 11-section Glass UI, pairing prep sheet & expiry notification, bounded active-session auto-reconnect, semantic update checker, and automated build timestamps.

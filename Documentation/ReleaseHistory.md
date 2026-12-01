@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.11 (Build 107)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.11`).
+
+- Created: 1 December 2026 (`2026-12-01T05:40:12Z`)
+- Package: `RoamControl-0.9.11.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `5cab81f43273a7074635fc72e9e05cef162c7d158a206ef6941d399e0fbee135`
+- Scope:
+  - Dual-stack IPv6 + IPv4 pairing listener (`[::]:0`, `IPV6_V6ONLY = false`) and pre-PIN preflight probe loop in `RoamPairingFFI` so on-device pairing succeeds over 5G/5GA cellular, AWDL, and Wi-Fi alike.
+  - 3-minute background pairing keep-alive (`BackgroundLocationKeepAlive` + clean `UIBackgroundTask` handover) preventing premature ~28s timeouts while navigating iOS Settings and entering the device passcode.
+  - Post-passcode notification banner timing (`+750ms` + `+6.5s` reminder), `alertSetting` banner-disabled detection, XPC notification flush before ending background execution, and 10-language step-by-step guidance distinguishing iOS's **Enter Passcode** (lock-screen passcode) from the 6-digit pairing code (`1,028` Localizable keys × 10 languages).
+- Validation: `cargo test --locked` (21/21), all 8 Python verification scripts, clean iOS Simulator & iOS Device Release builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.10 (Build 106)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.10`).

@@ -9,18 +9,18 @@
 </p>
 
 <p align="center">
-  <strong>Current release:</strong> 0.9.10 (Build 106) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 27+
+  <strong>Current release:</strong> 0.9.11 (Build 107) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 27+
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-27%2B-blue" alt="iOS 27+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-orange" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Release-0.9.10%20Build%20106-brightgreen" alt="Release 0.9.10 Build 106">
+  <img src="https://img.shields.io/badge/Release-0.9.11%20Build%20107-brightgreen" alt="Release 0.9.11 Build 107">
   <img src="https://img.shields.io/badge/Telemetry-Zero-success" alt="Zero Telemetry">
   <img src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0">
 </p>
 
-Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.10` (Build 106)** adds instant pairing-code notification banners during on-device pairing, non-destructive cryptographic pairing verification (`rc_verify_peer_pairing`) with full-link revoked-pairing invalidation across all screens, cellular-off-first built-in VPN startup & live network guidance, a built-in local `PacketTunnelProvider` VPN (`RoamControlTunnel.appex`) with selectable third-party proxy VPN modes, 10 interface languages, and **100% telemetry and private-backend removal**.
+Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.11` (Build 107)** delivers dual-stack IPv6/IPv4 on-device pairing over Wi-Fi and 5G cellular, 3-minute background pairing keep-alive, post-passcode 6-digit pairing-code notification banners, non-destructive cryptographic pairing verification (`rc_verify_peer_pairing`) with full-link revoked-pairing invalidation, a built-in local `PacketTunnelProvider` VPN (`RoamControlTunnel.appex`) with selectable third-party proxy VPN modes, 10 interface languages, and **100% telemetry and private-backend removal**.
 
 ## Screenshots
 
@@ -55,15 +55,15 @@ Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app 
 - **100% local & zero telemetry**: no TelemetryDeck, no self-hosted analytics servers, no install-country pings, and offline-only reviewable diagnostics.
 - **Accessibility & Glass UI**: 11-section Settings, liquid-glass cards, Dynamic Type, VoiceOver, and Reduce Motion support.
 
-## Install Roam Control (`0.9.10` · Build 106)
+## Install Roam Control (`0.9.11` · Build 107)
 
-Download the unsigned Release IPA from [GitHub Releases (`v0.9.10`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.10) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
+Download the unsigned Release IPA from [GitHub Releases (`v0.9.11`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
 
-- **Artifact:** `RoamControl-0.9.10.ipa`
-- **Version / Build:** `0.9.10` (`Build 106`, release tag `v0.9.10`)
-- **SHA-256:** `a57ab8a4e0d1ef47980cb37af1ac519c0785702a35b6db0c0c0334e706f4ba23`
+- **Artifact:** `RoamControl-0.9.11.ipa`
+- **Version / Build:** `0.9.11` (`Build 107`, release tag `v0.9.11`)
+- **SHA-256:** `5cab81f43273a7074635fc72e9e05cef162c7d158a206ef6941d399e0fbee135`
 
-> **Current release details:** [0.9.10 (Build 106)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
+> **Current release details:** [0.9.11 (Build 107)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
 
 You will need:
 

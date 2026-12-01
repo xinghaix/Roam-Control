@@ -2,9 +2,27 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.10 (Build 106)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.11 (Build 107)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.11 (Build 107)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.11`). Released 1 December 2026.
+
+### On-Device Pairing Reliability on 5G/Cellular & Post-Passcode Banner Delivery
+
+- **Dual-stack IPv6 + IPv4 pairing listener & preflight retry (`RoamPairingFFI`)**: binds `_remotepairing-pairable-host._tcp.` on `[::]:0` with `IPV6_V6ONLY = false` so iOS `remotepairingd` connects over both IPv6 (`::1`, `fe80::`, AWDL, 5G/5GA cellular) and IPv4 (`127.0.0.1`, Wi-Fi), and absorbs pre-PIN preflight probes while iOS prompts for the device unlock passcode.
+- **3-minute background pairing keep-alive (`OnDevicePairingCoordinator`)**: sustains active pairing sessions in the background for up to 3 minutes via `BackgroundLocationKeepAlive` instead of expiring after ~28 seconds when `UIApplication.beginBackgroundTask` ends.
+- **Post-passcode notification timing & XPC flush**: delivers the grouped 6-digit pairing code banner (`123 456`) right after iOS finishes dismissing the **Enter Passcode** (`CoreAuthUI`) sheet onto the 6-digit pairing screen (with a single 6-second reminder if still waiting), detects disabled notification banners (`alertSetting == .disabled`), and awaits `UNUserNotificationCenter` delivery before ending background execution.
+- **Clear iPhone Passcode vs. 6-digit Pairing Code guidance**: explicitly distinguishes iOS's **Enter Passcode** prompt (this iPhone's lock-screen passcode) from the subsequent **6-digit pairing code** screen across **Get Settings Ready** and **Device Setup** in all 10 languages (`1,028` Localizable keys).
+
+### Release Artifact (`v0.9.11`)
+
+- IPA: `RoamControl-0.9.11.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T05:40:12Z`
+- SHA-256: `5cab81f43273a7074635fc72e9e05cef162c7d158a206ef6941d399e0fbee135`
+- [GitHub release (`v0.9.11`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.11)
 
 ## 0.9.10 (Build 106)
 
