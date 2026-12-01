@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12 (Build 109)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12-1 (Build 110)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.12-1 (Build 110)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-1`). Released 1 December 2026.
+
+### Surge & Third-Party VIF `utun` Fallback + Cellular-Only Proxy Guidance
+
+- **Multi-candidate `utun` & system-route fallback in `connect_peer_tcp` (`RoamPairingFFI`)**: tries `10.7.0.x` tunnel interfaces first, then system-routed `TcpStream::connect`, and falls back to binding `IP_BOUND_IF` directly onto active IPv4 proxy VIF interfaces (prioritizing Surge `198.18.0.0/15`, sing-box `172.18.x.x`, and Loon/Shadowrocket VIF blocks) so third-party rulesets with `tun-excluded-routes = 10.0.0.0/8` or competing `10.0.0.0/8` carrier tunnels cannot hijack `10.7.0.1` probes.
+- **Cellular-only diagnostics & UI guidance for Surge / third-party VPNs**: clearly explains iOS `remotepairingd`'s `prohibit_cellular` restriction when a third-party proxy VPN was started on cellular without Wi-Fi, with step-by-step instructions (connect Wi-Fi and reconnect Surge, or briefly turn off Cellular Data, toggle Surge off/on, verify, and restore cellular) across all 10 languages (`1,040` Localizable keys).
+- **Sideload-friendly `0.9.12-1` revision packaging**: pairs `RoamControlReleaseVersion = 0.9.12-1` with `CFBundleShortVersionString = 0.9.12.1` (`Build 110`) so both the in-app update checker and sideloading tools upgrade cleanly.
+
+### Release Artifact (`v0.9.12-1`)
+
+- IPA: `RoamControl-0.9.12-1.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T07:34:17Z`
+- SHA-256: `888b7a3c4ff809bf6d45990de504cdcedddacbab220cbbc0787cd3559fcdb101`
+- [GitHub release (`v0.9.12-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-1)
 
 ## 0.9.12 (Build 109)
 

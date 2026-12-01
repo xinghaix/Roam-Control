@@ -1,23 +1,23 @@
-# Roam Control 0.9.12 (Build 109)
+# Roam Control 0.9.12-1 (Build 110)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.12 (Build 109)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.12-1 (Build 110)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.12` (Build 109)** was built on **1 December 2026** (`2026-12-01T06:47:03Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.12.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.12-1` (Build 110)** was built on **1 December 2026** (`2026-12-01T07:34:17Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.12-1.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.12`
-- **Version / Build:** `0.9.12` (`Build 109`) on both `RoamControl.app` and `RoamControlTunnel.appex`
-- **Package:** `RoamControl-0.9.12.ipa`
-- **Build timestamp:** `2026-12-01T06:47:03Z`
-- **SHA-256:** `5ff8847757258a620e44b9db2f2555e43f05e6af44bf3c630a01ae9be3e3b11a`
-- **Download:** [GitHub Releases (`v0.9.12`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12)
+- **Release tag:** `v0.9.12-1`
+- **Version / Build:** `0.9.12-1` (`CFBundleShortVersionString` `0.9.12.1`, `Build 110`)
+- **Package:** `RoamControl-0.9.12-1.ipa`
+- **Build timestamp:** `2026-12-01T07:34:17Z`
+- **SHA-256:** `888b7a3c4ff809bf6d45990de504cdcedddacbab220cbbc0787cd3559fcdb101`
+- **Download:** [GitHub Releases (`v0.9.12-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-1)
 
 ## Highlights
 
-- **Automatic Tunnel Profile Migration, `10.7.0.1` Return-Route Fix & Cellular-Off Auto-Retry:** bumps `configurationSchemaVersion = 2` so upgrading automatically restarts any old `RoamControlTunnel` process, uses RFC 5737 `tunnelRemoteAddress = "192.0.2.1"` so neither `10.7.0.1/32` nor `127.0.0.1` is bypassed, fuses Built-in VPN into **Connect & Verify Built-in VPN** (with automatic re-verification as soon as cellular data switches off on 5G-only networks), and cleanly separates third-party proxy VPN controls.
+- **Surge & Third-Party Proxy VIF `utun` Fallback + Cellular-Only Guidance:** adds multi-candidate `IP_BOUND_IF` fallback onto Surge (`198.18.0.0/15`), sing-box (`172.18.x.x`), and Loon/Shadowrocket IPv4 `utun` interfaces when `10.0.0.0/8` exclusions or competing carrier tunnels exist, plus explicit cellular-only reconnect instructions for third-party VPNs.
 - **Dual-Stack IPv6/IPv4 Pairing, 3-Minute Keep-Alive & Post-Passcode Banner:** binds on-device pairing on dual-stack `[::]:0` (working over 5G/5GA cellular, AWDL, and Wi-Fi), keeps pairing alive in the background for up to 3 minutes, delivers the grouped 6-digit pairing code banner (`123 456`) right after iOS dismisses its **Enter Passcode** (`CoreAuthUI`) screen, and clearly distinguishes your iPhone unlock passcode from the 6-digit pairing code.
 - **Cryptographic Pairing Check & Full-Link Invalidation (`rc_verify_peer_pairing`):** **Run Connection Check** and **Save & Verify** now temporarily start the built-in VPN when needed, probe `10.7.0.1` reflection, and perform non-destructive `validate_pairing` verification against iOS without touching location simulation. Clearing pairing in iOS **Settings › Developer** immediately invalidates `pairingStatus`, purges the stale Keychain record, preserves green VPN tunnel reachability when the tunnel itself is healthy, and surfaces one-tap **Pair This iPhone** actions across all screens.
 - **Built-in PacketTunnel VPN, Cellular Startup & Third-Party Proxy VPN Modes:** includes Roam Control's local-only `NEPacketTunnelProvider` (`10.7.0.1/32` reflection, cellular-off-first startup policy, and live Wi-Fi/Cellular/Offline guidance) plus selectable Surge, Loon, Shadowrocket, sing-box, and other compatible VPN modes with [ProxyPlugins](../ProxyPlugins/README.md).

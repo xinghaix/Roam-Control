@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.12-1 (Build 110)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-1`).
+
+- Created: 1 December 2026 (`2026-12-01T07:34:17Z`)
+- Package: `RoamControl-0.9.12-1.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `888b7a3c4ff809bf6d45990de504cdcedddacbab220cbbc0787cd3559fcdb101`
+- Scope:
+  - Added multi-candidate `utun` & system-route fallback in `RoamPairingFFI` (`connect_peer_tcp`) prioritizing Surge (`198.18.0.0/15`), sing-box (`172.18.x.x`), and Loon/Shadowrocket IPv4 VIF interfaces when `10.0.0.0/8` route exclusions or competing carrier `utun` interfaces exist.
+  - Added explicit cellular-only diagnostics and UI tips for third-party proxy VPNs explaining iOS `remotepairingd`'s `prohibit_cellular` behavior on cellular-delegated `utun` interfaces (`1,040` Localizable keys × 10 languages).
+  - Packaged as `0.9.12-1` (`CFBundleShortVersionString` `0.9.12.1`, `Build 110`).
+- Validation: `cargo test --locked` (22/22), all 8 Python verification scripts, clean iOS Simulator & iOS Device Release builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.12 (Build 109)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.12`).
