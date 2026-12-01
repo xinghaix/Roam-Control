@@ -10,6 +10,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     static let defaultLocalAddress = "10.7.0.2/30"
     static let peerAddress = "10.7.0.1"
     static let peerSubnetMask = "255.255.255.255"
+    /// Must NOT equal `peerAddress` ("10.7.0.1"): iOS `nesessionmanager` pins a host bypass
+    /// route for `tunnelRemoteAddress` over the physical interface (`en0` / `pdp_ip0`), which
+    /// otherwise hijacks `remotepairingd` SYN-ACK replies to `10.7.0.1` outside `utun`.
+    static let tunnelRemoteAddress = "127.0.0.1"
 
     private let runningState = OSAllocatedUnfairLock(initialState: false)
 
@@ -38,8 +42,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             NEIPv4Route(destinationAddress: Self.peerAddress, subnetMask: Self.peerSubnetMask)
         ]
 
-        let networkSettings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: Self.peerAddress)
+        let networkSettings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: Self.tunnelRemoteAddress)
         networkSettings.ipv4Settings = ipv4Settings
+        networkSettings.mtu = 1500
 
         setTunnelNetworkSettings(networkSettings) { [weak self] error in
             if let error {

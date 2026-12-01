@@ -41,6 +41,8 @@ assert "startFreshBuiltInTunnelAfterCellularOff()" in session_src
 
 provider_src_check = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()
 assert "excludedRoutes = [.default()]" not in provider_src_check
+assert 'static let tunnelRemoteAddress = "127.0.0.1"' in provider_src_check
+assert "NEPacketTunnelNetworkSettings(tunnelRemoteAddress: Self.peerAddress)" not in provider_src_check
 
 manager_src_check = (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").read_text()
 assert 'static let tunnelServerAddress = "Roam Control local device"' in manager_src_check
