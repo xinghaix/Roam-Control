@@ -1,21 +1,25 @@
-# Roam Control 0.9.12-2 (Build 111)
+# Roam Control 0.9.13 (Build 112)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.12-2 (Build 111)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.13 (Build 112)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.12-2` (Build 111)** was built on **1 December 2026** (`2026-12-01T09:29:09Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.12-2.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.13` (Build 112)** was built on **1 December 2026** (`2026-12-01T10:53:34Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.13.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.12-2`
-- **Version / Build:** `0.9.12-2` (`CFBundleShortVersionString` `0.9.12.2`, `Build 111`)
-- **Package:** `RoamControl-0.9.12-2.ipa`
-- **Build timestamp:** `2026-12-01T09:29:09Z`
-- **SHA-256:** `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
-- **Download:** [GitHub Releases (`v0.9.12-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-2)
+- **Release tag:** `v0.9.13`
+- **Version / Build:** `0.9.13` (`CFBundleShortVersionString` `0.9.13`, `Build 112`)
+- **Package:** `RoamControl-0.9.13.ipa`
+- **Build timestamp:** `2026-12-01T10:53:34Z`
+- **SHA-256:** `52c8677e3a66305f30cac7d9ddc90690379eefbdcb140e73e1471c48ba5ad621`
+- **Download:** [GitHub Releases (`v0.9.13`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.13)
 
 ## Highlights
+
+- **Multi-Stop Road Routing, Speed Tiers, High-Speed Unlock & GPX Timing:** supports queuing up to 10 stops along Apple Maps routes with brief intermediate-stop pauses, tunes default cycling pace to `4.2 m/s` (`~15.1 km/h`) with one-tap speed preset chips across all modes, adds **Natural Speed Variation** and **Unlock High-Speed Range** (up to `350 m/s` with Rail & Jet presets), and exports/imports ISO-8601 `<time>` GPX track pacing.
+- **HK/Macau CN-Provider Coordinate Accuracy, Real-Location Mapping & Inline Datum Controls:** corrects GCJ-02 offsets automatically in Hong Kong & Macau on Mainland China (`CN` / AutoNavi) devices while keeping international maps in WGS-84, eliminates double-offset on hardware GPS Joystick/camera centering, preserves `coordinateSource` across backups, and provides inline compatibility and manual-coordinate (`WGS-84` / `GCJ-02`) switching on `LocationSelectionCard`.
+- **First-Time Pairing Keep-Alive, Keypad Guidance & iOS 26.0+ Compatibility:** pre-checks Location & Notification permissions before starting on-device pairing so the 3-minute background keep-alive works on fresh installs, adds iOS Settings numeric-keypad troubleshooting tips, and lowers the minimum deployment target to **iOS 26.0** (with `RPPairing` file import on iOS 26.x and on-device pairing on iOS 27+).
 
 - **POI Name & Coordinate Retention Across Search & Map Icons:** resolves autocomplete suggestions natively via `MKLocalSearch.Request(completion:)` with visible-map region context, preserves company, park, hospital, school, and institution names plus detailed street subtitles (`PlaceSearchResolver`) instead of degrading to bare street numbers, and supports tapping POI/park/hospital icons directly on the map (`MapFeature`).
 - **Surge & Third-Party Proxy VIF `utun` Fallback + Cellular-Only Guidance:** adds multi-candidate `IP_BOUND_IF` fallback onto Surge (`198.18.0.0/15`), sing-box (`172.18.x.x`), and Loon/Shadowrocket IPv4 `utun` interfaces when `10.0.0.0/8` exclusions or competing carrier tunnels exist, plus explicit cellular-only reconnect instructions for third-party VPNs.
@@ -28,7 +32,7 @@
 
 ## Release requirements
 
-- Requires **iOS 27 or newer** (arm64 iPhone).
+- Requires **iOS 26.0 or newer** (arm64 iPhone; on-device pairing requires iOS 27+, while iOS 26.x supports importing an `RPPairing` file).
 - **Developer Mode** enabled for on-device pairing.
 - SideStore, LiveContainer, or Xcode signing. For the built-in VPN, sign both `RoamControl.app` and `RoamControlTunnel.appex` with provisioning profiles granting the `packet-tunnel-provider` Network Extension entitlement; alternatively, select a compatible third-party proxy VPN (Surge, Loon, Shadowrocket, sing-box) in **Settings › VPN Tunnel**.
 - Intended for development, quality assurance, and responsible personal testing on an iPhone you own and control.

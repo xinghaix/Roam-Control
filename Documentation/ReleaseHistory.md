@@ -2,6 +2,24 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.13 (Build 112)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.13`).
+
+- Created: 1 December 2026 (`2026-12-01T10:53:34Z`)
+- Package: `RoamControl-0.9.13.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `52c8677e3a66305f30cac7d9ddc90690379eefbdcb140e73e1471c48ba5ad621`
+- Scope:
+  - Fixed Mainland China (`CN` / AutoNavi) GCJ-02 offset in Hong Kong SAR & Macau SAR, added `CoordinateSource.realLocation` + `mapDisplayCoordinateForRealLocation` for hardware GPS Joystick/camera alignment, preserved `coordinateSource` in backups, and added inline compatibility & manual-coordinate datum (`WGS-84` / `GCJ-02`) controls on `LocationSelectionCard`.
+  - Pre-requested Location & Notification permissions in `GetSettingsReadySheet` so the 3-minute `BackgroundLocationKeepAlive` protects first-time onboarding pairing, added iOS Settings numeric-keypad troubleshooting tips, and extended `RoamPairingFFI` primary `utun` matching to `10.7.x.x/32` point-to-point interfaces.
+  - Tuned default cycling pace to `4.2 m/s`, added one-tap speed tier presets across all modes, added **Natural Speed Variation** and **Unlock High-Speed Range** (up to `350 m/s` with Rail & Jet tiers), added multi-stop road routing (up to 10 stops) with brief stop pauses, and added GPX 1.1 `<time>` timestamp export & recorded-pace import.
+  - Lowered `IPHONEOS_DEPLOYMENT_TARGET` to `26.0` (`1,072` Localizable keys × 10 languages) and packaged as `0.9.13` (`Build 112`).
+- Validation: `cargo test` (22/22), `709/709` Swift domain engine unit tests (`test-engines.swift`), all 8 Python verification scripts, clean iOS Simulator & iOS Device Release archive builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.12-2 (Build 111)
 
 Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-2`).

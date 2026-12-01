@@ -9,18 +9,18 @@
 </p>
 
 <p align="center">
-  <strong>Current release:</strong> 0.9.12-2 (Build 111) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 27+
+  <strong>Current release:</strong> 0.9.13 (Build 112) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 26+
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/iOS-27%2B-blue" alt="iOS 27+">
+  <img src="https://img.shields.io/badge/iOS-26%2B-blue" alt="iOS 26+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-orange" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Release-0.9.12--2%20Build%20111-brightgreen" alt="Release 0.9.12-2 Build 111">
+  <img src="https://img.shields.io/badge/Release-0.9.13%20Build%20112-brightgreen" alt="Release 0.9.13 Build 112">
   <img src="https://img.shields.io/badge/Telemetry-Zero-success" alt="Zero Telemetry">
   <img src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0">
 </p>
 
-Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.12-2` (Build 111)** preserves exact POI names and building-level coordinates across search autocomplete (`MKLocalSearch.Request(completion:)`), direct queries, and tapped map icons (`MapFeature`) for companies, parks, hospitals, and institutions, alongside multi-candidate proxy VIF `utun` fallback for Surge/Loon/Shadowrocket/sing-box, fused **Connect & Verify Built-in VPN**, dual-stack IPv6/IPv4 pairing with 6-digit pairing-code banners, 10 interface languages, and **100% telemetry and private-backend removal**.
+Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.13` (Build 112)** adds multi-stop Apple Maps routing (up to 10 stops), speed preset tiers with optional High-Speed Mode (`350 m/s` Rail & Jet) and natural cruise speed variation, GPX `<time>` timestamp export & recorded-pace import, HK/Macau CN-provider coordinate correction with inline `WGS-84 / GCJ-02` controls, first-time pairing background keep-alive hardening, and **iOS 26.0+ compatibility** alongside Built-in & third-party proxy VPN modes, 10 interface languages, and **100% telemetry removal**.
 
 ## Screenshots
 
@@ -55,19 +55,19 @@ Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app 
 - **100% local & zero telemetry**: no TelemetryDeck, no self-hosted analytics servers, no install-country pings, and offline-only reviewable diagnostics.
 - **Accessibility & Glass UI**: 11-section Settings, liquid-glass cards, Dynamic Type, VoiceOver, and Reduce Motion support.
 
-## Install Roam Control (`0.9.12-2` · Build 111)
+## Install Roam Control (`0.9.13` · Build 112)
 
-Download the unsigned Release IPA from [GitHub Releases (`v0.9.12-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-2) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
+Download the unsigned Release IPA from [GitHub Releases (`v0.9.13`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.13) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
 
-- **Artifact:** `RoamControl-0.9.12-2.ipa`
-- **Version / Build:** `0.9.12-2` (`Build 111`, release tag `v0.9.12-2`)
-- **SHA-256:** `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
+- **Artifact:** `RoamControl-0.9.13.ipa`
+- **Version / Build:** `0.9.13` (`Build 112`, release tag `v0.9.13`)
+- **SHA-256:** `52c8677e3a66305f30cac7d9ddc90690379eefbdcb140e73e1471c48ba5ad621`
 
-> **Current release details:** [0.9.12-2 (Build 111)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
+> **Current release details:** [0.9.13 (Build 112)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
 
 You will need:
 
-- An iPhone running iOS 27 or newer.
+- An iPhone running iOS 26.0 or newer (iOS 27+ for on-device pairing; iOS 26.x via `RPPairing` file import).
 - Developer Mode enabled.
 - Signing provisioning profiles with the Network Extension (`packet-tunnel-provider`) entitlement if using the built-in VPN, OR a compatible third-party proxy VPN (Surge, Loon, Shadowrocket, sing-box) configured with `10.7.0.1` reflection (see [ProxyPlugins](ProxyPlugins/README.md)).
 - SideStore, LiveContainer, or Xcode on a Mac to build from source.
@@ -125,7 +125,7 @@ The native engine is a narrow Rust-to-Swift bridge around the MIT-licensed [`ide
 - [Using a Personal VPN](Documentation/PersonalVPN.md)
 - [VPN Compatibility](Documentation/VPNCompatibility.md)
 - [Advanced: Self-hosted IKEv2 on Linux](Documentation/SelfHostedIKEv2.md)
-- [Current release (0.9.9-1)](Documentation/CurrentRelease.md)
+- [Current release (0.9.13)](Documentation/CurrentRelease.md)
 - [Changelog](CHANGELOG.md)
 - [Release history](Documentation/ReleaseHistory.md)
 - [Download history](Documentation/DownloadHistory.md)

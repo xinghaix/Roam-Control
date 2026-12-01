@@ -2,9 +2,28 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12-2 (Build 111)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.13 (Build 112)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.13 (Build 112)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.13`). Released 1 December 2026.
+
+### HK/Macau Coordinate Accuracy, Pairing Keep-Alive, Speed Tiers & High-Speed Mode, Multi-Stop Routing, GPX Timing & iOS 26 Support
+
+- **HK/Macau CN-provider GCJ-02 correction, real-location mapping & inline datum controls (`CoordinateConverter` + `LocationSelectionCard`)**: automatically applies `GCJ-02 → WGS-84` correction in Hong Kong SAR and Macau SAR when the device uses the Mainland China (`CN` / AutoNavi) map provider while keeping international map providers in `WGS-84`; adds `CoordinateSource.realLocation` and `mapDisplayCoordinateForRealLocation` to eliminate double-conversion when starting Joystick or centering on hardware GPS; preserves `coordinateSource` across Backup & Restore; and adds an inline compatibility & manual-coordinate datum (`WGS-84` / `GCJ-02`) menu directly on `LocationSelectionCard`.
+- **First-time pairing 3-minute keep-alive, keypad guidance & `10.7.x.x/32` `utun` matching (`OnDevicePairingCoordinator` + `RoamPairingFFI`)**: pre-requests Location When-In-Use and Notification permissions on `GetSettingsReadySheet` so `BackgroundLocationKeepAlive` keeps first-time pairing active for up to 3 minutes while Settings is open, sets `.active` interruption priority on pairing banners, adds troubleshooting guidance when iOS Settings omits the numeric keypad, and extends primary `utun` matching in `RoamPairingFFI` to `10.7.x.x/32` point-to-point interfaces.
+- **Speed presets, tuned cycling pace, High-Speed unlock & natural cruise variation (`RouteMovementMode` + `RouteMotionEngine`)**: tunes default cycling cruising speed to `4.2 m/s` (`~15.1 km/h`), adds one-tap speed tier chips across Walking, Cycling, and Driving, adds **Natural Speed Variation** for organic non-robotic straightaway pacing, and adds **Unlock High-Speed Range** extending Driving and Joystick top speeds up to `350 m/s` (`1,260 km/h`, with Rail and Jet presets).
+- **Multi-stop road routing (up to 10 stops) & GPX `<time>` pacing (`PlannedRoute` + `WalkingRoutePlanner` + `GPXRouteCodec`)**: supports queuing up to 9 intermediate stops plus a final destination (`10` stops total) along Apple Maps routes with automatic brief pauses at intermediate stops, exports ISO-8601 `<time>` trackpoints in GPX 1.1 files at the selected pace, and automatically adopts recorded track pace when importing timestamped GPX files.
+- **iOS 26.0+ deployment compatibility**: lowers `IPHONEOS_DEPLOYMENT_TARGET` to `26.0` across `RoamControl.app` and `RoamControlTunnel.appex` (`1,072` Localizable keys × 10 languages), gating iOS 27-only on-device pairing cleanly behind `#available(iOS 27.0, *)` while supporting computer-generated `RPPairing` file import on iOS 26.x.
+
+### Release Artifact (`v0.9.13`)
+
+- IPA: `RoamControl-0.9.13.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`; supports iOS 26.0+)
+- Build timestamp: `2026-12-01T10:53:34Z`
+- SHA-256: `52c8677e3a66305f30cac7d9ddc90690379eefbdcb140e73e1471c48ba5ad621`
+- [GitHub release (`v0.9.13`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.13)
 
 ## 0.9.12-2 (Build 111)
 
