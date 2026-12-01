@@ -8,9 +8,12 @@ import UIKit
 struct GetSettingsReadySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     let onStartPairing: () -> Void
     let onCancel: (() -> Void)?
+    private let pairingCoordinator = OnDevicePairingCoordinator.shared
 
     init(
         onStartPairing: @escaping () -> Void,
@@ -27,6 +30,9 @@ struct GetSettingsReadySheet: View {
                     heroHeader
                     settingsPathBanner
                     numberedStepsCard
+                    if pairingCoordinator.isNotificationAuthorizationDenied {
+                        notificationDeniedCard
+                    }
                     timingNoteCard
                     actionButtons
                 }
@@ -35,6 +41,13 @@ struct GetSettingsReadySheet: View {
             .background(groupedBackground)
             .navigationTitle("Get Settings Ready")
             .navigationBarTitleDisplayMode(.inline)
+            .task {
+                pairingCoordinator.prepareNotificationPermission()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                pairingCoordinator.handleAppDidBecomeActive()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -127,12 +140,41 @@ struct GetSettingsReadySheet: View {
             stepRow(
                 number: 4,
                 title: "Tap Start Pairing Now",
-                detail: "Roam Control will start the timed pairing session. Switch back to Settings, tap Pair with Roam Control, and enter the six-digit code."
+                detail: "Roam Control will start the timed pairing session and send the six-digit code in a notification banner so you can enter it directly in Settings."
             )
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .roamGlassCard(cornerRadius: 22)
+    }
+
+    private var notificationDeniedCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Notifications Are Turned Off", systemImage: "bell.slash.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+
+            Text("Allow notifications so Roam Control can show the six-digit pairing code banner directly over Settings without switching apps.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            #if canImport(UIKit)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Open Notification Settings", systemImage: "bell.badge")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            #endif
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16, tint: .orange)
     }
 
     private var timingNoteCard: some View {

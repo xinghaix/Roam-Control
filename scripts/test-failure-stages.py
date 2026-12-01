@@ -54,6 +54,21 @@ assert 'lastActivePhaseBeforeExpiry' in pairing
 assert 'didExpirePairing = true' in pairing
 assert 'lastFailureStage = .pairingExpired' in pairing
 assert 'UNUserNotificationCenter' in pairing
+assert 'pairingCodeNotificationIdentifier = "com.roamcontrol.pairing.code"' in pairing
+assert 'pairingCompletedNotificationIdentifier = "com.roamcontrol.pairing.completed"' in pairing
+assert 'postPairingCodeNotification(pin: pin)' in pairing
+assert 'clearPairingCodeNotification()' in pairing
+assert 'PairingNotificationCenterDelegate' in pairing
+
+app_lang = root / 'RoamControl/Services/Localization/AppLanguage.swift'
+pin_helper_start = pairing.index('    static func formatNotificationPIN(')
+pin_helper_end = pairing.index('    static func expiryDetails(', pin_helper_start)
+pin_helper = pairing[pin_helper_start:pin_helper_end]
+checks += [
+    'enum PINFormatProbe {\n' + pin_helper + '}',
+    r'precondition(PINFormatProbe.formatNotificationPIN("482915") == "\u{2066}482 915\u{2069}")',
+    r'precondition(PINFormatProbe.formatNotificationPIN(" 007123\n") == "\u{2066}007 123\u{2069}")',
+]
 
 with tempfile.TemporaryDirectory() as temp:
     source = Path(temp) / 'main.swift'
@@ -62,7 +77,7 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(
         [
             'xcrun', 'swiftc', '-module-cache-path', str(Path(temp) / 'cache'),
-            str(bg_helper), str(diagnostics), str(source), '-o', str(binary),
+            str(bg_helper), str(diagnostics), str(app_lang), str(source), '-o', str(binary),
         ],
         check=True,
     )

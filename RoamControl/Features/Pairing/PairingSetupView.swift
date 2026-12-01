@@ -247,7 +247,7 @@ struct PairingSetupView: View {
                     .font(.subheadline.weight(.semibold))
                 instructionRow("Open Settings › Privacy & Security › Developer Mode.")
                 instructionRow("Tap Pair with Roam Control.")
-                instructionRow("Use the code shown here when iOS asks for it.")
+                instructionRow("Enter the six-digit code from the notification banner, or return here to view it.")
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

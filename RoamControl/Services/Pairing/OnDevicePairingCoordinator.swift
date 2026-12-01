@@ -27,6 +27,9 @@ final class OnDevicePairingCoordinator {
     typealias RecordStore = @MainActor (Data, Data?) async throws -> PairingRecordSummary
 
     static let shared = OnDevicePairingCoordinator()
+    private static let pairingNotificationPrefix = "com.roamcontrol.pairing."
+    private static let pairingCodeNotificationIdentifier = "com.roamcontrol.pairing.code"
+    private static let pairingCompletedNotificationIdentifier = "com.roamcontrol.pairing.completed"
     private static let pairingExpiredNotificationIdentifier = "com.roamcontrol.pairing.expired"
 
     private(set) var phase: OnDevicePairingPhase = .idle {
@@ -44,9 +47,18 @@ final class OnDevicePairingCoordinator {
         }
     }
 
+    private static var allPairingNotificationIdentifiers: [String] {
+        [
+            pairingCodeNotificationIdentifier,
+            pairingCompletedNotificationIdentifier,
+            pairingExpiredNotificationIdentifier,
+        ]
+    }
+
     private(set) var lastActivePhaseBeforeExpiry: OnDevicePairingPhase = .idle
     private(set) var didExpirePairing = false
     private(set) var expiryRecoveryGuidance: String?
+    private(set) var isNotificationAuthorizationDenied = false
     private(set) var lastFailureStage: FailureStage?
     private(set) var schedulerFailureReason: SchedulerFailureReason?
     private(set) var taskConfigurationStatus: BackgroundTaskConfigurationStatus = .notChecked
@@ -69,8 +81,10 @@ final class OnDevicePairingCoordinator {
     }
 
     var onPhaseChange: ((OnDevicePairingPhase) -> Void)?
+    var onOpenPairingRequested: (() -> Void)?
 
     private let publisher = PairingBonjourPublisher()
+    private var notificationDelegate: PairingNotificationCenterDelegate?
     private var activeSession: OpaquePointer?
     private var activeRunIdentifier: UUID?
     private var backgroundAssertion = UIBackgroundTaskIdentifier.invalid
@@ -100,6 +114,25 @@ final class OnDevicePairingCoordinator {
         publisher.onFailure = { [weak self] in
             self?.advertisementDidFail()
         }
+        let delegate = PairingNotificationCenterDelegate { [weak self] in
+            Task { @MainActor in
+                self?.onOpenPairingRequested?()
+            }
+        }
+        notificationDelegate = delegate
+        UNUserNotificationCenter.current().delegate = delegate
+    }
+
+    func prepareNotificationPermission() {
+        if !isRunning {
+            clearDeliveredStatusNotifications()
+        }
+        ensureNotificationAuthorization()
+    }
+
+    func handleAppDidBecomeActive() {
+        clearDeliveredStatusNotifications()
+        refreshNotificationAuthorizationStatus()
     }
 
     func start(storeRecord: @escaping RecordStore) {
@@ -137,6 +170,7 @@ final class OnDevicePairingCoordinator {
         guard !storageIsRunning else { return }
         didExpirePairing = false
         expiryRecoveryGuidance = nil
+        clearPairingCodeNotification()
         guard isRunning else {
             phase = .idle
             return
@@ -160,9 +194,9 @@ final class OnDevicePairingCoordinator {
         lastActivePhaseBeforeExpiry = .idle
         didExpirePairing = false
         expiryRecoveryGuidance = nil
-        UNUserNotificationCenter.current().removeDeliveredNotifications(
-            withIdentifiers: [Self.pairingExpiredNotificationIdentifier]
-        )
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: Self.allPairingNotificationIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: Self.allPairingNotificationIdentifiers)
         if !isRunning {
             phase = .idle
         }
@@ -233,6 +267,7 @@ final class OnDevicePairingCoordinator {
     fileprivate func presentPIN(_ pin: String) {
         guard workerIsRunning, !cancellationRequested else { return }
         phase = .showingPIN(pin)
+        postPairingCodeNotification(pin: pin)
     }
 
     private func advertisementDidPublish() {
@@ -257,6 +292,7 @@ final class OnDevicePairingCoordinator {
         activeSession = nil
         workerIsRunning = false
         publisher.stop()
+        clearPairingCodeNotification()
 
         if let pendingFailureMessage {
             self.pendingFailureMessage = nil
@@ -292,6 +328,7 @@ final class OnDevicePairingCoordinator {
                     guard self.phase == .storing else { return }
                     self.recordStore = nil
                     self.phase = .success(device)
+                    self.postPairingCompletedNotification()
                     self.finishBackgroundTask(success: true)
                 } catch {
                     guard self.phase == .storing else { return }
@@ -326,10 +363,22 @@ final class OnDevicePairingCoordinator {
         }
         publisher.stop()
         recordStore = nil
+        clearPairingCodeNotification()
         postPairingExpiredNotification(body: details.notificationBody)
         phase = .failed(details.message)
         lastFailureStage = .pairingExpired
         finishBackgroundTask(success: false)
+    }
+
+    static func formatNotificationPIN(_ pin: String) -> String {
+        let trimmed = pin.trimmingCharacters(in: .whitespacesAndNewlines)
+        let grouped: String
+        if trimmed.count == 6, trimmed.allSatisfy(\.isNumber) {
+            grouped = "\(trimmed.prefix(3)) \(trimmed.suffix(3))"
+        } else {
+            grouped = trimmed
+        }
+        return BiDiIsolation.isolatePairingPIN(grouped)
     }
 
     static func expiryDetails(
@@ -370,14 +419,88 @@ final class OnDevicePairingCoordinator {
     }
 
     private func requestNotificationPermissionIfNeeded() {
-        let identifier = Self.pairingExpiredNotificationIdentifier
-        Task { @MainActor in
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: Self.allPairingNotificationIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: Self.allPairingNotificationIdentifiers)
+        ensureNotificationAuthorization()
+    }
+
+    private func ensureNotificationAuthorization() {
+        Task { @MainActor [weak self] in
             let center = UNUserNotificationCenter.current()
-            center.removeDeliveredNotifications(withIdentifiers: [identifier])
             let settings = await center.notificationSettings()
-            guard settings.authorizationStatus == .notDetermined else { return }
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                let updated = await center.notificationSettings()
+                self?.isNotificationAuthorizationDenied = (updated.authorizationStatus == .denied)
+            } else {
+                self?.isNotificationAuthorizationDenied = (settings.authorizationStatus == .denied)
+            }
         }
+    }
+
+    private func refreshNotificationAuthorizationStatus() {
+        Task { @MainActor [weak self] in
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            self?.isNotificationAuthorizationDenied = (settings.authorizationStatus == .denied)
+        }
+    }
+
+    private func clearPairingCodeNotification() {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(
+            withIdentifiers: [Self.pairingCodeNotificationIdentifier]
+        )
+        center.removeDeliveredNotifications(
+            withIdentifiers: [Self.pairingCodeNotificationIdentifier]
+        )
+    }
+
+    private func clearDeliveredStatusNotifications() {
+        var identifiers = [
+            Self.pairingCompletedNotificationIdentifier,
+            Self.pairingExpiredNotificationIdentifier,
+        ]
+        if case .showingPIN = phase {
+            // Keep the active pairing code notification visible while waiting for confirmation.
+        } else {
+            identifiers.append(Self.pairingCodeNotificationIdentifier)
+        }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+
+    private func postPairingCodeNotification(pin: String) {
+        let formattedPIN = Self.formatNotificationPIN(pin)
+        let content = UNMutableNotificationContent()
+        content.title = AppLocalization.format("Pairing Code: %@", formattedPIN)
+        content.body = AppLocalization.string(
+            "Enter this six-digit code in Settings to finish pairing with Roam Control."
+        )
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: Self.pairingCodeNotificationIdentifier,
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
+    private func postPairingCompletedNotification() {
+        guard UIApplication.shared.applicationState != .active else { return }
+        let content = UNMutableNotificationContent()
+        content.title = AppLocalization.string("Pairing Complete")
+        content.body = AppLocalization.string(
+            "Roam Control saved your pairing record securely. Return to the app whenever you are ready."
+        )
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: Self.pairingCompletedNotificationIdentifier,
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
     }
 
     private func postPairingExpiredNotification(body: String) {
@@ -400,6 +523,7 @@ final class OnDevicePairingCoordinator {
             rc_remote_pairing_session_cancel(activeSession)
         }
         publisher.stop()
+        clearPairingCodeNotification()
         recordStore = nil
         phase = .failed(message)
         finishBackgroundTask(success: false)
@@ -466,6 +590,37 @@ private enum NativePairingOutcome: Sendable {
     private static func string(from pointer: UnsafeMutablePointer<CChar>?) -> String {
         guard let pointer else { return "" }
         return String(cString: pointer)
+    }
+}
+
+private final class PairingNotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    let onOpenPairingRequested: @Sendable () -> Void
+
+    init(onOpenPairingRequested: @escaping @Sendable () -> Void) {
+        self.onOpenPairingRequested = onOpenPairingRequested
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        if notification.request.identifier.hasPrefix("com.roamcontrol.pairing.") {
+            completionHandler([.banner, .list, .sound])
+        } else {
+            completionHandler([])
+        }
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.notification.request.identifier.hasPrefix("com.roamcontrol.pairing.") {
+            onOpenPairingRequested()
+        }
+        completionHandler()
     }
 }
 

@@ -3576,6 +3576,71 @@
         }
       }
     },
+    "Allow notifications so Roam Control can show the six-digit pairing code banner directly over Settings without switching apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow notifications so Roam Control can show the six-digit pairing code banner directly over Settings without switching apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启通知后，Roam Control 可在“设置”上方直接弹出 6 位配对码横幅，无需来回切换应用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟通知後，Roam Control 可在「設定」上方直接顯示 6 位數配對碼橫幅，無需來回切換應用程式。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר התראות כדי ש-Roam Control יוכל להציג את באנר קוד השיוך בן 6 הספרות ישירות מעל ״הגדרות״ ללא מעבר בין אפליקציות."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح بالإشعارات ليتمكن Roam Control من إظهار إشعار رمز الاقتران المكوّن من 6 أرقام مباشرةً فوق الإعدادات دون التبديل بين التطبيقات."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知を許可すると、アプリを切り替えなくても「設定」の上に6桁のペアリングコードのバナーを直接表示できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép thông báo để Roam Control hiển thị biểu ngữ mã ghép nối 6 chữ số ngay trên Cài đặt mà không cần chuyển đổi ứng dụng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez les notifications pour que Roam Control affiche la bannière du code à six chiffres directement au-dessus de Réglages sans changer d’app."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Mitteilungen, damit Roam Control das Banner mit dem sechsstelligen Kopplungscode direkt über den Einstellungen anzeigen kann, ohne die App zu wechseln."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite las notificaciones para que Roam Control muestre el aviso con el código de seis dígitos directamente sobre Ajustes sin cambiar de app."
+          }
+        }
+      }
+    },
     "An inactive session means Roam Control's location worker has ended and asked iOS to stop simulating. Other apps may briefly show a stale simulated position while iOS reacquires your real GPS and Wi-Fi location.": {
       "extractionState": "manual",
       "localizations": {
@@ -15601,6 +15666,71 @@
         }
       }
     },
+    "Enter the six-digit code from the notification banner, or return here to view it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the six-digit code from the notification banner, or return here to view it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收到提示时，直接输入通知横幅中的 6 位配对码，或返回此处查看。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收到提示時，直接輸入通知橫幅中的 6 位數配對碼，或返回此處查看。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן את הקוד בן 6 הספרות מבאנר ההתראה, או חזור לכאן כדי לצפות בו."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل الرمز المكوّن من 6 أرقام من إشعار التنبيه، أو عد إلى هنا لعرضه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知バナーに表示される6桁のコードを入力するか、この画面に戻って確認してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập mã 6 chữ số từ biểu ngữ thông báo, hoặc quay lại đây để xem."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le code à six chiffres affiché dans la bannière de notification, ou revenez ici pour le consulter."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den sechsstelligen Code aus dem Mitteilungsbanner ein oder kehre hierher zurück, um ihn anzuzeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce el código de seis dígitos del aviso de notificación o vuelve aquí para verlo."
+          }
+        }
+      }
+    },
     "Enter the six-digit code in Settings to confirm.": {
       "extractionState": "manual",
       "localizations": {
@@ -15727,6 +15857,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Introduce este código en Ajustes"
+          }
+        }
+      }
+    },
+    "Enter this six-digit code in Settings to finish pairing with Roam Control.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter this six-digit code in Settings to finish pairing with Roam Control."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置”中输入此 6 位配对码，完成与 Roam Control 的配对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「設定」中輸入此 6 位數配對碼，完成與 Roam Control 的配對。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן קוד בן 6 ספרות זה ב״הגדרות״ כדי להשלים את השיוך עם Roam Control."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل هذا الرمز المكوّن من 6 أرقام في الإعدادات لإكمال الاقتران مع Roam Control."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」でこの6桁のコードを入力して、Roam Controlとのペアリングを完了してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập mã 6 chữ số này trong Cài đặt để hoàn tất ghép nối với Roam Control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez ce code à six chiffres dans Réglages pour terminer le jumelage avec Roam Control."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib diesen sechsstelligen Code in den Einstellungen ein, um die Kopplung mit Roam Control abzuschließen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce este código de seis dígitos en Ajustes para completar el enlace con Roam Control."
+          }
+        }
+      }
+    },
+    "Enter this six-digit code in Settings, or tap for details.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter this six-digit code in Settings, or tap for details."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置”中输入此 6 位配对码，或轻点查看详情。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「設定」中輸入此 6 位數配對碼，或點選查看詳情。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן קוד בן 6 ספרות זה ב״הגדרות״, או הקש לפרטים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل هذا الرمز المكوّن من 6 أرقام في الإعدادات، أو اضغط للتفاصيل."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」でこの6桁のコードを入力するか、タップして詳細を表示します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập mã 6 chữ số này trong Cài đặt, hoặc chạm để xem chi tiết."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez ce code à six chiffres dans Réglages, ou touchez pour voir les détails."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib diesen sechsstelligen Code in den Einstellungen ein oder tippe für Details."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce este código de seis dígitos en Ajustes o toca para ver los detalles."
           }
         }
       }
@@ -28926,6 +29186,71 @@
         }
       }
     },
+    "Notifications Are Turned Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications Are Turned Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知权限已关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知權限已關閉"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההתראות כבויות"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإشعارات متوقفة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知がオフになっています"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo đang tắt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications sont désactivées"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind deaktiviert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones están desactivadas"
+          }
+        }
+      }
+    },
     "Now": {
       "extractionState": "manual",
       "localizations": {
@@ -30287,6 +30612,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir joystick"
+          }
+        }
+      }
+    },
+    "Open Notification Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Notification Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开通知设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟通知設定"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח הגדרות התראות"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح إعدادات الإشعارات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知設定を開く"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở cài đặt thông báo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les réglages de notification"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungseinstellungen öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de notificaciones"
           }
         }
       }
@@ -32176,6 +32566,136 @@
         }
       }
     },
+    "Pairing Code: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Code: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对码：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對碼：%@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד שיוך: %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز الاقتران: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングコード: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã ghép nối: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code de jumelage : %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplungscode: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de enlace: %@"
+          }
+        }
+      }
+    },
+    "Pairing Complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對已完成"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השיוך הושלם"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتمل الاقتران"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング完了"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hoàn tất ghép nối"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumelage terminé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplung abgeschlossen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace completado"
+          }
+        }
+      }
+    },
     "Pairing Is Set Up Separately Afterward": {
       "extractionState": "manual",
       "localizations": {
@@ -32692,6 +33212,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivo de enlace listo"
+          }
+        }
+      }
+    },
+    "Pairing in progress…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing in progress…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在配对…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在配對…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתבצע שיוך…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الاقتران…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング中…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang ghép nối…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumelage en cours…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplung läuft…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace en curso…"
           }
         }
       }
@@ -43616,6 +44201,71 @@
         }
       }
     },
+    "Roam Control saved your pairing record securely. Return to the app whenever you are ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control saved your pairing record securely. Return to the app whenever you are ready."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control 已安全保存配对记录，随时可返回应用开始使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control 已安全儲存配對記錄，隨時可返回應用程式開始使用。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control שמר את רשומת השיוך באופן מאובטח. ניתן לחזור לאפליקציה בכל עת."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ Roam Control سجل الاقتران بأمان. يمكنك العودة إلى التطبيق متى شئت."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Controlがペアリング記録を安全に保存しました。準備ができたらアプリに戻ってください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control đã lưu hồ sơ ghép nối an toàn. Hãy quay lại ứng dụng bất cứ khi nào bạn sẵn sàng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control a enregistré votre fichier de jumelage en toute sécurité. Revenez dans l’app dès que vous êtes prêt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control hat deinen Kopplungseintrag sicher gespeichert. Kehre jederzeit zur App zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control ha guardado tu registro de enlace de forma segura. Vuelve a la app cuando quieras."
+          }
+        }
+      }
+    },
     "Roam Control should continue automatically. If it doesn't, tap Continue.": {
       "extractionState": "manual",
       "localizations": {
@@ -44262,6 +44912,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roam Control iniciará automáticamente su VPN local integrada cuando comiences una sesión de ubicación."
+          }
+        }
+      }
+    },
+    "Roam Control will start the timed pairing session and send the six-digit code in a notification banner so you can enter it directly in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control will start the timed pairing session and send the six-digit code in a notification banner so you can enter it directly in Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control 将启动限时配对会话，并通过通知横幅发送 6 位配对码，方便你在“设置”中直接输入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control 將開始限時配對工作階段，並透過通知橫幅傳送 6 位數配對碼，方便你在「設定」中直接輸入。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control יתחיל את סשן השיוך הקצוב בזמן וישלח את הקוד בן 6 הספרות בבאנר התראה כדי שתוכל להזין אותו ישירות ב״הגדרות״."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيبدأ Roam Control جلسة الاقتران المحددة بوقت ويرسل الرمز المكوّن من 6 أرقام في إشعار علوي لتتمكن من إدخاله مباشرةً في الإعدادات."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Controlが制限時間付きのペアリングセッションを開始し、6桁のコードを通知バナーで送信するため、「設定」でそのまま入力できます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control sẽ bắt đầu phiên ghép nối có giới hạn thời gian và gửi mã 6 chữ số qua biểu ngữ thông báo để bạn nhập trực tiếp trong Cài đặt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control lancera la session de jumelage minutée et enverra le code à six chiffres dans une bannière de notification pour que vous puissiez le saisir directement dans Réglages."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control startet die zeitlich begrenzte Kopplungssitzung und sendet den sechsstelligen Code per Mitteilungsbanner, damit du ihn direkt in den Einstellungen eingeben kannst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roam Control iniciará la sesión de enlace con límite de tiempo y enviará el código de seis dígitos en una notificación para que puedas introducirlo directamente en Ajustes."
           }
         }
       }
@@ -52192,6 +52907,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca el mapa para insertar puntos de paso en tu recorrido antes del destino fijo."
+          }
+        }
+      }
+    },
+    "Tap to open Device Setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to open Device Setup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点打开设备设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點選開啟裝置設定"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקש לפתיחת הגדרת המכשיר"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط لفتح إعداد الجهاز"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップしてデバイス設定を開く"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để mở Thiết lập thiết bị"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez pour ouvrir la configuration de l’appareil"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen, um die Geräteeinrichtung zu öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca para abrir Configuración del dispositivo"
           }
         }
       }

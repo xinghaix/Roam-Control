@@ -103,6 +103,9 @@ final class AppModel {
         deviceSession.onPhaseChange = { [weak self] phase in
             self?.applyDeviceSessionPhase(phase)
         }
+        onDevicePairing.onOpenPairingRequested = { [weak self] in
+            self?.presentDeviceSetup()
+        }
     }
 
     var resolvedLocale: Locale {
@@ -307,6 +310,11 @@ final class AppModel {
         preferences.set(true, forKey: Self.onboardingKey)
         shouldPresentDeviceSetup = true
         hasCompletedOnboarding = true
+    }
+
+    func presentDeviceSetup() {
+        guard hasCompletedOnboarding else { return }
+        shouldPresentDeviceSetup = true
     }
 
     func deviceSetupWasPresented() {
@@ -624,6 +632,7 @@ final class AppModel {
     }
 
     func appBecameActive() {
+        onDevicePairing.handleAppDidBecomeActive()
         guard hasCompletedOnboarding else { return }
         Task { @MainActor [weak self] in
             await self?.updateCoordinator.checkAutomaticallyIfNeeded()

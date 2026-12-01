@@ -238,6 +238,11 @@ struct HomeView: View {
                 appModel.deviceSetupWasPresented()
             }
         }
+        .onChange(of: appModel.shouldPresentDeviceSetup) { _, shouldPresent in
+            guard shouldPresent else { return }
+            isShowingDeviceSetup = true
+            appModel.deviceSetupWasPresented()
+        }
         .onChange(of: appModel.deviceSession.phase) { oldPhase, newPhase in
             walkingSimulation.handleDeviceSessionPhase(
                 newPhase,
@@ -605,17 +610,52 @@ struct HomeView: View {
             isShowingDeviceSetup = true
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "iphone.and.arrow.forward")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.blue)
+                if case .showingPIN(let pin) = appModel.onDevicePairing.phase {
+                    Image(systemName: "key.radiowaves.forward.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.blue)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Pair this iPhone")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text("Required before location control")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(
+                            AppLocalization.format(
+                                "Pairing Code: %@",
+                                OnDevicePairingCoordinator.formatNotificationPIN(pin)
+                            )
+                        )
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(.blue)
+
+                        Text("Enter this six-digit code in Settings, or tap for details.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if appModel.onDevicePairing.isRunning {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.blue)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pairing in progress…")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("Tap to open Device Setup")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Image(systemName: "iphone.and.arrow.forward")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.blue)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pair this iPhone")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("Required before location control")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Spacer()
