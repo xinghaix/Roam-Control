@@ -6241,6 +6241,71 @@
         }
       }
     },
+    "Built-in Local VPN is currently connected. Saving and verifying a third-party VPN will automatically disconnect Built-in VPN so your third-party VPN owns the system VPN slot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Local VPN is currently connected. Saving and verifying a third-party VPN will automatically disconnect Built-in VPN so your third-party VPN owns the system VPN slot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置本地 VPN 当前已连接。保存并验证第三方 VPN 时会自动断开内置 VPN，以便由你的第三方 VPN 接管系统 VPN 通道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建本機 VPN 目前已連線。儲存並驗證第三方 VPN 時會自動中斷內建 VPN，以便由你的第三方 VPN 接管系統 VPN 通道。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-VPN המקומי המובנה מחובר כעת. שמירה ואימות של VPN צד שלישי ינתקו אוטומטית את ה-VPN המובנה כדי שה-VPN צד שלישי יקבל את חריץ ה-VPN של המערכת."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إن VPN المحلي المدمج متصل حالياً. سيؤدي حفظ VPN طرف ثالث والتحقق منه إلى فصل VPN المدمج تلقائياً ليتولى تطبيق VPN الخارجي قناة النظام."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在、内蔵ローカルVPNが接続されています。サードパーティVPNを保存して検証すると内蔵VPNは自動的に切断され、サードパーティVPNがシステムのVPN枠を使用します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN cục bộ tích hợp hiện đang kết nối. Khi lưu và xác minh VPN bên thứ ba, VPN tích hợp sẽ tự động ngắt để VPN bên thứ ba tiếp quản khe VPN hệ thống."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le VPN local intégré est actuellement connecté. L’enregistrement et la vérification d’un VPN tiers déconnecteront automatiquement le VPN intégré afin de laisser l’emplacement VPN système à votre VPN tiers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das integrierte lokale VPN ist derzeit verbunden. Beim Speichern und Prüfen eines Drittanbieter-VPNs wird das integrierte VPN automatisch getrennt, damit dein Drittanbieter-VPN den System-VPN-Platz übernimmt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La VPN local integrada está conectada actualmente. Al guardar y verificar una VPN de terceros, se desconectará automáticamente la VPN integrada para que tu VPN externa ocupe la ranura VPN del sistema."
+          }
+        }
+      }
+    },
     "Built-in Network Configuration": {
       "extractionState": "manual",
       "localizations": {
@@ -6627,6 +6692,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Túnel VPN integrado y VPN personales"
+          }
+        }
+      }
+    },
+    "Built-in VPN is connected and the device announcement matched, but %@ did not respond yet. Tap Reconnect & Verify Built-in VPN to refresh the local tunnel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in VPN is connected and the device announcement matched, but %@ did not respond yet. Tap Reconnect & Verify Built-in VPN to refresh the local tunnel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 VPN 已连接且设备广播已匹配，但 %@ 暂未响应。请轻点“重连并验证内置 VPN”刷新本地隧道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 VPN 已連線且裝置廣播已相符，但 %@ 暫未回應。請點選「重新連線並驗證內建 VPN」重新整理本機通道。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-VPN המובנה מחובר והודעת המכשיר תואמת, אך %@ טרם הגיב. הקש על ״התחבר מחדש ואמת VPN מובנה״ כדי לרענן את המנהרה המקומית."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اتصال VPN المدمج وتطابق إعلان الجهاز، لكن %@ لم يستجب بعد. اضغط على «إعادة الاتصال والتحقق من VPN المدمج» لتحديث النفق المحلي."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNは接続済みでデバイス通知も一致しましたが、%@がまだ応答していません。「内蔵VPNを再接続して検証」をタップしてローカルトンネルを更新してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN tích hợp đã kết nối và quảng bá thiết bị khớp, nhưng %@ chưa phản hồi. Hãy chạm «Kết nối lại & Xác minh VPN tích hợp» để làm mới đường hầm cục bộ."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le VPN intégré est connecté et l’annonce de l’appareil correspond, mais %@ n’a pas encore répondu. Touchez « Reconnecter et vérifier le VPN intégré » pour actualiser le tunnel local."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das integrierte VPN ist verbunden und die Geräteankündigung stimmt überein, aber %@ hat noch nicht geantwortet. Tippe auf „Integriertes VPN neu verbinden & prüfen“, um den lokalen Tunnel zu aktualisieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La VPN integrada está conectada y el anuncio del dispositivo coincide, pero %@ aún no respondió. Toca «Reconectar y verificar VPN integrada» para actualizar el túnel local."
+          }
+        }
+      }
+    },
+    "Built-in VPN is connected and the device announcement matched, but iOS did not route local pairing over %@ while cellular data is active. Connect to Wi-Fi, or briefly turn off cellular data and tap Verify again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in VPN is connected and the device announcement matched, but iOS did not route local pairing over %@ while cellular data is active. Connect to Wi-Fi, or briefly turn off cellular data and tap Verify again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 VPN 已连接且设备广播已匹配，但当前蜂窝数据处于开启状态，iOS 未将本地配对流量切入 %@。请连接 Wi-Fi，或先在控制中心短暂关闭蜂窝数据后再次点击验证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 VPN 已連線且裝置廣播已相符，但目前行動數據處於開啟狀態，iOS 未將本機配對流量導向 %@。請連接 Wi-Fi，或先在控制中心短暫關閉行動數據後再點選驗證。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-VPN המובנה מחובר והודעת המכשיר תואמת, אך iOS לא ניתב את השיוך המקומי דרך %@ בזמן שנתונים סלולריים פעילים. התחבר ל-Wi-Fi או כבה זמנית נתונים סלולריים והקש שוב על אימות."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اتصال VPN المدمج وتطابق إعلان الجهاز، لكن iOS لم يوجّه الاقتران المحلي عبر %@ أثناء تفعيل البيانات الخلوية. اتصل بشبكة Wi-Fi أو أوقف البيانات الخلوية مؤقتاً ثم اضغط على تحقق مرة أخرى."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNは接続済みでデバイス通知も一致しましたが、モバイルデータ通信が有効なためiOSがローカルペアリング通信を%@へルーティングしませんでした。Wi-Fiに接続するか、モバイルデータ通信を一時的にオフにしてから再度検証してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN tích hợp đã kết nối và quảng bá thiết bị khớp, nhưng iOS chưa định tuyến ghép nối cục bộ qua %@ khi dữ liệu di động đang bật. Hãy kết nối Wi-Fi hoặc tạm tắt dữ liệu di động rồi chạm Xác minh lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le VPN intégré est connecté et l’annonce de l’appareil correspond, mais iOS n’a pas acheminé le jumelage local via %@ tant que les données cellulaires sont actives. Connectez-vous au Wi-Fi ou coupez brièvement les données cellulaires, puis relancez la vérification."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das integrierte VPN ist verbunden und die Geräteankündigung stimmt überein, aber iOS hat die lokale Kopplung bei aktiven mobilen Daten nicht über %@ geleitet. Verbinde dich mit WLAN oder schalte mobile Daten kurz aus und tippe erneut auf Überprüfen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La VPN integrada está conectada y el anuncio del dispositivo coincide, pero iOS no enrutó el enlace local por %@ con los datos móviles activos. Conéctate a Wi-Fi o desactiva brevemente los datos móviles y vuelve a tocar Verificar."
           }
         }
       }
@@ -9552,6 +9747,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirma que el modo de desarrollador esté activado y deja esa pantalla abierta."
+          }
+        }
+      }
+    },
+    "Connect & Verify Built-in VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect & Verify Built-in VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接并验证内置 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線並驗證內建 VPN"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחבר ואמת VPN מובנה"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاتصال والتحقق من VPN المدمج"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNを接続して検証"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối & Xác minh VPN tích hợp"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter et vérifier le VPN intégré"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes VPN verbinden & prüfen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar y verificar VPN integrada"
+          }
+        }
+      }
+    },
+    "Connect & Verify starts the built-in local VPN first and immediately checks %@ packet reflection plus your iPhone pairing status.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect & Verify starts the built-in local VPN first and immediately checks %@ packet reflection plus your iPhone pairing status."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“连接并验证”会先启动内置本地 VPN，随后立即验证 %@ 数据包反射与当前 iPhone 的配对状态。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「連線並驗證」會先啟動內建本機 VPN，隨後立即檢查 %@ 封包反射與目前 iPhone 的配對狀態。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "״התחבר ואמת״ מפעיל תחילה את ה-VPN המקומי המובנה ובודק מיד השתקפות חבילות ל-%@ ואת מצב השיוך של ה-iPhone."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يقوم «الاتصال والتحقق» بتشغيل VPN المحلي المدمج أولاً ثم يفحص فوراً انعكاس الحزم على %@ وحالة اقتران الـ iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「接続して検証」は最初に内蔵ローカルVPNを起動し、続けて%@のパケット反射とiPhoneのペアリング状態を即座に確認します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Kết nối & Xác minh» sẽ bật VPN cục bộ tích hợp trước rồi kiểm tra ngay phản xạ gói tin %@ cùng trạng thái ghép nối của iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Connecter et vérifier » démarre d’abord le VPN local intégré, puis contrôle immédiatement la réflexion des paquets %@ et l’état de jumelage de votre iPhone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Verbinden & prüfen“ startet zuerst das integrierte lokale VPN und prüft anschließend sofort die %@-Paketreflexion sowie den Kopplungsstatus deines iPhones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Conectar y verificar» inicia primero la VPN local integrada y comprueba al instante la reflexión de paquetes en %@ y el estado de enlace del iPhone."
           }
         }
       }
@@ -15402,6 +15727,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Editar"
+          }
+        }
+      }
+    },
+    "Enable %@ with its %@ reflection rule first, then tap Save & Verify. Roam Control never disconnects your third-party VPN when stopping simulation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable %@ with its %@ reflection rule first, then tap Save & Verify. Roam Control never disconnects your third-party VPN when stopping simulation."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 %@ 中启用 %@ 反射规则并开启连接，再点击“保存并验证”。停止位置模拟时，Roam Control 绝不会断开你的第三方 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先在 %@ 中啟用 %@ 反射規則並開啟連線，再點選「儲存並驗證」。停止位置模擬時，Roam Control 絕不會中斷你的第三方 VPN。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעל תחילה את %@ עם כלל ההשתקפות של %@, ואז הקש על ״שמור ואמת״. Roam Control לעולם אינו מנתק את ה-VPN צד שלישי בעת עצירת ההדמיה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعّل %@ مع قاعدة انعكاس %@ أولاً، ثم اضغط على «حفظ وتحقق». لا يقوم Roam Control أبداً بفصل VPN الطرف الثالث عند إيقاف المحاكاة."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に%@で%@の反射ルールを有効にして接続してから、「保存して検証」をタップしてください。シミュレーション停止時にサードパーティVPNが切断されることはありません。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy bật %@ cùng quy tắc phản xạ %@ trước, sau đó chạm «Lưu & Xác minh». Roam Control không bao giờ ngắt kết nối VPN bên thứ ba khi dừng mô phỏng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez d’abord %@ avec sa règle de réflexion %@, puis touchez « Enregistrer et vérifier ». Roam Control ne déconnecte jamais votre VPN tiers à l’arrêt de la simulation."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviere zuerst %@ samt %@-Reflexionsregel und tippe dann auf „Speichern & prüfen“. Roam Control trennt dein Drittanbieter-VPN beim Beenden der Simulation niemals."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa primero %@ con su regla de reflexión %@ y luego toca «Guardar y verificar». Roam Control nunca desconecta tu VPN de terceros al detener la simulación."
           }
         }
       }
@@ -37242,6 +37632,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo en Ajustes"
+          }
+        }
+      }
+    },
+    "Reconnect & Verify Built-in VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect & Verify Built-in VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重连并验证内置 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新連線並驗證內建 VPN"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחבר מחדש ואמת VPN מובנה"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة الاتصال والتحقق من VPN المدمج"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵VPNを再接続して検証"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối lại & Xác minh VPN tích hợp"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecter et vérifier le VPN intégré"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes VPN neu verbinden & prüfen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectar y verificar VPN integrada"
           }
         }
       }

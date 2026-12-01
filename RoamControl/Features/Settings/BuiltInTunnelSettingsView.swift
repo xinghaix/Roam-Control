@@ -12,8 +12,7 @@ struct BuiltInTunnelSettingsView: View {
     @State private var localAddressDraft = ""
     @State private var addressValidationMessage: String?
     @State private var didSaveAddress = false
-    @State private var verificationResultMessage: String?
-    @State private var didPassLastVerification = false
+    @State private var transientActionMessage: String?
     @State private var isShowingDeviceSetup = false
 
     private var tunnel: BuiltInTunnelManager {
@@ -29,8 +28,9 @@ struct BuiltInTunnelSettingsView: View {
             VStack(spacing: 16) {
                 currentNetworkEnvironmentCard
                 vpnModeVerificationCard
-                tunnelStatusCard
-                networkConfigurationCard
+                if draftProvider.isBuiltIn {
+                    networkConfigurationCard
+                }
                 vpnBehaviourCard
             }
             .padding(16)
@@ -42,6 +42,9 @@ struct BuiltInTunnelSettingsView: View {
             draftProvider = selectionStore.selectedProvider
             localAddressDraft = tunnel.localAddress
             await tunnel.refresh()
+        }
+        .onChange(of: draftProvider) { _, _ in
+            transientActionMessage = nil
         }
         .onDisappear {
             verifier.cancel()
@@ -142,63 +145,10 @@ struct BuiltInTunnelSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .roamGlassSubcard(cornerRadius: 16)
 
-            VStack(spacing: 10) {
-                #if canImport(UIKit)
-                if let openTarget = draftProvider.startURL ?? draftProvider.appURL {
-                    Button {
-                        UIApplication.shared.open(openTarget) { opened in
-                            guard !opened else { return }
-                            Task { @MainActor in
-                                verificationResultMessage = AppLocalization.format(
-                                    "%@ could not be opened. Confirm it is installed or switch to Built-in VPN.",
-                                    draftProvider.localizedShortTitle
-                                )
-                            }
-                        }
-                    } label: {
-                        Label(
-                            AppLocalization.format("Open %@", draftProvider.localizedShortTitle),
-                            systemImage: "arrow.up.right.square"
-                        )
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.regular)
-                }
-                #endif
-
-                Button {
-                    Task { await solidifyAndVerifySelection() }
-                } label: {
-                    HStack(spacing: 8) {
-                        if selectionStore.verificationState.isVerifying {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Image(systemName: "checkmark.shield.fill")
-                        }
-                        Text(saveAndVerifyButtonTitle)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
-
-                if case .failed(let failedProvider, _) = selectionStore.verificationState,
-                   !failedProvider.isBuiltIn
-                {
-                    Button {
-                        draftProvider = .builtIn
-                        Task { await solidifyAndVerifySelection() }
-                    } label: {
-                        Label("Switch to Built-in VPN & Verify", systemImage: "arrow.uturn.backward.circle")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.regular)
-                    .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
-                }
+            if draftProvider.isBuiltIn {
+                builtInIntegratedSection
+            } else {
+                thirdPartyIntegratedSection
             }
 
             verificationStatusRow
@@ -206,23 +156,37 @@ struct BuiltInTunnelSettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .roamGlassSubcard(cornerRadius: 14, tint: verificationColor == .secondary ? nil : verificationColor)
 
-            if let verificationResultMessage {
+            if let transientActionMessage {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: didPassLastVerification ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(didPassLastVerification ? .green : .red)
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
-                    Text(TunnelMessageLocalizer.localize(verificationResultMessage))
+                    Text(transientActionMessage)
                         .font(.caption)
-                        .foregroundStyle(didPassLastVerification ? .green : .red)
+                        .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .roamGlassSubcard(
-                    cornerRadius: 12,
-                    tint: didPassLastVerification ? .green : .red
-                )
+                .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+            } else if draftProvider.isBuiltIn,
+                      let tunnelError = tunnel.lastError,
+                      !isTunnelErrorAlreadyInVerificationState(tunnelError)
+            {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .padding(.top, 1)
+                        .accessibilityHidden(true)
+                    Text(TunnelMessageLocalizer.localize(tunnelError))
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .roamGlassSubcard(cornerRadius: 12, tint: .red)
             }
 
             if requiresPairingAction {
@@ -237,10 +201,16 @@ struct BuiltInTunnelSettingsView: View {
             }
 
             Text(
-                AppLocalization.format(
-                    "Built-in VPN is prioritized by default. After selecting and saving any VPN mode, Roam Control runs a two-stage check (VPN status + %@ reflection double-check) to confirm location simulation will succeed.",
-                    BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
-                )
+                draftProvider.isBuiltIn
+                    ? AppLocalization.format(
+                        "Connect & Verify starts the built-in local VPN first and immediately checks %@ packet reflection plus your iPhone pairing status.",
+                        BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
+                    )
+                    : AppLocalization.format(
+                        "Enable %@ with its %@ reflection rule first, then tap Save & Verify. Roam Control never disconnects your third-party VPN when stopping simulation.",
+                        draftProvider.localizedShortTitle,
+                        BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
+                    )
             )
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -251,31 +221,20 @@ struct BuiltInTunnelSettingsView: View {
         .roamGlassCard(cornerRadius: 22)
     }
 
-    private var providerPicker: some View {
-        Picker("VPN Provider", selection: $draftProvider) {
-            ForEach(TunnelProviderChoice.allCases) { choice in
-                Text(choice.localizedTitle).tag(choice)
-            }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
-    }
-
-    private var tunnelStatusCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var builtInIntegratedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: statusSymbol)
-                    .font(.title2.weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(statusColor)
-                    .frame(width: 30)
+                    .frame(width: 26)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Built-in Local VPN")
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
                     Text(tunnel.localizedStatusTitle)
-                        .font(.subheadline.weight(.medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(statusColor == .secondary ? .secondary : statusColor)
                 }
 
@@ -287,67 +246,131 @@ struct BuiltInTunnelSettingsView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                detailRow(
-                    AppLocalization.string("Peer Address"),
-                    value: BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddressCIDR)
-                )
-                Divider()
-                detailRow(
-                    AppLocalization.string("Local Tunnel IP"),
-                    value: BiDiIsolation.isolateLTR(tunnel.localAddress)
-                )
-                Divider()
-                detailRow(
-                    AppLocalization.string("Extension ID"),
-                    value: BiDiIsolation.isolateLTR(tunnel.providerBundleIdentifier),
-                    captionStyle: true
-                )
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .roamGlassSubcard(cornerRadius: 16)
+            Divider()
 
-            Button {
-                Task { await toggleBuiltInTunnel() }
-            } label: {
-                Label(
-                    tunnel.isConnected
-                        ? AppLocalization.string("Disconnect Built-in VPN")
-                        : AppLocalization.string("Connect Built-in VPN"),
-                    systemImage: tunnel.isConnected ? "stop.circle" : "play.circle.fill"
-                )
-                .frame(maxWidth: .infinity)
+            detailRow(
+                AppLocalization.string("Peer Address"),
+                value: BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddressCIDR)
+            )
+            Divider()
+            detailRow(
+                AppLocalization.string("Local Tunnel IP"),
+                value: BiDiIsolation.isolateLTR(tunnel.localAddress)
+            )
+            Divider()
+            detailRow(
+                AppLocalization.string("Extension ID"),
+                value: BiDiIsolation.isolateLTR(tunnel.providerBundleIdentifier),
+                captionStyle: true
+            )
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 16)
+        .overlay(alignment: .bottom) { EmptyView() }
+        .modifier(BuiltInActionButtonsModifier(
+            isConnected: tunnel.isConnected,
+            isTransitioning: tunnel.isTransitioning,
+            isVerifying: selectionStore.verificationState.isVerifying,
+            isSessionBusy: appModel.deviceSession.isBusy,
+            primaryTitle: builtInPrimaryButtonTitle,
+            primarySymbol: builtInPrimaryButtonSymbol,
+            onPrimary: {
+                Task { await connectOrVerifyBuiltIn() }
+            },
+            onDisconnect: {
+                tunnel.stop()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(tunnel.isConnected ? .orange : .blue)
-            .controlSize(.large)
-            .disabled(tunnel.isTransitioning || selectionStore.verificationState.isVerifying)
+        ))
+    }
 
-            if let error = tunnel.lastError {
+    private var thirdPartyIntegratedSection: some View {
+        VStack(spacing: 10) {
+            if tunnel.isConnected {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .padding(.top, 1)
+                    Image(systemName: "arrow.triangle.swap")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.blue)
+                        .padding(.top, 2)
                         .accessibilityHidden(true)
-                    Text(TunnelMessageLocalizer.localize(error))
+                    Text("Built-in Local VPN is currently connected. Saving and verifying a third-party VPN will automatically disconnect Built-in VPN so your third-party VPN owns the system VPN slot.")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .roamGlassSubcard(cornerRadius: 12, tint: .red)
+                .roamGlassSubcard(cornerRadius: 12, tint: .blue)
             }
 
-            Text("When Built-in VPN is selected, Roam Control starts it automatically before location simulation and automatically closes it once simulation stops.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            #if canImport(UIKit)
+            if let openTarget = draftProvider.startURL ?? draftProvider.appURL {
+                Button {
+                    UIApplication.shared.open(openTarget) { opened in
+                        guard !opened else { return }
+                        Task { @MainActor in
+                            transientActionMessage = AppLocalization.format(
+                                "%@ could not be opened. Confirm it is installed or switch to Built-in VPN.",
+                                draftProvider.localizedShortTitle
+                            )
+                        }
+                    }
+                } label: {
+                    Label(
+                        AppLocalization.format("Open %@", draftProvider.localizedShortTitle),
+                        systemImage: "arrow.up.right.square"
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
+            #endif
+
+            Button {
+                Task { await solidifyAndVerifySelection(restartBuiltInFirst: false) }
+            } label: {
+                HStack(spacing: 8) {
+                    if selectionStore.verificationState.isVerifying {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "checkmark.shield.fill")
+                    }
+                    Text(saveAndVerifyButtonTitle)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
+
+            if case .failed(let failedProvider, _) = selectionStore.verificationState,
+               !failedProvider.isBuiltIn
+            {
+                Button {
+                    draftProvider = .builtIn
+                    Task { await connectOrVerifyBuiltIn() }
+                } label: {
+                    Label("Switch to Built-in VPN & Verify", systemImage: "arrow.uturn.backward.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
+            }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .roamGlassCard(cornerRadius: 22)
+    }
+
+    private var providerPicker: some View {
+        Picker("VPN Provider", selection: $draftProvider) {
+            ForEach(TunnelProviderChoice.allCases) { choice in
+                Text(choice.localizedTitle).tag(choice)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .disabled(selectionStore.verificationState.isVerifying || appModel.deviceSession.isBusy)
     }
 
     private var networkConfigurationCard: some View {
@@ -470,6 +493,43 @@ struct BuiltInTunnelSettingsView: View {
 
     private var hasUnsavedProviderChange: Bool {
         draftProvider != selectionStore.selectedProvider
+    }
+
+    private var builtInNeedsReconnectBeforeVerify: Bool {
+        guard tunnel.isConnected else { return false }
+        if tunnel.needsConfigurationUpdate {
+            return true
+        }
+        if case .failed(let failedProvider, _) = selectionStore.verificationState, failedProvider.isBuiltIn {
+            return true
+        }
+        return false
+    }
+
+    private var builtInPrimaryButtonTitle: String {
+        if selectionStore.verificationState.isVerifying {
+            return AppLocalization.string("Verifying…")
+        }
+        if !tunnel.isConnected {
+            return AppLocalization.string("Connect & Verify Built-in VPN")
+        }
+        if hasUnsavedProviderChange {
+            return AppLocalization.format("Save %@ & Verify", draftProvider.localizedShortTitle)
+        }
+        if builtInNeedsReconnectBeforeVerify {
+            return AppLocalization.string("Reconnect & Verify Built-in VPN")
+        }
+        return AppLocalization.format("Verify %@ Now", draftProvider.localizedShortTitle)
+    }
+
+    private var builtInPrimaryButtonSymbol: String {
+        if !tunnel.isConnected {
+            return "play.circle.fill"
+        }
+        if builtInNeedsReconnectBeforeVerify {
+            return "arrow.clockwise.circle.fill"
+        }
+        return "checkmark.shield.fill"
     }
 
     private var saveAndVerifyButtonTitle: String {
@@ -617,10 +677,24 @@ struct BuiltInTunnelSettingsView: View {
         }
     }
 
+    private func isTunnelErrorAlreadyInVerificationState(_ tunnelError: String) -> Bool {
+        guard case .failed(_, let reason) = selectionStore.verificationState else {
+            return false
+        }
+        let localizedTunnelError = TunnelMessageLocalizer.localize(tunnelError)
+        let localizedReason = TunnelMessageLocalizer.localize(reason)
+        return localizedTunnelError == localizedReason
+    }
+
     @MainActor
-    private func solidifyAndVerifySelection() async {
-        verificationResultMessage = nil
-        didPassLastVerification = false
+    private func connectOrVerifyBuiltIn() async {
+        let shouldRestartFirst = builtInNeedsReconnectBeforeVerify
+        await solidifyAndVerifySelection(restartBuiltInFirst: shouldRestartFirst)
+    }
+
+    @MainActor
+    private func solidifyAndVerifySelection(restartBuiltInFirst: Bool) async {
+        transientActionMessage = nil
         selectionStore.solidifySelection(draftProvider)
         verifier.onPairingInvalidated = { [appModel] reason in
             appModel.invalidatePairingAfterRejection(reason)
@@ -631,24 +705,14 @@ struct BuiltInTunnelSettingsView: View {
             pairingRecord: pairingRecord,
             sessionPhase: appModel.deviceSession.phase,
             builtInTunnel: tunnel,
-            selectionStore: selectionStore
+            selectionStore: selectionStore,
+            networkScenario: appModel.deviceSession.networkScenario,
+            keepBuiltInConnectedAfterVerify: draftProvider.isBuiltIn,
+            restartBuiltInFirst: restartBuiltInFirst
         )
-        switch result {
-        case .passed(let message):
-            didPassLastVerification = true
-            verificationResultMessage = message
-        case .failed(let reason):
-            didPassLastVerification = false
-            verificationResultMessage = reason
-        }
-    }
-
-    @MainActor
-    private func toggleBuiltInTunnel() async {
-        if tunnel.isConnected {
-            tunnel.stop()
-        } else {
-            _ = await tunnel.startManually()
+        if case .failed(let reason) = result, selectionStore.verificationState.isVerified {
+            // Tunnel reflection passed (so tunnel stays verified), while pairing needs attention.
+            transientActionMessage = TunnelMessageLocalizer.localize(reason)
         }
     }
 
@@ -668,6 +732,50 @@ struct BuiltInTunnelSettingsView: View {
                 BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.defaultLocalAddress),
                 BiDiIsolation.isolateLTR("10.7.1.1/32")
             )
+        }
+    }
+}
+
+private struct BuiltInActionButtonsModifier: ViewModifier {
+    let isConnected: Bool
+    let isTransitioning: Bool
+    let isVerifying: Bool
+    let isSessionBusy: Bool
+    let primaryTitle: String
+    let primarySymbol: String
+    let onPrimary: () -> Void
+    let onDisconnect: () -> Void
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 12) {
+            content
+
+            Button(action: onPrimary) {
+                HStack(spacing: 8) {
+                    if isVerifying || isTransitioning {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: primarySymbol)
+                    }
+                    Text(primaryTitle)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(isVerifying || isTransitioning || isSessionBusy)
+
+            if isConnected {
+                Button(action: onDisconnect) {
+                    Label("Disconnect Built-in VPN", systemImage: "stop.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.orange)
+                .controlSize(.regular)
+                .disabled(isVerifying || isTransitioning || isSessionBusy)
+            }
         }
     }
 }

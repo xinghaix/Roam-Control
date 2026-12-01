@@ -31,6 +31,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     private var probeTask: Task<Void, Never>?
     private var sawNonMatchingService = false
     private var activeProvider: TunnelProviderChoice = .builtIn
+    private var activeNetworkScenario: NetworkOperatingScenario = .checking
     private var builtInTunnelForCheck: BuiltInTunnelManager?
     private var startedBuiltInTemporarily = false
     @ObservationIgnored
@@ -57,10 +58,14 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         pairingRecord: Data?,
         sessionPhase: DeviceSessionPhase,
         builtInTunnel: BuiltInTunnelManager,
-        selectionStore: TunnelSelectionStore? = nil
+        selectionStore: TunnelSelectionStore? = nil,
+        networkScenario: NetworkOperatingScenario = .checking,
+        keepBuiltInConnectedAfterVerify: Bool = false,
+        restartBuiltInFirst: Bool = false
     ) async -> TunnelVerificationOutcome {
         cancel(resetState: false)
         activeProvider = provider
+        activeNetworkScenario = networkScenario
         builtInTunnelForCheck = builtInTunnel
         startedBuiltInTemporarily = false
         lastTunnelProbeState = .notChecked
@@ -109,9 +114,24 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             )
             await builtInTunnel.refresh()
             let wasAlreadyConnected = builtInTunnel.isConnected && !builtInTunnel.needsConfigurationUpdate
-            if !wasAlreadyConnected {
-                startedBuiltInTemporarily = !builtInTunnel.isConnected
-                let connected = await builtInTunnel.ensureConnectedForSession()
+            if restartBuiltInFirst || !wasAlreadyConnected {
+                let connected: Bool
+                if restartBuiltInFirst {
+                    _ = await builtInTunnel.restartForSession()
+                    if keepBuiltInConnectedAfterVerify {
+                        connected = await builtInTunnel.startManually()
+                    } else {
+                        startedBuiltInTemporarily = !builtInTunnel.keepRunningAfterSession
+                        connected = builtInTunnel.isConnected
+                    }
+                } else if keepBuiltInConnectedAfterVerify {
+                    startedBuiltInTemporarily = false
+                    connected = await builtInTunnel.startManually()
+                } else {
+                    startedBuiltInTemporarily = !builtInTunnel.isConnected
+                    connected = await builtInTunnel.ensureConnectedForSession()
+                }
+
                 guard connected, builtInTunnel.isConnected else {
                     startedBuiltInTemporarily = false
                     lastTunnelProbeState = .unreachable
@@ -121,6 +141,9 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                     finish(.failed(reason))
                     return .failed(reason)
                 }
+
+                // Allow XNU utun route installation and mDNS listener refresh to settle.
+                try? await Task.sleep(for: .milliseconds(250))
             }
         } else {
             selectionStore?.markVerifying(
@@ -379,9 +402,20 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     ) {
         guard probeTask == nil else { return }
         let provider = activeProvider
+        let scenario = activeNetworkScenario
         let builtInTunnel = builtInTunnelForCheck
         probeTask = Task { @MainActor [weak self] in
-            let reachable = await TunnelPeerProber.doubleCheckReachable(port: port)
+            var reachable = await TunnelPeerProber.doubleCheckReachable(port: port)
+            if !reachable {
+                for _ in 0..<2 {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    guard !Task.isCancelled, let self, self.state == .running else { return }
+                    if await TunnelPeerProber.doubleCheckReachable(port: port) {
+                        reachable = true
+                        break
+                    }
+                }
+            }
             guard !Task.isCancelled, let self, self.state == .running else { return }
 
             let peerAddress = BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
@@ -436,12 +470,28 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             } else if provider.isBuiltIn {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable
-                self.finish(.failed(
-                    AppLocalization.format(
-                        "The device announcement matches, but %@ could not be reached through the built-in VPN tunnel. Restart the built-in VPN and check signing entitlements.",
-                        peerAddress
-                    )
-                ))
+                if scenario == .cellularOnly {
+                    self.finish(.failed(
+                        AppLocalization.format(
+                            "Built-in VPN is connected and the device announcement matched, but iOS did not route local pairing over %@ while cellular data is active. Connect to Wi-Fi, or briefly turn off cellular data and tap Verify again.",
+                            peerAddress
+                        )
+                    ))
+                } else if builtInTunnel?.isConnected == true {
+                    self.finish(.failed(
+                        AppLocalization.format(
+                            "Built-in VPN is connected and the device announcement matched, but %@ did not respond yet. Tap Reconnect & Verify Built-in VPN to refresh the local tunnel.",
+                            peerAddress
+                        )
+                    ))
+                } else {
+                    self.finish(.failed(
+                        AppLocalization.format(
+                            "The device announcement matches, but %@ could not be reached through the built-in VPN tunnel. Restart the built-in VPN and check signing entitlements.",
+                            peerAddress
+                        )
+                    ))
+                }
             } else {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable
