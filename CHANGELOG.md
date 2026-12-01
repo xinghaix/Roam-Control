@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12-1 (Build 110)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12-2 (Build 111)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.12-2 (Build 111)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-2`). Released 1 December 2026.
+
+### POI Name & Coordinate Retention Across Search Suggestions, Direct Queries & Map Icons
+
+- **Native `MKLocalSearch.Request(completion:)` resolution (`MapViewModel`)**: preserves the underlying `MKLocalSearchCompletion` handle when selecting autocomplete suggestions instead of re-querying a comma-joined `"<title>, <subtitle>"` string via `naturalLanguageQuery`, keeping exact POI names, street subtitles, and building-level coordinates for companies, parks, hospitals, schools, and public institutions while preventing cross-city ambiguity jumps.
+- **Multi-layer place name & subtitle fallback (`PlaceSearchResolver`)**: syncs the visible map region to `MKLocalSearchCompleter` and `MKLocalSearch.Request`, prefers named POI candidates over bare street-address geocodes, enriches city-only or redundant sub-building `shortAddress` values with completion street/line context, and retains user-selected POI titles when MapKit degrades to bare street numbers.
+- **Direct map POI icon selection (`HomeView` + `MapFeature`)**: enables tapping parks, hospitals, companies, institutions, and physical features directly on the Apple Map (`MKMapItemRequest(feature:)` with `MKReverseGeocodingRequest` street-address fallback) while preserving dropped-pin reverse geocoding on open ground and manual route point drawing.
+
+### Release Artifact (`v0.9.12-2`)
+
+- IPA: `RoamControl-0.9.12-2.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T09:29:09Z`
+- SHA-256: `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
+- [GitHub release (`v0.9.12-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-2)
 
 ## 0.9.12-1 (Build 110)
 

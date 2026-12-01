@@ -9,18 +9,18 @@
 </p>
 
 <p align="center">
-  <strong>Current release:</strong> 0.9.12-1 (Build 110) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 27+
+  <strong>Current release:</strong> 0.9.12-2 (Build 111) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 27+
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-27%2B-blue" alt="iOS 27+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-orange" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Release-0.9.12--1%20Build%20110-brightgreen" alt="Release 0.9.12-1 Build 110">
+  <img src="https://img.shields.io/badge/Release-0.9.12--2%20Build%20111-brightgreen" alt="Release 0.9.12-2 Build 111">
   <img src="https://img.shields.io/badge/Telemetry-Zero-success" alt="Zero Telemetry">
   <img src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0">
 </p>
 
-Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.12-1` (Build 110)** adds multi-candidate proxy VIF `utun` fallback (`198.18.0.0/15`, `172.18.x.x`) and cellular-only guidance for Surge, Loon, Shadowrocket, and sing-box alongside fused **Connect & Verify Built-in VPN**, dual-stack IPv6/IPv4 pairing with 3-minute keep-alive and post-passcode 6-digit pairing-code notification banners, 10 interface languages, and **100% telemetry and private-backend removal**.
+Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.12-2` (Build 111)** preserves exact POI names and building-level coordinates across search autocomplete (`MKLocalSearch.Request(completion:)`), direct queries, and tapped map icons (`MapFeature`) for companies, parks, hospitals, and institutions, alongside multi-candidate proxy VIF `utun` fallback for Surge/Loon/Shadowrocket/sing-box, fused **Connect & Verify Built-in VPN**, dual-stack IPv6/IPv4 pairing with 6-digit pairing-code banners, 10 interface languages, and **100% telemetry and private-backend removal**.
 
 ## Screenshots
 
@@ -55,15 +55,15 @@ Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app 
 - **100% local & zero telemetry**: no TelemetryDeck, no self-hosted analytics servers, no install-country pings, and offline-only reviewable diagnostics.
 - **Accessibility & Glass UI**: 11-section Settings, liquid-glass cards, Dynamic Type, VoiceOver, and Reduce Motion support.
 
-## Install Roam Control (`0.9.12-1` · Build 110)
+## Install Roam Control (`0.9.12-2` · Build 111)
 
-Download the unsigned Release IPA from [GitHub Releases (`v0.9.12-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-1) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
+Download the unsigned Release IPA from [GitHub Releases (`v0.9.12-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-2) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
 
-- **Artifact:** `RoamControl-0.9.12-1.ipa`
-- **Version / Build:** `0.9.12-1` (`Build 110`, release tag `v0.9.12-1`)
-- **SHA-256:** `888b7a3c4ff809bf6d45990de504cdcedddacbab220cbbc0787cd3559fcdb101`
+- **Artifact:** `RoamControl-0.9.12-2.ipa`
+- **Version / Build:** `0.9.12-2` (`Build 111`, release tag `v0.9.12-2`)
+- **SHA-256:** `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
 
-> **Current release details:** [0.9.12-1 (Build 110)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
+> **Current release details:** [0.9.12-2 (Build 111)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
 
 You will need:
 

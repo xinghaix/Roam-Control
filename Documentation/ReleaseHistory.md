@@ -2,6 +2,24 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.12-2 (Build 111)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-2`).
+
+- Created: 1 December 2026 (`2026-12-01T09:29:09Z`)
+- Package: `RoamControl-0.9.12-2.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 27.0 or later
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
+- Scope:
+  - Switched search suggestion selection in `MapViewModel` to native `MKLocalSearch.Request(completion:)` with visible-map `MKCoordinateRegion` context so companies, parks, hospitals, schools, and institutions retain their exact POI title, detailed street address, and building-level coordinates instead of degrading to bare street numbers or jumping cities.
+  - Added `PlaceSearchResolver` to handle bare-address fallback, redundant sub-building `shortAddress` enrichment, composite direct-query title retention, and candidate ranking.
+  - Enabled direct `MapFeature` POI/physical-feature icon selection on the map in `HomeView` (`MKMapItemRequest(feature:)` with `MKReverseGeocodingRequest` street-address fallback) alongside existing open-ground pin dropping.
+  - Packaged as `0.9.12-2` (`CFBundleShortVersionString` `0.9.12.2`, `Build 111`).
+- Validation: `682/682` Swift domain engine unit tests (`test-engines.swift`), all 8 Python verification scripts, clean iOS Simulator & iOS Device Release archive builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.12-1 (Build 110)
 
 Source-available revision release from `xinghaix/Roam-Control` (`v0.9.12-1`).

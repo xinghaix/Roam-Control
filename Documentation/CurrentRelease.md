@@ -1,22 +1,23 @@
-# Roam Control 0.9.12-1 (Build 110)
+# Roam Control 0.9.12-2 (Build 111)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.12-1 (Build 110)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.12-2 (Build 111)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.12-1` (Build 110)** was built on **1 December 2026** (`2026-12-01T07:34:17Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.12-1.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.12-2` (Build 111)** was built on **1 December 2026** (`2026-12-01T09:29:09Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.12-2.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.12-1`
-- **Version / Build:** `0.9.12-1` (`CFBundleShortVersionString` `0.9.12.1`, `Build 110`)
-- **Package:** `RoamControl-0.9.12-1.ipa`
-- **Build timestamp:** `2026-12-01T07:34:17Z`
-- **SHA-256:** `888b7a3c4ff809bf6d45990de504cdcedddacbab220cbbc0787cd3559fcdb101`
-- **Download:** [GitHub Releases (`v0.9.12-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-1)
+- **Release tag:** `v0.9.12-2`
+- **Version / Build:** `0.9.12-2` (`CFBundleShortVersionString` `0.9.12.2`, `Build 111`)
+- **Package:** `RoamControl-0.9.12-2.ipa`
+- **Build timestamp:** `2026-12-01T09:29:09Z`
+- **SHA-256:** `3e93647dfaf96d734e0371af67571f7d94edfeeb55f16dc5d721e11e91ec3e6b`
+- **Download:** [GitHub Releases (`v0.9.12-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12-2)
 
 ## Highlights
 
+- **POI Name & Coordinate Retention Across Search & Map Icons:** resolves autocomplete suggestions natively via `MKLocalSearch.Request(completion:)` with visible-map region context, preserves company, park, hospital, school, and institution names plus detailed street subtitles (`PlaceSearchResolver`) instead of degrading to bare street numbers, and supports tapping POI/park/hospital icons directly on the map (`MapFeature`).
 - **Surge & Third-Party Proxy VIF `utun` Fallback + Cellular-Only Guidance:** adds multi-candidate `IP_BOUND_IF` fallback onto Surge (`198.18.0.0/15`), sing-box (`172.18.x.x`), and Loon/Shadowrocket IPv4 `utun` interfaces when `10.0.0.0/8` exclusions or competing carrier tunnels exist, plus explicit cellular-only reconnect instructions for third-party VPNs.
 - **Dual-Stack IPv6/IPv4 Pairing, 3-Minute Keep-Alive & Post-Passcode Banner:** binds on-device pairing on dual-stack `[::]:0` (working over 5G/5GA cellular, AWDL, and Wi-Fi), keeps pairing alive in the background for up to 3 minutes, delivers the grouped 6-digit pairing code banner (`123 456`) right after iOS dismisses its **Enter Passcode** (`CoreAuthUI`) screen, and clearly distinguishes your iPhone unlock passcode from the 6-digit pairing code.
 - **Cryptographic Pairing Check & Full-Link Invalidation (`rc_verify_peer_pairing`):** **Run Connection Check** and **Save & Verify** now temporarily start the built-in VPN when needed, probe `10.7.0.1` reflection, and perform non-destructive `validate_pairing` verification against iOS without touching location simulation. Clearing pairing in iOS **Settings › Developer** immediately invalidates `pairingStatus`, purges the stale Keychain record, preserves green VPN tunnel reachability when the tunnel itself is healthy, and surfaces one-tap **Pair This iPhone** actions across all screens.
