@@ -2,9 +2,27 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.11-1 (Build 108)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.12 (Build 109)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.12 (Build 109)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.12`). Released 1 December 2026.
+
+### Tunnel Profile Schema Auto-Migration, RFC 5737 Gateway & Automatic Cellular-Off Re-Verification
+
+- **Automatic built-in VPN profile schema migration (`configurationSchemaVersion = 2`)**: forces `BuiltInTunnelManager` to stop any running older `RoamControlTunnel.appex` process, save the updated VPN configuration, and spawn the updated `PacketTunnelProvider` binary automatically after an in-place app upgrade.
+- **RFC 5737 `tunnelRemoteAddress` (`192.0.2.1`) & multicast noise filtering**: prevents iOS `nesessionmanager` from installing bypass routes affecting either `10.7.0.1/32` or `127.0.0.1` (`lo0`), and drops multicast/broadcast packets (`224.0.0.0/4`) inside `PacketTunnelProvider`.
+- **Automatic cellular-off re-verification on 5G/Cellular-Only**: when iOS withholds local pairing routing while cellular data is active without Wi-Fi, **VPN Tunnel** and **Connection Health** automatically restart Built-in VPN and complete verification the instant you toggle Cellular Data off in Control Center (and remind you to turn cellular back on right away).
+- **Clean upgrade baseline (`0.9.12`)**: advances `CFBundleShortVersionString` so existing `0.9.11` installs (whose earlier SemVer parser predated `0.9.x-n` revision support) and sideloading installers upgrade both `RoamControl.app` and `RoamControlTunnel.appex` cleanly; subsequent minor revisions (`0.9.12-1`, `0.9.12-2`, …) are supported directly by the built-in update checker.
+
+### Release Artifact (`v0.9.12`)
+
+- IPA: `RoamControl-0.9.12.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`)
+- Build timestamp: `2026-12-01T06:47:03Z`
+- SHA-256: `5ff8847757258a620e44b9db2f2555e43f05e6af44bf3c630a01ae9be3e3b11a`
+- [GitHub release (`v0.9.12`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.12)
 
 ## 0.9.11-1 (Build 108)
 
