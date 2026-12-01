@@ -437,11 +437,11 @@ struct SettingsView: View {
                     Text("Pairing & Connection")
                     Text(connectionLabel)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isPairingAttentionNeeded ? .red : .secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } icon: {
-                settingsIcon("iphone.and.arrow.forward", tint: .green)
+                settingsIcon("iphone.and.arrow.forward", tint: isPairingAttentionNeeded ? .orange : .green)
             }
         } else {
             Label {
@@ -449,13 +449,13 @@ struct SettingsView: View {
                     Text("Pairing & Connection")
                     Spacer(minLength: 8)
                     Text(connectionLabel)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isPairingAttentionNeeded ? .red : .secondary)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.tertiary)
                 }
             } icon: {
-                settingsIcon("iphone.and.arrow.forward", tint: .green)
+                settingsIcon("iphone.and.arrow.forward", tint: isPairingAttentionNeeded ? .orange : .green)
             }
         }
     }
@@ -590,16 +590,40 @@ struct SettingsView: View {
         return count == 0 ? "JSON" : AppLocalization.format("%lld saved", count)
     }
 
+    private var isPairingAttentionNeeded: Bool {
+        if appModel.onDevicePairing.didExpirePairing {
+            return true
+        }
+        switch appModel.pairingStatus {
+        case .notPaired, .failed:
+            return true
+        case .checking, .importing, .paired:
+            return false
+        }
+    }
+
     private var connectionLabel: String {
         if appModel.onDevicePairing.didExpirePairing {
             return AppLocalization.string("Timed out")
         }
-        switch appModel.connectionState {
-        case .notConfigured: return AppLocalization.string("Not paired")
-        case .ready: return AppLocalization.string("Ready")
-        case .connecting: return AppLocalization.string("Connecting")
-        case .active: return AppLocalization.string("Active")
-        case .failed: return AppLocalization.string("Problem")
+        switch appModel.pairingStatus {
+        case .checking:
+            return AppLocalization.string("Checking")
+        case .importing:
+            return AppLocalization.string("Importing")
+        case .notPaired:
+            return AppLocalization.string("Not paired")
+        case .failed:
+            return AppLocalization.string("Re-pair needed")
+        case .paired:
+            switch appModel.connectionState {
+            case .connecting:
+                return AppLocalization.string("Connecting")
+            case .active:
+                return AppLocalization.string("Active")
+            case .notConfigured, .ready, .failed:
+                return AppLocalization.string("Ready")
+            }
         }
     }
 

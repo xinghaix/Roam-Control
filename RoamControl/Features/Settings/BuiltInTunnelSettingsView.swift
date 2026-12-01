@@ -13,6 +13,8 @@ struct BuiltInTunnelSettingsView: View {
     @State private var addressValidationMessage: String?
     @State private var didSaveAddress = false
     @State private var verificationResultMessage: String?
+    @State private var didPassLastVerification = false
+    @State private var isShowingDeviceSetup = false
 
     private var tunnel: BuiltInTunnelManager {
         appModel.deviceSession.builtInTunnel
@@ -43,6 +45,12 @@ struct BuiltInTunnelSettingsView: View {
         }
         .onDisappear {
             verifier.cancel()
+        }
+        .sheet(isPresented: $isShowingDeviceSetup) {
+            PairingSetupView()
+                .environment(appModel)
+                .environment(\.locale, appModel.resolvedLocale)
+                .environment(\.layoutDirection, appModel.layoutDirection)
         }
     }
 
@@ -200,21 +208,32 @@ struct BuiltInTunnelSettingsView: View {
 
             if let verificationResultMessage {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: selectionStore.verificationState.isVerified ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(selectionStore.verificationState.isVerified ? .green : .red)
+                    Image(systemName: didPassLastVerification ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(didPassLastVerification ? .green : .red)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
                     Text(TunnelMessageLocalizer.localize(verificationResultMessage))
                         .font(.caption)
-                        .foregroundStyle(selectionStore.verificationState.isVerified ? .green : .red)
+                        .foregroundStyle(didPassLastVerification ? .green : .red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .roamGlassSubcard(
                     cornerRadius: 12,
-                    tint: selectionStore.verificationState.isVerified ? .green : .red
+                    tint: didPassLastVerification ? .green : .red
                 )
+            }
+
+            if requiresPairingAction {
+                Button {
+                    isShowingDeviceSetup = true
+                } label: {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
             }
 
             Text(
@@ -589,10 +608,23 @@ struct BuiltInTunnelSettingsView: View {
         }
     }
 
+    private var requiresPairingAction: Bool {
+        switch appModel.pairingStatus {
+        case .notPaired, .failed:
+            true
+        case .checking, .importing, .paired:
+            false
+        }
+    }
+
     @MainActor
     private func solidifyAndVerifySelection() async {
         verificationResultMessage = nil
+        didPassLastVerification = false
         selectionStore.solidifySelection(draftProvider)
+        verifier.onPairingInvalidated = { [appModel] reason in
+            appModel.invalidatePairingAfterRejection(reason)
+        }
         let pairingRecord = try? await appModel.pairingService.pairingRecordData()
         let result = await verifier.verifyProvider(
             draftProvider,
@@ -603,8 +635,10 @@ struct BuiltInTunnelSettingsView: View {
         )
         switch result {
         case .passed(let message):
+            didPassLastVerification = true
             verificationResultMessage = message
         case .failed(let reason):
+            didPassLastVerification = false
             verificationResultMessage = reason
         }
     }

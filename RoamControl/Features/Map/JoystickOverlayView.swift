@@ -30,6 +30,7 @@ struct JoystickOverlayView: View {
     let onVectorChange: (_ dx: Double, _ dy: Double) -> Void
     let onStopAndRestore: () -> Void
     let onClose: () -> Void
+    let onOpenPairingSetup: (() -> Void)?
 
     @State private var knobOffset: CGSize = .zero
     @State private var isDragging = false
@@ -47,7 +48,8 @@ struct JoystickOverlayView: View {
         speedRange: ClosedRange<Double> = JoystickOverlayView.defaultSpeedRange,
         onVectorChange: @escaping (_ dx: Double, _ dy: Double) -> Void,
         onStopAndRestore: @escaping () -> Void,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        onOpenPairingSetup: (() -> Void)? = nil
     ) {
         self.currentSpeedMetresPerSecond = currentSpeedMetresPerSecond
         self._maxSpeedMetresPerSecond = maxSpeedMetresPerSecond
@@ -59,6 +61,7 @@ struct JoystickOverlayView: View {
         self.onVectorChange = onVectorChange
         self.onStopAndRestore = onStopAndRestore
         self.onClose = onClose
+        self.onOpenPairingSetup = onOpenPairingSetup
     }
 
     /// Convenience initializer when max speed is controlled externally rather than edited inline.
@@ -72,7 +75,8 @@ struct JoystickOverlayView: View {
         speedRange: ClosedRange<Double> = JoystickOverlayView.defaultSpeedRange,
         onVectorChange: @escaping (_ dx: Double, _ dy: Double) -> Void,
         onStopAndRestore: @escaping () -> Void,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        onOpenPairingSetup: (() -> Void)? = nil
     ) {
         self.init(
             currentSpeedMetresPerSecond: currentSpeedMetresPerSecond,
@@ -84,7 +88,8 @@ struct JoystickOverlayView: View {
             speedRange: speedRange,
             onVectorChange: onVectorChange,
             onStopAndRestore: onStopAndRestore,
-            onClose: onClose
+            onClose: onClose,
+            onOpenPairingSetup: onOpenPairingSetup
         )
     }
 
@@ -474,7 +479,20 @@ struct JoystickOverlayView: View {
     }
 
     private var actionButtons: some View {
-        Group {
+        VStack(spacing: 8) {
+            if !isPaired, let onOpenPairingSetup {
+                Button {
+                    cancelNudgeAndEmitZero()
+                    onOpenPairingSetup()
+                } label: {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+            }
+
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: 8) {
                     stopAndRestoreButton

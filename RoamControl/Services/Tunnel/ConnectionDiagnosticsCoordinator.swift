@@ -14,6 +14,13 @@ enum TunnelVerificationOutcome: Equatable, Sendable {
     case failed(String)
 }
 
+enum TunnelProbeState: Equatable, Sendable {
+    case notChecked
+    case checking
+    case reachable
+    case unreachable
+}
+
 @MainActor
 @Observable
 final class ConnectionDiagnosticsCoordinator: NSObject {
@@ -30,7 +37,9 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
     private var completionContinuation: CheckedContinuation<TunnelVerificationOutcome, Never>?
 
     private(set) var state: ConnectionCheckState = .notRun
+    private(set) var lastTunnelProbeState: TunnelProbeState = .notChecked
     private(set) var lastChecked: Date?
+    var onPairingInvalidated: ((String) -> Void)?
 
     override init() {
         super.init()
@@ -48,18 +57,19 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         pairingRecord: Data?,
         sessionPhase: DeviceSessionPhase,
         builtInTunnel: BuiltInTunnelManager,
-        selectionStore: TunnelSelectionStore
+        selectionStore: TunnelSelectionStore? = nil
     ) async -> TunnelVerificationOutcome {
         cancel(resetState: false)
         activeProvider = provider
         builtInTunnelForCheck = builtInTunnel
         startedBuiltInTemporarily = false
+        lastTunnelProbeState = .notChecked
 
         guard let pairingRecord else {
             let reason = AppLocalization.string(
                 "This iPhone is not paired yet. Pair this iPhone first, then verify the VPN tunnel."
             )
-            selectionStore.markFailed(provider, reason: reason)
+            selectionStore?.markFailed(provider, reason: reason)
             finish(.failed(reason))
             return .failed(reason)
         }
@@ -72,11 +82,12 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             finish(.failed(reason))
             return .failed(reason)
         case .active:
+            lastTunnelProbeState = .reachable
             let message = AppLocalization.format(
                 "The active location session is connected and responding through %@.",
                 provider.localizedShortTitle
             )
-            selectionStore.markVerified(provider)
+            selectionStore?.markVerified(provider)
             finish(.passed(message))
             return .passed(message)
         case .idle, .failed:
@@ -85,14 +96,15 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
 #if targetEnvironment(simulator)
         let reason = AppLocalization.string("VPN tunnel verification requires a physical iPhone.")
-        selectionStore.markFailed(provider, reason: reason)
+        selectionStore?.markFailed(provider, reason: reason)
         finish(.failed(reason))
         return .failed(reason)
 #else
         state = .running
+        lastTunnelProbeState = .checking
 
         if provider.isBuiltIn {
-            selectionStore.markVerifying(
+            selectionStore?.markVerifying(
                 AppLocalization.string("Step 1/2: Checking and starting Built-in VPN…")
             )
             await builtInTunnel.refresh()
@@ -102,15 +114,16 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                 let connected = await builtInTunnel.ensureConnectedForSession()
                 guard connected, builtInTunnel.isConnected else {
                     startedBuiltInTemporarily = false
+                    lastTunnelProbeState = .unreachable
                     let reason = builtInTunnel.lastError.map { TunnelMessageLocalizer.localize($0) }
                         ?? AppLocalization.string("Roam Control could not start its built-in VPN tunnel.")
-                    selectionStore.markFailed(provider, reason: reason)
+                    selectionStore?.markFailed(provider, reason: reason)
                     finish(.failed(reason))
                     return .failed(reason)
                 }
             }
         } else {
-            selectionStore.markVerifying(
+            selectionStore?.markVerifying(
                 AppLocalization.format("Step 1/2: Checking %@ status…", provider.localizedShortTitle)
             )
             await builtInTunnel.refresh()
@@ -122,7 +135,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             }
         }
 
-        selectionStore.markVerifying(
+        selectionStore?.markVerifying(
             AppLocalization.format(
                 "Step 2/2: Double-checking %@ reflection through %@…",
                 BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
@@ -149,9 +162,14 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
         switch outcome {
         case .passed:
-            selectionStore.markVerified(provider)
+            selectionStore?.markVerified(provider)
         case .failed(let reason):
-            selectionStore.markFailed(provider, reason: reason)
+            if lastTunnelProbeState == .reachable {
+                // Tunnel reflection succeeded, while pairing itself was rejected; keep tunnel verified!
+                selectionStore?.markVerified(provider)
+            } else {
+                selectionStore?.markFailed(provider, reason: reason)
+            }
         }
         return outcome
 #endif
@@ -216,6 +234,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         self.pairingRecord = pairingRecord
         sawNonMatchingService = false
         state = .running
+        lastTunnelProbeState = .checking
         browser.delegate = self
         browser.searchForServices(ofType: "_remotepairing._tcp.", inDomain: "local.")
 
@@ -223,6 +242,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             try? await Task.sleep(for: .seconds(10))
             guard !Task.isCancelled, let self, self.state == .running else { return }
 
+            self.lastTunnelProbeState = .unreachable
             if self.sawNonMatchingService {
                 self.finish(.failed(
                     AppLocalization.format(
@@ -287,6 +307,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
         if resetState, state == .running {
             state = .notRun
+            lastTunnelProbeState = .notChecked
         }
     }
 
@@ -339,24 +360,35 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         }
 
         if matchesPairedDevice {
-            verifyReachability(port: UInt16(service.port))
+            verifyReachability(
+                port: UInt16(service.port),
+                serviceIdentifier: identifier,
+                authTag: authTag,
+                pairingRecord: pairingRecord
+            )
         } else {
             sawNonMatchingService = true
         }
     }
 
-    private func verifyReachability(port: UInt16) {
+    private func verifyReachability(
+        port: UInt16,
+        serviceIdentifier: String,
+        authTag: String,
+        pairingRecord: Data
+    ) {
         guard probeTask == nil else { return }
         let provider = activeProvider
         let builtInTunnel = builtInTunnelForCheck
         probeTask = Task { @MainActor [weak self] in
             let reachable = await TunnelPeerProber.doubleCheckReachable(port: port)
             guard !Task.isCancelled, let self, self.state == .running else { return }
-            self.probeTask = nil
 
             let peerAddress = BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
             if reachable {
                 if provider.isBuiltIn, let builtInTunnel, !builtInTunnel.isConnected {
+                    self.probeTask = nil
+                    self.lastTunnelProbeState = .unreachable
                     self.finish(.failed(
                         AppLocalization.string(
                             "The built-in VPN tunnel disconnected during verification. Try again."
@@ -364,14 +396,46 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                     ))
                     return
                 }
-                self.finish(.passed(
-                    AppLocalization.format(
-                        "Verified: this iPhone's pairing service passed two-stage %@ reflection checks through %@.",
-                        peerAddress,
-                        provider.localizedShortTitle
-                    )
-                ))
+
+                self.lastTunnelProbeState = .reachable
+
+                let pairingCheck = await TunnelPeerProber.verifyPairing(
+                    pairingRecord: pairingRecord,
+                    port: port,
+                    serviceIdentifier: serviceIdentifier,
+                    authTag: authTag
+                )
+                guard !Task.isCancelled, self.state == .running else { return }
+                self.probeTask = nil
+
+                switch pairingCheck {
+                case .verified:
+                    self.finish(.passed(
+                        AppLocalization.format(
+                            "Verified: this iPhone's pairing service passed two-stage %@ reflection checks through %@.",
+                            peerAddress,
+                            provider.localizedShortTitle
+                        )
+                    ))
+                case .pairingRejected:
+                    let canonical = "The VPN tunnel is working, but iOS rejected the saved pairing record. Pair this iPhone again in Device Setup."
+                    self.onPairingInvalidated?(canonical)
+                    self.finish(.failed(AppLocalization.string(canonical)))
+                case .invalidLocalRecord:
+                    let canonical = "The saved pairing is no longer valid. Reset Device Setup and pair again."
+                    self.onPairingInvalidated?(canonical)
+                    self.finish(.failed(AppLocalization.string(canonical)))
+                case .unreachableOrTransient:
+                    self.lastTunnelProbeState = .unreachable
+                    self.finish(.failed(
+                        AppLocalization.string(
+                            "The paired iPhone did not respond in time."
+                        )
+                    ))
+                }
             } else if provider.isBuiltIn {
+                self.probeTask = nil
+                self.lastTunnelProbeState = .unreachable
                 self.finish(.failed(
                     AppLocalization.format(
                         "The device announcement matches, but %@ could not be reached through the built-in VPN tunnel. Restart the built-in VPN and check signing entitlements.",
@@ -379,6 +443,8 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                     )
                 ))
             } else {
+                self.probeTask = nil
+                self.lastTunnelProbeState = .unreachable
                 self.finish(.failed(
                     AppLocalization.format(
                         "The device announcement matches, but %@ reflection failed through %@. Confirm the %@ reflect plugin/toggle is enabled and reconnect %@.",

@@ -398,8 +398,14 @@ final class AppModel {
 
         do {
             let summary = try await pairingService.importRecord(from: url)
+            if case .failed = deviceSession.phase {
+                deviceSession.stop()
+            }
+            interruptedSessionError = nil
             pairingStatus = .paired(summary)
-            connectionState = .ready
+            if deviceSession.phase == .idle {
+                connectionState = .ready
+            }
         } catch {
             pairingStatus = .failed(message: error.localizedDescription)
             connectionState = .failed(message: error.localizedDescription)
@@ -416,9 +422,28 @@ final class AppModel {
                 record,
                 hostAltIRK: hostAltIRK
             )
+            if case .failed = self.deviceSession.phase {
+                self.deviceSession.stop()
+            }
+            self.interruptedSessionError = nil
             self.pairingStatus = .paired(summary)
-            self.connectionState = .ready
+            if self.deviceSession.phase == .idle {
+                self.connectionState = .ready
+            }
             return summary
+        }
+    }
+
+    func invalidatePairingAfterRejection(
+        _ message: String = PairingFailureClassifier.canonicalRevokedMessage
+    ) {
+        let resolvedMessage = message.isEmpty
+            ? PairingFailureClassifier.canonicalRevokedMessage
+            : message
+        pairingStatus = .failed(message: resolvedMessage)
+        connectionState = .failed(message: resolvedMessage)
+        Task { [pairingService] in
+            try? await pairingService.removeRecord()
         }
     }
 
@@ -727,7 +752,11 @@ final class AppModel {
             activeDeviceTarget = nil
             pendingDisplayTarget = nil
             pendingDeviceTarget = nil
-            connectionState = .failed(message: message)
+            if PairingFailureClassifier.indicatesInvalidStoredPairing(message) {
+                invalidatePairingAfterRejection(message)
+            } else {
+                connectionState = .failed(message: message)
+            }
             if isRestoringInterruptedSession || isStoppingLocationSessionForRestoration {
                 let wasRestoringInterruptedSession = isRestoringInterruptedSession
                 isRestoringInterruptedSession = false
@@ -851,6 +880,23 @@ final class AppModel {
             let recovery = try? JSONDecoder().decode(SessionRecoveryRecord.self, from: data)
         else { return nil }
         return recovery
+    }
+}
+
+enum PairingFailureClassifier {
+    static let canonicalRevokedMessage =
+        "The saved pairing is no longer valid. Reset Device Setup and pair again."
+
+    static func indicatesInvalidStoredPairing(_ message: String) -> Bool {
+        switch message {
+        case "The saved pairing is no longer valid. Reset Device Setup and pair again.",
+             "The VPN tunnel is working, but iOS rejected the saved pairing record. Pair this iPhone again in Device Setup.",
+             "The saved pairing record could not be read.",
+             "The saved pairing record is missing its device identity.":
+            true
+        default:
+            false
+        }
     }
 }
 

@@ -326,6 +326,12 @@ final class WalkingSimulationController {
         }
     }
 
+    func clearFailureAfterPairing() {
+        guard isFailed, let plannedRoute, plannedRoute.isValid else { return }
+        clearActiveMotionState()
+        phase = .idle
+    }
+
     func reset() {
         movementTask?.cancel()
         movementTask = nil

@@ -3,6 +3,7 @@ import SwiftUI
 struct ConnectionBadge: View {
     let state: ConnectionState
     var isRecoveringConnection = false
+    var pairingFailed = false
 
     var body: some View {
         HStack(spacing: 7) {
@@ -34,6 +35,9 @@ struct ConnectionBadge: View {
     private var label: String {
         if isRecoveringConnection {
             return AppLocalization.string("Reconnecting…")
+        }
+        if pairingFailed {
+            return AppLocalization.string("Re-pair needed")
         }
         switch state {
         case .notConfigured: return AppLocalization.string("Set up iPhone")

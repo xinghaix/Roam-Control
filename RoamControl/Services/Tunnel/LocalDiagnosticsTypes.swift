@@ -99,7 +99,8 @@ enum FailureStage: String, CaseIterable, Sendable {
         case "The paired iPhone did not respond in time.",
              "The iPhone rejected the saved pairing session.",
              "Pairing verification took too long.",
-             "The saved pairing is no longer valid. Reset Device Setup and pair again.": return .pairVerification
+             "The saved pairing is no longer valid. Reset Device Setup and pair again.",
+             "The VPN tunnel is working, but iOS rejected the saved pairing record. Pair this iPhone again in Device Setup.": return .pairVerification
         case "The iPhone did not create its secure tunnel in time.",
              "The iPhone could not create its secure tunnel.": return .tunnelCreation
         case "The local device tunnel did not open the secure tunnel in time.",

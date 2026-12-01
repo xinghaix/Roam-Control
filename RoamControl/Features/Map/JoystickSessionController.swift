@@ -187,6 +187,10 @@ final class JoystickSessionController {
         appModel.stopLocationSession()
     }
 
+    func clearError() {
+        errorMessage = nil
+    }
+
     func reset() {
         tickTask?.cancel()
         tickTask = nil

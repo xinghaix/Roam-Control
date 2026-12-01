@@ -12,7 +12,7 @@ use idevice::dvt::{
 };
 use idevice::remote_pairing::{
     PairableHost, PairableHostInfo, PeerDevice, RemotePairingClient, RpPairingFile,
-    RpPairingSocket, connect_tls_psk_tunnel_native,
+    RpPairingSocket, connect_tls_psk_tunnel_native, errors::RemotePairingError,
 };
 use idevice::rsd::RsdHandshake;
 use idevice::{RsdService, tcp};
@@ -346,6 +346,113 @@ pub unsafe extern "C" fn rc_probe_peer_tcp(
     matches!(execution, Ok(true)) as i32
 }
 
+/// Non-destructively verifies whether `peer_address:port` accepts `pairing_record` via
+/// `attempt_pair_verify` + `validate_pairing` without starting RSD/DVT or location simulation.
+///
+/// Return codes:
+/// - `0`: Verified — TCP reachable and the iPhone accepted the saved pairing record.
+/// - `1`: Unreachable or transient socket/handshake timeout (tunnel/network issue).
+/// - `2`: Pairing rejected by iOS (`PairVerifyFailed` — e.g. Trusted Computers cleared in Settings).
+/// - `3`: Malformed or non-matching local pairing record.
+///
+/// # Safety
+/// Pointer arguments must be null or valid for their respective byte lengths / C strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rc_verify_peer_pairing(
+    pairing_record: *const u8,
+    pairing_record_length: usize,
+    peer_address: *const c_char,
+    port: u16,
+    service_identifier: *const c_char,
+    auth_tag: *const c_char,
+    timeout_ms: u32,
+) -> i32 {
+    if pairing_record.is_null()
+        || pairing_record_length == 0
+        || service_identifier.is_null()
+        || auth_tag.is_null()
+    {
+        return 3;
+    }
+    if peer_address.is_null() || port == 0 {
+        return 1;
+    }
+
+    let execution = catch_unwind(AssertUnwindSafe(|| {
+        let pairing_slice =
+            unsafe { std::slice::from_raw_parts(pairing_record, pairing_record_length) };
+        let Ok(mut pairing_file) = RpPairingFile::from_bytes(pairing_slice) else {
+            return 3;
+        };
+        let Some(alt_irk) = pairing_file.alt_irk() else {
+            return 3;
+        };
+        let Ok(service_identifier) = (unsafe { CStr::from_ptr(service_identifier) }).to_str()
+        else {
+            return 3;
+        };
+        let Ok(auth_tag) = (unsafe { CStr::from_ptr(auth_tag) }).to_str() else {
+            return 3;
+        };
+        if !PeerDevice::validate_auth_tag(alt_irk, service_identifier.trim(), auth_tag.trim()) {
+            return 3;
+        }
+
+        let Ok(raw_address) = (unsafe { CStr::from_ptr(peer_address) }).to_str() else {
+            return 1;
+        };
+        let Ok(peer_ip) = raw_address.trim().parse::<IpAddr>() else {
+            return 1;
+        };
+
+        let effective_timeout = Duration::from_millis(if timeout_ms == 0 {
+            5_000
+        } else {
+            timeout_ms as u64
+        });
+
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return 1;
+        };
+
+        runtime.block_on(async {
+            let Ok(Ok(stream)) = timeout(
+                effective_timeout,
+                connect_peer_tcp(SocketAddr::new(peer_ip, port)),
+            )
+            .await
+            else {
+                return 1;
+            };
+
+            let socket = RpPairingSocket::new(stream);
+            let mut remote_pairing = RemotePairingClient::new(socket, DEFAULT_HOST_NAME);
+            let Ok(Ok(_)) = timeout(effective_timeout, remote_pairing.attempt_pair_verify()).await
+            else {
+                return 1;
+            };
+
+            match timeout(
+                effective_timeout,
+                remote_pairing.validate_pairing(&mut pairing_file),
+            )
+            .await
+            {
+                Ok(Ok(())) => 0,
+                Ok(Err(idevice::IdeviceError::RemotePairing(
+                    RemotePairingError::PairVerifyFailed,
+                ))) => 2,
+                _ => 1,
+            }
+        })
+    }));
+
+    execution.unwrap_or(1)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn rc_location_session_create() -> *mut LocationSession {
     Box::into_raw(Box::new(LocationSession {
@@ -624,8 +731,11 @@ async fn run_location_session(
     )
     .await
     .map_err(|_| "Pairing verification took too long.".to_string())?
-    .map_err(|_| {
-        "The saved pairing is no longer valid. Reset Device Setup and pair again.".to_string()
+    .map_err(|error| match error {
+        idevice::IdeviceError::RemotePairing(RemotePairingError::PairVerifyFailed) => {
+            "The saved pairing is no longer valid. Reset Device Setup and pair again.".to_string()
+        }
+        _ => "Roam Control could not reach the iPhone through the local device tunnel.".to_string(),
     })?;
     check_location_cancellation(&cancellation)?;
 

@@ -13,6 +13,7 @@ struct SessionRecoveryView: View {
     let onRestore: () -> Void
     let onAlreadyRestored: () -> Void
     let onCancel: () -> Void
+    var onOpenPairingSetup: (() -> Void)? = nil
 
     @State private var isConfirmingRestore = false
 
@@ -129,6 +130,17 @@ struct SessionRecoveryView: View {
                 .frame(maxWidth: .infinity)
 
                 Button("Cancel Restoration", role: .cancel, action: onCancel)
+                    .foregroundStyle(.secondary)
+            } else if !isPaired, let onOpenPairingSetup {
+                Button(action: onOpenPairingSetup) {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+
+                Button("My Real Location Is Already Back", action: onAlreadyRestored)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
                 Button(action: onResume) {

@@ -26,6 +26,7 @@ struct WalkingRoutePreviewCard: View {
     let onChooseNewLocation: () -> Void
     let onStop: () -> Void
     let onDone: () -> Void
+    var onOpenPairingSetup: (() -> Void)? = nil
 
     @State private var isConfirmingStop = false
     @State private var isShowingSpeedSlider = false
@@ -314,13 +315,22 @@ struct WalkingRoutePreviewCard: View {
     private var controls: some View {
         switch simulation.phase {
         case .idle:
-            Button(action: onStart) {
-                Label(startButtonTitle, systemImage: simulation.mode.systemImage)
-                    .frame(maxWidth: .infinity)
+            if !isPaired, let onOpenPairingSetup {
+                Button(action: onOpenPairingSetup) {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            } else {
+                Button(action: onStart) {
+                    Label(startButtonTitle, systemImage: simulation.mode.systemImage)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!isPaired)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(!isPaired)
 
         case .preparing:
             HStack(spacing: 10) {
@@ -376,13 +386,22 @@ struct WalkingRoutePreviewCard: View {
             .frame(maxWidth: .infinity)
 
         case .failed:
-            Button(action: onStart) {
-                Label("Try Again", systemImage: "arrow.clockwise")
-                    .frame(maxWidth: .infinity)
+            if !isPaired, let onOpenPairingSetup {
+                Button(action: onOpenPairingSetup) {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            } else {
+                Button(action: onStart) {
+                    Label("Try Again", systemImage: "arrow.clockwise")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!isPaired)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(!isPaired)
         }
     }
 

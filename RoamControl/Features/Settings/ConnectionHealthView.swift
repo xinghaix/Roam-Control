@@ -93,6 +93,29 @@ struct ConnectionHealthView: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+                } else if case .failed(let pairingProblem) = appModel.pairingStatus {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Pairing Needs Attention", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.red)
+
+                        Text(TunnelMessageLocalizer.localize(pairingProblem))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Button {
+                            isShowingDeviceSetup = true
+                        } label: {
+                            Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .roamGlassSubcard(cornerRadius: 12, tint: .red)
                 }
 
                 Divider()
@@ -261,6 +284,17 @@ struct ConnectionHealthView: View {
                 .roamGlassSubcard(cornerRadius: 14, tint: resultColor)
             }
 
+            if !isPaired && diagnostics.state != .running {
+                Button {
+                    isShowingDeviceSetup = true
+                } label: {
+                    Label("Pair This iPhone", systemImage: "iphone.and.arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
+
             if let lastChecked = diagnostics.lastChecked {
                 detailMetaRow(
                     label: AppLocalization.string("Last checked"),
@@ -272,7 +306,7 @@ struct ConnectionHealthView: View {
 
             Text(
                 AppLocalization.format(
-                    "Verifies the saved pairing record and probes %@ directly over the selected VPN tunnel interface. It never starts, changes, or stops your location.",
+                    "Starts the selected VPN tunnel temporarily if needed, probes %@ reflection, and verifies that iOS still trusts the saved pairing record. It never starts, changes, or stops your location.",
                     BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress)
                 )
             )
@@ -595,6 +629,13 @@ struct ConnectionHealthView: View {
         return BiDiIsolation.isolateLTR(formatted)
     }
 
+    private var isPaired: Bool {
+        if case .paired = appModel.pairingStatus {
+            return true
+        }
+        return false
+    }
+
     private var canonicalPairingValue: String {
         if appModel.onDevicePairing.didExpirePairing {
             return "Timed out"
@@ -604,7 +645,7 @@ struct ConnectionHealthView: View {
         case .importing: return "Importing"
         case .notPaired: return "Not paired"
         case .paired: return "Ready"
-        case .failed: return "Problem"
+        case .failed: return "Re-pair needed"
         }
     }
 
@@ -648,17 +689,17 @@ struct ConnectionHealthView: View {
     }
 
     private var canonicalBuiltInVPNValue: String {
-        switch diagnostics.state {
-        case .notRun:
+        switch diagnostics.lastTunnelProbeState {
+        case .notChecked:
             if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
                 return tunnel.statusTitle
             }
             return appModel.deviceSession.tunnelSelection.verificationState.statusLabel
-        case .running:
+        case .checking:
             return "Checking"
-        case .passed:
+        case .reachable:
             return "Reachable"
-        case .failed:
+        case .unreachable:
             return "Not reachable"
         }
     }
@@ -686,17 +727,17 @@ struct ConnectionHealthView: View {
     }
 
     private var probeStatusSummary: String {
-        switch diagnostics.state {
-        case .notRun: AppLocalization.string("Not checked yet")
-        case .running: AppLocalization.string("Probing over tunnel interface…")
-        case .passed: AppLocalization.string("Reachable via local tunnel")
-        case .failed: AppLocalization.string("Unreachable")
+        switch diagnostics.lastTunnelProbeState {
+        case .notChecked: AppLocalization.string("Not checked yet")
+        case .checking: AppLocalization.string("Probing over tunnel interface…")
+        case .reachable: AppLocalization.string("Reachable via local tunnel")
+        case .unreachable: AppLocalization.string("Unreachable")
         }
     }
 
     private var builtInVPNSymbol: String {
-        switch diagnostics.state {
-        case .notRun:
+        switch diagnostics.lastTunnelProbeState {
+        case .notChecked:
             if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
                 if tunnel.isConnected { return "checkmark.circle.fill" }
                 if tunnel.isTransitioning { return "arrow.triangle.2.circlepath" }
@@ -706,15 +747,15 @@ struct ConnectionHealthView: View {
                 return "checkmark.circle.fill"
             }
             return "shield"
-        case .running: return "arrow.triangle.2.circlepath"
-        case .passed: return "checkmark.circle.fill"
-        case .failed: return "xmark.circle.fill"
+        case .checking: return "arrow.triangle.2.circlepath"
+        case .reachable: return "checkmark.circle.fill"
+        case .unreachable: return "xmark.circle.fill"
         }
     }
 
     private var builtInVPNColor: Color {
-        switch diagnostics.state {
-        case .notRun:
+        switch diagnostics.lastTunnelProbeState {
+        case .notChecked:
             if appModel.deviceSession.currentTunnelProvider.isBuiltIn {
                 if tunnel.isConnected { return .green }
                 if tunnel.isTransitioning { return .blue }
@@ -722,9 +763,9 @@ struct ConnectionHealthView: View {
             }
             if appModel.deviceSession.tunnelSelection.verificationState.isVerified { return .green }
             return .secondary
-        case .running: return .blue
-        case .passed: return .green
-        case .failed: return .red
+        case .checking: return .blue
+        case .reachable: return .green
+        case .unreachable: return .red
         }
     }
 
@@ -931,22 +972,17 @@ struct ConnectionHealthView: View {
     private func runConnectionCheck() async {
         await tunnel.refresh()
         let provider = appModel.deviceSession.currentTunnelProvider
-        do {
-            let pairingRecord = try await appModel.pairingService.pairingRecordData()
-            diagnostics.run(
-                pairingRecord: pairingRecord,
-                sessionPhase: appModel.deviceSession.phase,
-                provider: provider,
-                builtInTunnelConnected: tunnel.isConnected
-            )
-        } catch {
-            diagnostics.run(
-                pairingRecord: nil,
-                sessionPhase: appModel.deviceSession.phase,
-                provider: provider,
-                builtInTunnelConnected: tunnel.isConnected
-            )
+        diagnostics.onPairingInvalidated = { [appModel] reason in
+            appModel.invalidatePairingAfterRejection(reason)
         }
+        let pairingRecord = try? await appModel.pairingService.pairingRecordData()
+        _ = await diagnostics.verifyProvider(
+            provider,
+            pairingRecord: pairingRecord,
+            sessionPhase: appModel.deviceSession.phase,
+            builtInTunnel: tunnel,
+            selectionStore: nil
+        )
     }
 
     private var diagnosticsText: String {

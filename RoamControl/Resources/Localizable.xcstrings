@@ -32696,6 +32696,71 @@
         }
       }
     },
+    "Pairing Invalid — Tap to Re-pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Invalid — Tap to Re-pair"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对已失效 — 轻点重新配对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對已失效 — 點選重新配對"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השיוך אינו תקף — הקש לשיוך מחדש"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاقتران غير صالح — اضغط لإعادة الاقتران"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングが無効です — タップして再ペアリング"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghép nối không còn hiệu lực — Chạm để ghép nối lại"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumelage expiré — Touchez pour rejumeler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplung ungültig — Zum Neukoppeln tippen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace no válido — Toca para volver a enlazar"
+          }
+        }
+      }
+    },
     "Pairing Is Set Up Separately Afterward": {
       "extractionState": "manual",
       "localizations": {
@@ -32757,6 +32822,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "El enlace se configura aparte después"
+          }
+        }
+      }
+    },
+    "Pairing Needs Attention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Needs Attention"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对需要重新处理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對需要重新處理"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השיוך דורש טיפול"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاقتران يحتاج إلى انتباه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングの確認が必要です"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghép nối cần kiểm tra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumelage à vérifier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplung erfordert Aufmerksamkeit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace requiere atención"
           }
         }
       }
@@ -36722,6 +36852,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comprobaciones de versiones públicas en GitHub"
+          }
+        }
+      }
+    },
+    "Re-pair needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pair needed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需重新配对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需重新配對"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נדרש שיוך מחדש"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يلزم إعادة الاقتران"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再ペアリングが必要"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần ghép nối lại"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejumelage requis"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu koppeln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reenlace necesario"
           }
         }
       }
@@ -49791,6 +49986,71 @@
         }
       }
     },
+    "Starts the selected VPN tunnel temporarily if needed, probes %@ reflection, and verifies that iOS still trusts the saved pairing record. It never starts, changes, or stops your location.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the selected VPN tunnel temporarily if needed, probes %@ reflection, and verifies that iOS still trusts the saved pairing record. It never starts, changes, or stops your location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要时会临时启动所选 VPN 隧道，探测 %@ 反射连通性，并校验 iOS 是否仍信任已保存的配对记录。绝不会启动、更改或停止你的位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要時會暫時啟動所選 VPN 通道，探測 %@ 反射連線，並驗證 iOS 是否仍信任已儲存的配對記錄。絕不會啟動、變更或停止你的位置。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפעיל זמנית את מנהרת ה-VPN שנבחרה במידת הצורך, בודק השתקפות %@, ומוודא ש-iOS עדיין נותן אמון ברשומת השיוך השמורה. לעולם אינו מתחיל, משנה או עוצר את המיקום שלך."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل نفق VPN المحدد مؤقتاً عند الحاجة، ويفحص انعكاس %@، ويتحقق من أن iOS لا يزال يثق بسجل الاقتران المحفوظ. لا يبدأ موقعك أو يغيّره أو يوقفه أبداً."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要に応じて選択中のVPNトンネルを一時的に起動し、%@の反射と保存済みペアリング記録に対するiOSの信頼状態を検証します。位置情報の開始・変更・停止は一切行いません。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm thời bật đường hầm VPN đã chọn nếu cần, kiểm tra phản xạ %@ và xác minh iOS vẫn tin cậy hồ sơ ghép nối đã lưu. Không bao giờ bắt đầu, thay đổi hoặc dừng vị trí của bạn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarre temporairement le tunnel VPN sélectionné si nécessaire, teste la réflexion %@ et vérifie qu’iOS approuve toujours le fichier de jumelage enregistré. Ne démarre, ne modifie ni n’arrête jamais votre position."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet bei Bedarf vorübergehend den gewählten VPN-Tunnel, prüft die %@-Reflexion und bestätigt, dass iOS dem gespeicherten Kopplungseintrag weiterhin vertraut. Dein Standort wird dabei niemals gestartet, geändert oder gestoppt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia temporalmente el túnel VPN seleccionado si es necesario, comprueba la reflexión de %@ y verifica que iOS siga confiando en el registro de enlace guardado. Nunca inicia, cambia ni detiene tu ubicación."
+          }
+        }
+      }
+    },
     "Status": {
       "extractionState": "manual",
       "localizations": {
@@ -53492,6 +53752,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ruta GPX debe contener al menos 2 puntos distintos (encontrados: %lld)."
+          }
+        }
+      }
+    },
+    "The VPN tunnel is working, but iOS rejected the saved pairing record. Pair this iPhone again in Device Setup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN tunnel is working, but iOS rejected the saved pairing record. Pair this iPhone again in Device Setup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 隧道连接正常，但 iOS 已拒绝当前保存的配对记录。请在“设备设置”中重新配对此 iPhone。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 通道連線正常，但 iOS 已拒絕目前儲存的配對記錄。請在「裝置設定」中重新配對此 iPhone。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנהרת ה-VPN פועלת, אך iOS דחה את רשומת השיוך השמורה. בצע שיוך מחדש של iPhone זה ב״הגדרת המכשיר״."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نفق VPN يعمل بشكل سليم، لكن iOS رفض سجل الاقتران المحفوظ. أعد إقران هذا الـ iPhone من إعداد الجهاز."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPNトンネルは正常に動作していますが、保存済みのペアリング記録がiOSに拒否されました。「デバイス設定」でこのiPhoneを再ペアリングしてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường hầm VPN hoạt động bình thường, nhưng iOS đã từ chối hồ sơ ghép nối đã lưu. Hãy ghép nối lại iPhone này trong Thiết lập thiết bị."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tunnel VPN fonctionne, mais iOS a refusé le fichier de jumelage enregistré. Jumelez à nouveau cet iPhone dans Configuration de l’appareil."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der VPN-Tunnel funktioniert, aber iOS hat den gespeicherten Kopplungseintrag abgelehnt. Kopple dieses iPhone in der Geräteeinrichtung erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El túnel VPN funciona correctamente, pero iOS rechazó el registro de enlace guardado. Vuelve a enlazar este iPhone en Configuración del dispositivo."
           }
         }
       }
@@ -65777,6 +66102,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS mantuvo desactivada la VPN integrada de Roam Control. Actívala en Ajustes › General › VPN y gestión de dispositivos › VPN e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "iOS no longer trusts the previous pairing record": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS no longer trusts the previous pairing record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 已不再信任此前的配对记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 已不再信任先前的配對記錄"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS אינו נותן עוד אמון ברשומת השיוך הקודמת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يعد iOS يثق بسجل الاقتران السابق"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のペアリング記録はiOSで信頼されなくなりました"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS không còn tin cậy hồ sơ ghép nối trước đó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ne fait plus confiance au précédent fichier de jumelage"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS vertraut dem bisherigen Kopplungseintrag nicht mehr"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ya no confía en el registro de enlace anterior"
           }
         }
       }

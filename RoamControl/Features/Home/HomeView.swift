@@ -189,6 +189,9 @@ struct HomeView: View {
                             if appModel.isRestoringInterruptedSession {
                                 appModel.cancelInterruptedSessionRestoration()
                             }
+                        },
+                        onOpenPairingSetup: {
+                            isShowingDeviceSetup = true
                         }
                     )
                     .padding(.horizontal, 12)
@@ -242,6 +245,12 @@ struct HomeView: View {
             guard shouldPresent else { return }
             isShowingDeviceSetup = true
             appModel.deviceSetupWasPresented()
+        }
+        .onChange(of: isPaired) { _, nowPaired in
+            guard nowPaired else { return }
+            recoveredSessionError = nil
+            walkingSimulation.clearFailureAfterPairing()
+            joystickController.clearError()
         }
         .onChange(of: appModel.deviceSession.phase) { oldPhase, newPhase in
             walkingSimulation.handleDeviceSessionPhase(
@@ -553,7 +562,8 @@ struct HomeView: View {
             } label: {
                 ConnectionBadge(
                     state: appModel.connectionState,
-                    isRecoveringConnection: appModel.deviceSession.isRecoveringConnection
+                    isRecoveringConnection: appModel.deviceSession.isRecoveringConnection,
+                    pairingFailed: isPairingFailed
                 )
             }
             .buttonStyle(.plain)
@@ -640,6 +650,19 @@ struct HomeView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text("Tap to open Device Setup")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if isPairingFailed {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.orange)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pairing Invalid — Tap to Re-pair")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("iOS no longer trusts the previous pairing record")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -811,6 +834,9 @@ struct HomeView: View {
                     if let finalTarget {
                         mapModel.selectedLocation = finalTarget
                     }
+                },
+                onOpenPairingSetup: {
+                    isShowingDeviceSetup = true
                 }
             )
         } else if walkingRoutePlanner.isDrawingManualRoute {
@@ -900,6 +926,9 @@ struct HomeView: View {
                     walkingSimulation.reset()
                     walkingRoutePlanner.clear()
                     mapModel.show(destination)
+                },
+                onOpenPairingSetup: {
+                    isShowingDeviceSetup = true
                 }
             )
         } else {
@@ -943,6 +972,9 @@ struct HomeView: View {
                     shouldClearLocationAfterRestoration = true
                     mapModel.stopFollowingSimulatedLocation()
                     appModel.stopLocationSession()
+                },
+                onOpenPairingSetup: {
+                    isShowingDeviceSetup = true
                 }
             )
         }
@@ -1391,6 +1423,13 @@ struct HomeView: View {
 
     private var isPaired: Bool {
         if case .paired = appModel.pairingStatus {
+            return true
+        }
+        return false
+    }
+
+    private var isPairingFailed: Bool {
+        if case .failed = appModel.pairingStatus {
             return true
         }
         return false

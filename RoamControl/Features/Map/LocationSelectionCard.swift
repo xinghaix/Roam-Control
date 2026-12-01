@@ -24,6 +24,7 @@ struct LocationSelectionCard: View {
     let onOpenJoystick: () -> Void
     let onStart: () -> Void
     let onStop: () -> Void
+    var onOpenPairingSetup: (() -> Void)? = nil
 
     @State private var didCopyCoordinates = false
     @State private var isConfirmingStop = false
@@ -570,6 +571,9 @@ struct LocationSelectionCard: View {
         if isRecoveringConnection {
             return AppLocalization.string("Reconnecting…")
         }
+        if !isPaired && !isActive && !isWorking && onOpenPairingSetup != nil {
+            return AppLocalization.string("Pair This iPhone")
+        }
         switch sessionPhase {
         case .startingTunnel:
             return AppLocalization.string("Starting VPN Tunnel…")
@@ -593,16 +597,23 @@ struct LocationSelectionCard: View {
     }
 
     private var primarySymbol: String {
+        if !isPaired && !isActive && !isWorking && onOpenPairingSetup != nil {
+            return "iphone.and.arrow.forward"
+        }
         switch sessionPhase {
-        case .active: isShowingActiveTarget ? "stop.circle.fill" : "location.fill"
-        case .failed: "arrow.clockwise"
-        case .idle: "location.fill"
-        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping: "hourglass"
+        case .active: return isShowingActiveTarget ? "stop.circle.fill" : "location.fill"
+        case .failed: return "arrow.clockwise"
+        case .idle: return "location.fill"
+        case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping: return "hourglass"
         }
     }
 
     private var isPrimaryDisabled: Bool {
-        isWorking || (!isPaired && !isActive)
+        if isWorking { return true }
+        if !isPaired && !isActive {
+            return onOpenPairingSetup == nil
+        }
+        return false
     }
 
     private var canClearSelection: Bool {
@@ -666,6 +677,8 @@ struct LocationSelectionCard: View {
     private func primaryAction() {
         if isShowingActiveTarget {
             isConfirmingStop = true
+        } else if !isPaired, let onOpenPairingSetup {
+            onOpenPairingSetup()
         } else {
             onStart()
         }

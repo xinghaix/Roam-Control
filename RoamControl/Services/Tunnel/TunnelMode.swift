@@ -348,6 +348,13 @@ final class TunnelSelectionStore {
 
 /// Runs the interface-bound TCP peer probe in RoamPairingFFI on a background thread.
 /// Uses the exact same `utun` socket-binding logic as active location sessions.
+enum PeerPairingCheckResult: Equatable, Sendable {
+    case verified
+    case unreachableOrTransient
+    case pairingRejected
+    case invalidLocalRecord
+}
+
 enum TunnelPeerProber {
     static func probe(
         peerAddress: String = BuiltInTunnelAddressValidator.peerAddress,
@@ -386,6 +393,51 @@ enum TunnelPeerProber {
             port: port,
             timeoutMilliseconds: timeoutMilliseconds
         )
+    }
+
+    /// Non-destructively verifies that the iPhone accepts the saved pairing record over
+    /// the active tunnel interface (`attempt_pair_verify` + `validate_pairing`) without
+    /// opening RSD/DVT or modifying simulated location state.
+    static func verifyPairing(
+        pairingRecord: Data,
+        peerAddress: String = BuiltInTunnelAddressValidator.peerAddress,
+        port: UInt16,
+        serviceIdentifier: String,
+        authTag: String,
+        timeoutMilliseconds: UInt32 = 5_000
+    ) async -> PeerPairingCheckResult {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let code: Int32 = pairingRecord.withUnsafeBytes { recordBytes in
+                    guard let recordBaseAddress = recordBytes.bindMemory(to: UInt8.self).baseAddress else {
+                        return 3
+                    }
+                    return peerAddress.withCString { addressPointer in
+                        serviceIdentifier.withCString { identifierPointer in
+                            authTag.withCString { authTagPointer in
+                                rc_verify_peer_pairing(
+                                    recordBaseAddress,
+                                    pairingRecord.count,
+                                    addressPointer,
+                                    port,
+                                    identifierPointer,
+                                    authTagPointer,
+                                    timeoutMilliseconds
+                                )
+                            }
+                        }
+                    }
+                }
+
+                let outcome: PeerPairingCheckResult = switch code {
+                case 0: .verified
+                case 2: .pairingRejected
+                case 3: .invalidLocalRecord
+                default: .unreachableOrTransient
+                }
+                continuation.resume(returning: outcome)
+            }
+        }
     }
 }
 
