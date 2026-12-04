@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.15 (Build 114)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.15`).
+
+- Created: 4 December 2026 (`2026-12-04T05:42:41Z`)
+- Package: `RoamControl-0.9.15.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex` + bundled `Roam Cellular Toggle.shortcut`)
+- Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `26f75e43133d5187847f5fc2e2c481121d1edaefd87572c53492ad8ef67b0b1c`
+- Scope:
+  - Implemented zero-config single-swipe Control Center cellular acceleration (`LocalDeviceSessionCoordinator` + `MobileDataGuidanceView`): immediately starts the fresh built-in VPN when cellular drops even while Control Center is open (`.inactive`) or under a short-lived cellular startup background assertion, delivers a ready haptic and banner notification (`com.roamcontrol.cellular.ready`) when simulation activates, and auto-dismisses the restore prompt as soon as 4G/5G reconnects.
+  - Implemented Apple Shortcuts one-tap cellular loop (`CellularShortcutAssistant` + `CellularShortcutSettingsView`): bundled an Apple-signed `Roam Cellular Toggle.shortcut` (`AEA1` via `scripts/build-cellular-shortcut.py`), added `shortcuts://x-callback-url/run-shortcut` invocation with `roamcontrol://cellular-shortcut` automatic return, one-tap offline import, opt-in auto-restore when ready, safe round-trip verification, 3-step manual guide, standalone Control Center control guide, and Backup & Restore persistence.
+  - Surfaced one-tap cellular controls across `MobileDataGuidanceView`, `SettingsView`, `BuiltInTunnelSettingsView`, and `ConnectionHealthView`, added `1,140` Localizable keys × 10 languages, and packaged as `0.9.15` (`Build 114`).
+- Validation: `3,861/3,861` Swift 6 domain engine unit tests (`test-engines.swift` with `-warnings-as-errors`), all 8 Python verification scripts (including `--app-bundle`), clean iOS Simulator & iOS Device Release archive builds, ZIP/metadata/plist/Mach-O `arm64`/signed-shortcut `AEA1` IPA verification.
+
 ## 0.9.14 (Build 113)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.14`).

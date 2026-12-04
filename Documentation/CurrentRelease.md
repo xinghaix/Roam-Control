@@ -1,21 +1,23 @@
-# Roam Control 0.9.14 (Build 113)
+# Roam Control 0.9.15 (Build 114)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.14 (Build 113)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.15 (Build 114)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.14` (Build 113)** was built on **4 December 2026** (`2026-12-04T02:55:33Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.14.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.15` (Build 114)** was built on **4 December 2026** (`2026-12-04T05:42:41Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the bundled Apple-signed `Roam Cellular Toggle.shortcut`.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.14`
-- **Version / Build:** `0.9.14` (`CFBundleShortVersionString` `0.9.14`, `Build 113`)
-- **Package:** `RoamControl-0.9.14.ipa`
-- **Build timestamp:** `2026-12-04T02:55:33Z`
-- **SHA-256:** `d3b1ea720ee01b1716da98cb0c5c9a7696c1e9f39bb643fae98b97d4aedaabf9`
-- **Download:** [GitHub Releases (`v0.9.14`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.14)
+- **Release tag:** `v0.9.15`
+- **Version / Build:** `0.9.15` (`CFBundleShortVersionString` `0.9.15`, `Build 114`)
+- **Package:** `RoamControl-0.9.15.ipa`
+- **Build timestamp:** `2026-12-04T05:42:41Z`
+- **SHA-256:** `26f75e43133d5187847f5fc2e2c481121d1edaefd87572c53492ad8ef67b0b1c`
+- **Download:** [GitHub Releases (`v0.9.15`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15)
 
 ## Highlights
+
+- **Cellular Quick Toggle (Single-Swipe Control Center + Apple Shortcuts One-Tap):** immediately starts the fresh built-in VPN while Control Center is still open (`.inactive`) or under a brief background assertion, fires a ready haptic and banner notification (`com.roamcontrol.cellular.ready`) so you can turn Mobile Data off and back on in a single Control Center pull-down, and auto-dismisses the restore prompt once 4G/5G reconnects; also bundles an Apple-signed `Roam Cellular Toggle.shortcut` with `shortcuts://x-callback-url/run-shortcut` + `roamcontrol://cellular-shortcut` automatic return, opt-in **Auto-Restore Mobile Data When Ready**, safe round-trip verification, standalone Control Center toggle guidance, Backup & Restore support, and `1,140` Localizable keys × 10 languages.
 
 - **Active Effective Location Switcher & Persistent Active Beacon:** keeps a distinct green beacon at the currently effective simulated position while browsing or selecting other pins on the map, upgrades the floating location button (plus an inline **Current Location** action on `LocationSelectionCard`) to jump back and refocus onto the effective position at street/range zoom, and recovers comfortable follow zoom during route and joystick sessions.
 - **Random Location Range (m) & One-Tap Re-roll:** adds an opt-in **Random Location Range** switch in Settings (off by default, radius `1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`) that samples an area-uniform random coordinate inside the configured circle for each fixed-location start/update while preserving original POI names/addresses, favourites, history, and GCJ-02/WGS-84 alignment — complete with dashed map range circles, offset readouts, one-tap **Re-roll**, and Backup & Restore support (`1,085` Localizable keys × 10 languages).

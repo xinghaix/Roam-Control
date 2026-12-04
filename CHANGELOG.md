@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.14 (Build 113)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15 (Build 114)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.15 (Build 114)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.15`). Released 4 December 2026.
+
+### Cellular Quick Toggle: Single-Swipe Control Center Acceleration & Apple Shortcuts One-Tap Loop
+
+- **Zero-config single-swipe Control Center flow (`LocalDeviceSessionCoordinator` + `MobileDataGuidanceView`)**: immediately starts the fresh built-in VPN and completes the `10.7.0.1` handshake the instant Mobile Data switches off — even while Control Center is still open (`.inactive`) or during a short-lived background assertion (Settings/Shortcuts) — without requiring the user to dismiss Control Center first; delivers a success haptic and local banner alert (`com.roamcontrol.cellular.ready`) the moment simulation activates so you can toggle Mobile Data off and back on in a single Control Center pull-down; and automatically dismisses the restore prompt as soon as 4G/5G reconnects.
+- **One-tap Apple Shortcuts loop & bundled signed shortcut (`CellularShortcutAssistant` + `CellularShortcutSettingsView`)**: bundles an Apple-signed `Roam Cellular Toggle.shortcut` (`AEA1`, reproducibly built via `scripts/build-cellular-shortcut.py` and `shortcuts sign --mode anyone`) that deterministically handles `"off"`, `"on"`, and direct manual toggle; adds `shortcuts://x-callback-url/run-shortcut` invocation with automatic return via `roamcontrol://cellular-shortcut`, one-tap offline shortcut import, customizable shortcut name, opt-in **Auto-Restore Mobile Data When Ready**, non-destructive **Test Shortcut Round-Trip (Safe)** verification, 3-step manual build guide, and iOS 18+/26+ standalone Control Center button guidance.
+- **Multi-screen integration, Backup & Restore & 10-language parity**: exposes **Cellular Quick Toggle** under **Settings › Device**, adds one-tap turn-off/restore and quick setup buttons across `MobileDataGuidanceView`, `BuiltInTunnelSettingsView`, and `ConnectionHealthView`, persists and validates `CellularShortcutPreferences` in Backup & Restore, adds 10-language localizations (`1,140` Localizable keys × 10 languages), and expands Swift 6 (`3,861` assertions) and Python invariant tests.
+
+### Release Artifact (`v0.9.15`)
+
+- IPA: `RoamControl-0.9.15.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex` and bundled `Roam Cellular Toggle.shortcut`; supports iOS 26.0+)
+- Build timestamp: `2026-12-04T05:42:41Z`
+- SHA-256: `26f75e43133d5187847f5fc2e2c481121d1edaefd87572c53492ad8ef67b0b1c`
+- [GitHub release (`v0.9.15`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15)
 
 ## 0.9.14 (Build 113)
 
