@@ -1,19 +1,19 @@
-# Roam Control 0.9.15-1 (Build 115)
+# Roam Control 0.9.15-2 (Build 116)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.15-1 (Build 115)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.15-2 (Build 116)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.15-1` (Build 115)** was built on **4 December 2026** (`2026-12-04T10:03:54Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-1.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the updated iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
+**Roam Control `0.9.15-2` (Build 116)** was built on **4 December 2026** (`2026-12-04T10:21:45Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-2.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.15-1`
-- **Version / Build:** `0.9.15-1` (`CFBundleShortVersionString` `0.9.15.1`, `Build 115`)
-- **Package:** `RoamControl-0.9.15-1.ipa`
-- **Build timestamp:** `2026-12-04T10:03:54Z`
-- **SHA-256:** `a259929f3d0e7bee8ee5bf52584005837d5a934d2ed05f20224947d427577848`
-- **Download:** [GitHub Releases (`v0.9.15-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-1)
+- **Release tag:** `v0.9.15-2`
+- **Version / Build:** `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`)
+- **Package:** `RoamControl-0.9.15-2.ipa`
+- **Build timestamp:** `2026-12-04T10:21:45Z`
+- **SHA-256:** `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- **Download:** [GitHub Releases (`v0.9.15-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-2)
 
 ## Highlights
 

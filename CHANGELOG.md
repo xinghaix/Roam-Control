@@ -2,9 +2,25 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15-1 (Build 115)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15-2 (Build 116)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.15-2 (Build 116)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-2`). Released 4 December 2026.
+
+### Built-in VPN Startup Race & Wedged-State Recovery Fix
+
+- **Prevent background `startVPNTunnel()` stalls after Apple Shortcuts turn-off (`LocalDeviceSessionCoordinator` + `CellularShortcutAssistant`)**: never invokes `NEVPNConnection.startVPNTunnel()` while Roam Control is in `.background` (for example while Apple Shortcuts is switching Mobile Data off); instead defers startup cleanly until scene activation (`.active`) with a brief 350 ms settle window, allows opportunistic Control Center (`.inactive`) startup only when the VPN profile is already saved, and seamlessly retries in `.active` if an `.inactive` startup cannot complete.
+- **Clean wedged `.connecting`/`.disconnecting` recovery & disconnect-error diagnostics (`BuiltInTunnelManager` + `BuiltInTunnelSettingsView`)**: explicitly stops and awaits teardown of any wedged `.connecting`, `.reasserting`, or `.disconnecting` tunnel before issuing `startVPNTunnel()`, awaits teardown on timeout so immediate retries never drop into a stale state, re-issues `startVPNTunnel()` once if stuck `.disconnected`, captures `NEVPNConnection.fetchLastDisconnectError` diagnostics (shown as monospaced detail on Built-in VPN failures in Settings), and guards `BuiltInTunnelSettingsView` & `ConnectionHealthView` auto-verification against `.background` transitions.
+
+### Release Artifact (`v0.9.15-2`)
+
+- IPA: `RoamControl-0.9.15-2.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex` and verified `Roam Cellular Toggle.shortcut`; supports iOS 26.0+)
+- Build timestamp: `2026-12-04T10:21:45Z`
+- SHA-256: `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- [GitHub release (`v0.9.15-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-2)
 
 ## 0.9.15-1 (Build 115)
 
