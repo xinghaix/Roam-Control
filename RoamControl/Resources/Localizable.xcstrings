@@ -651,6 +651,136 @@
         }
       }
     },
+    "%@ verified! Restoring mobile data via Shortcut…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verified! Restoring mobile data via Shortcut…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 验证通过！正在通过快捷指令恢复蜂窝数据…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 驗證通過！正在透過捷徑恢復行動數據…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ אומת! משחזר נתונים סלולריים באמצעות קיצור…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من %@! جارٍ استعادة البيانات الخلوية عبر الاختصار…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を確認しました！ショートカットでモバイルデータ通信を復元中…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xác minh %@! Đang bật lại dữ liệu di động qua Phím tắt…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vérifié ! Rétablissement des données cellulaires via Raccourcis…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bestätigt! Mobile Daten werden per Kurzbefehl wiederhergestellt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡%@ verificado! Restaurando datos móviles mediante Atajo…"
+          }
+        }
+      }
+    },
+    "%@ verified! You can turn cellular data back on now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verified! You can turn cellular data back on now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 验证通过！现在可以重新打开蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 驗證通過！現在可以重新開啟行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ אומת! ניתן להפעיל מחדש נתונים סלולריים כעת."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من %@! يمكنك إعادة تشغيل البيانات الخلوية الآن."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を確認しました！今すぐモバイルデータ通信をオンに戻せます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xác minh %@! Bạn có thể bật lại dữ liệu di động ngay bây giờ."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vérifié ! Vous pouvez réactiver les données cellulaires maintenant."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bestätigt! Du kannst Mobile Daten jetzt wieder einschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡%@ verificado! Ya puedes volver a activar los datos móviles."
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -8837,6 +8967,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los datos móviles están activos sin Wi-Fi: iOS bloquea el enlace local por %1$@ cuando %2$@ se ejecuta sobre una interfaz virtual móvil. Conéctate a Wi-Fi y reconecta %3$@, o apaga brevemente los datos móviles, reconecta %4$@, verifica y vuelve a activarlos."
+          }
+        }
+      }
+    },
+    "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ while mobile data is on. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify %@ right away, then restore cellular.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ while mobile data is on. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify %@ right away, then restore cellular."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前未连 Wi-Fi 且开启了蜂窝数据：iOS 会拦截发往 %@ 的本机配对流量。请保持 %@ 已连接并短暂关闭蜂窝数据——Roam Control 会立即自动验证 %@，通过后即可恢复蜂窝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未連 Wi-Fi 且已開啟行動數據：iOS 會攔截發往 %@ 的本機配對流量。請保持 %@ 已連線並短暫關閉行動數據——Roam Control 會立即自動驗證 %@，通過後即可恢復行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתונים סלולריים פעילים ללא Wi-Fi: ‏iOS חוסמת צימוד מקומי דרך %@ כשהנתונים פעילים. השאר את %@ מחובר וכבה לרגע נתונים סלולריים — Roam Control תאמת אוטומטית את %@ מיד ולאחר מכן תשחזר סלולרי."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات الخلوية نشطة بدون Wi-Fi: يمنع iOS الاقتران المحلي عبر %@ أثناء تشغيل البيانات. أبقِ %@ متصلًا وأوقف البيانات الخلوية لحظة — سيتحقق Roam Control من %@ تلقائيًا ثم يستعيد البيانات."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi なしでモバイルデータ通信がオンのため、iOS が %@ 経由のローカルペアリングをブロックしています。%@ を接続したまま一時的にモバイルデータ通信をオフにすると、Roam Control が %@ を自動検証して復帰します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu di động đang bật mà không có Wi-Fi: iOS chặn ghép nối cục bộ qua %@. Hãy giữ %@ đang kết nối và tạm tắt Dữ liệu di động — Roam Control sẽ tự động xác minh %@ ngay rồi bật lại dữ liệu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données cellulaires actives sans Wi-Fi : iOS bloque l’appairage local via %@. Laissez %@ connecté et coupez brièvement les données cellulaires : Roam Control vérifiera %@ automatiquement avant de rétablir la 5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten aktiv ohne WLAN: iOS blockiert lokale Kopplung über %@. Lass %@ verbunden und schalte Mobile Daten kurz aus — Roam Control prüft %@ sofort automatisch und stellt Mobilfunk wieder her."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos móviles activos sin Wi-Fi: iOS bloquea el enlace local por %@. Mantén %@ conectado y desactiva brevemente los datos móviles: Roam Control verificará %@ al instante y restaurará los datos."
           }
         }
       }
@@ -25871,6 +26066,201 @@
         }
       }
     },
+    "Keep %@ connected and tap below to briefly turn mobile data off, or switch it off in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@ connected and tap below to briefly turn mobile data off, or switch it off in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已连接，轻点下方按钮短暂关闭蜂窝数据，或在控制中心手动关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已連線，點一下下方按鈕短暫關閉行動數據，或在控制中心手動關閉。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאר את %@ מחובר והקש למטה לכיבוי רגעי של הנתונים הסלולריים, או כבה במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ %@ متصلًا واضغط أدناه لإيقاف البيانات الخلوية لحظة، أو أوقفها من مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を接続したまま下のボタンで一時的にモバイルデータ通信をオフにするか、コントロールセンターでオフにしてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ %@ đang kết nối và chạm bên dưới để tạm tắt dữ liệu di động, hoặc tắt trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez %@ connecté et touchez ci-dessous pour couper brièvement les données cellulaires, ou utilisez le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass %@ verbunden und tippe unten, um Mobile Daten kurz auszuschalten, oder nutze das Kontrollzentrum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén %@ conectado y pulsa abajo para desactivar brevemente los datos móviles, o hazlo en el Centro de control."
+          }
+        }
+      }
+    },
+    "Keep %@ connected and tap below to briefly turn mobile data off. Roam Control will connect and restore 5G automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@ connected and tap below to briefly turn mobile data off. Roam Control will connect and restore 5G automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已连接并轻点下方短暂关闭蜂窝，连接就绪后将自动恢复 5G。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已連線並點一下下方短暫關閉行動數據，連線就緒後將自動恢復 5G。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאר את %@ מחובר והקש למטה לכיבוי רגעי של הנתונים הסלולריים. Roam Control תתחבר ותשחזר 5G אוטומטית."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ %@ متصلًا واضغط أدناه لإيقاف البيانات الخلوية لحظة. سيتصل Roam Control ويعيد تشغيل 5G تلقائيًا."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を接続したまま下のボタンでモバイルデータ通信を一時オフにしてください。接続後に 5G を自動復元します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ %@ đang kết nối và chạm bên dưới để tạm tắt dữ liệu di động. Roam Control sẽ kết nối và tự bật lại 5G."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez %@ connecté et touchez ci-dessous pour couper brièvement les données. Roam Control connectera puis rétablira la 5G automatiquement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass %@ verbunden und tippe unten, um Mobile Daten kurz auszuschalten. Roam Control verbindet und aktiviert 5G automatisch wieder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén %@ conectado y pulsa abajo para desactivar brevemente los datos móviles. Roam Control conectará y restaurará el 5G automáticamente."
+          }
+        }
+      }
+    },
+    "Keep %@ connected, swipe down Control Center, and switch Mobile Data off for 1–2s until you feel the ready vibration.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@ connected, swipe down Control Center, and switch Mobile Data off for 1–2s until you feel the ready vibration."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已连接，下拉控制中心关闭蜂窝数据，原地等 1–2 秒感到就绪震动即可重新打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 %@ 已連線，下拉控制中心關閉行動數據，原地等 1–2 秒感到就緒震動即可重新開啟。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאר את %@ מחובר, החלק מטה את מרכז הבקרה וכבה נתונים סלולריים ל-1–2 שניות עד לרטט המוכנות."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ %@ متصلًا، اسحب مركز التحكم وأوقف البيانات الخلوية لمدة 1–2 ثانية حتى تشعر باهتزاز الجاهزية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を接続したままコントロールセンターでモバイルデータ通信をオフにし、完了バイブまで 1〜2 秒お待ちください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ %@ đang kết nối, kéo Trung tâm điều khiển và tắt Dữ liệu di động 1–2 giây đến khi rung báo sẵn sàng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez %@ connecté, ouvrez le Centre de contrôle et coupez les données 1 à 2 s jusqu’à la vibration."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass %@ verbunden, öffne das Kontrollzentrum und schalte Mobile Daten 1–2 s aus bis zur Vibration."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén %@ conectado, abre el Centro de control y desactiva los datos 1–2 s hasta sentir la vibración."
+          }
+        }
+      }
+    },
     "Keep Developer Mode enabled on this iPhone.": {
       "extractionState": "manual",
       "localizations": {
@@ -30356,6 +30746,136 @@
         }
       }
     },
+    "Mobile data is off. Connecting through %@ and activating simulated location…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile data is off. Connecting through %@ and activating simulated location…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窝已关闭，正在通过 %@ 连接并激活模拟定位…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行動數據已關閉，正在透過 %@ 連線並啟用模擬位置…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנתונים הסלולריים כבויים. מתחבר דרך %@ ומפעיל מיקום מדומה…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات الخلوية متوقفة. جارٍ الاتصال عبر %@ وتفعيل الموقع المحاكى…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ通信がオフになりました。%@ 経由で接続して模擬位置を開始中…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tắt dữ liệu di động. Đang kết nối qua %@ và kích hoạt vị trí mô phỏng…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données coupées. Connexion via %@ et activation de la position simulée…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten sind aus. Verbindung über %@ und Aktivierung des Standorts…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos desactivados. Conectando a través de %@ y activando la ubicación simulada…"
+          }
+        }
+      }
+    },
+    "Mobile data is off. Connecting through %@ now — 5G will restore automatically once active.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile data is off. Connecting through %@ now — 5G will restore automatically once active."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窝已关闭，正在通过 %@ 连接——定位生效后将自动恢复 5G。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行動數據已關閉，正在透過 %@ 連線——定位生效後將自動恢復 5G。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנתונים הסלולריים כבויים. מתחבר כעת דרך %@ — 5G יחזור אוטומטית כשהמיקום פעיל."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات الخلوية متوقفة. جارٍ الاتصال عبر %@ الآن — ستعود 5G تلقائيًا فور التفعيل."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ通信がオフになりました。%@ 経由で接続中 — 有効になり次第 5G を自動復元します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tắt dữ liệu di động. Đang kết nối qua %@ — 5G sẽ tự bật lại ngay khi sẵn sàng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données coupées. Connexion via %@ en cours — la 5G se rétablira automatiquement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten sind aus. Verbindung über %@ läuft — 5G wird automatisch wieder aktiviert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos desactivados. Conectando a través de %@: el 5G se restaurará automáticamente al activarse."
+          }
+        }
+      }
+    },
     "Mobile-Data Guidance": {
       "extractionState": "manual",
       "localizations": {
@@ -34252,6 +34772,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "En redes solo móviles (sin Wi-Fi), iOS bloquea el enlace local en túneles %1$@ iniciados con los datos móviles activos. Conéctate a Wi-Fi y reconecta %2$@, o apaga brevemente los datos móviles, apaga y enciende %3$@, verifica y restaura los datos móviles."
+          }
+        }
+      }
+    },
+    "On cellular-only networks (no Wi-Fi), keep %@ connected and briefly turn off Cellular Data — Roam Control will verify %@ automatically, then you can restore 4G/5G.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On cellular-only networks (no Wi-Fi), keep %@ connected and briefly turn off Cellular Data — Roam Control will verify %@ automatically, then you can restore 4G/5G."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纯蜂窝网络下（无 Wi-Fi），请保持 %@ 已连接并短暂关闭蜂窝数据——Roam Control 会自动验证 %@，通过后即可恢复 4G/5G。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "純行動網路下（無 Wi-Fi），請保持 %@ 已連線並短暫關閉行動數據——Roam Control 會自動驗證 %@，通過後即可恢復 4G/5G。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברשתות סלולריות בלבד (ללא Wi-Fi), השאר את %@ מחובר וכבה לרגע נתונים סלולריים — Roam Control תאמת את %@ אוטומטית ולאחר מכן תוכל להחזיר 4G/5G."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الشبكات الخلوية فقط (بدون Wi-Fi)، أبقِ %@ متصلًا وأوقف البيانات الخلوية لحظة — سيتحقق Roam Control من %@ تلقائيًا ثم يمكنك استعادة 4G/5G."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi なしのモバイル回線環境では、%@ を接続したまま一時的にモバイルデータ通信をオフにしてください。%@ を自動検証したあと 4G/5G を戻せます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên mạng chỉ có dữ liệu di động (không Wi-Fi), hãy giữ %@ đang kết nối và tạm tắt Dữ liệu di động — Roam Control sẽ tự xác minh %@, sau đó bạn bật lại 4G/5G."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur réseau cellulaire uniquement (sans Wi-Fi), gardez %@ connecté et coupez brièvement les données cellulaires : Roam Control vérifiera %@ automatiquement avant de rétablir la 4G/5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In reinen Mobilfunknetzen (ohne WLAN) lass %@ verbunden und schalte Mobile Daten kurz aus — Roam Control prüft %@ automatisch, danach kannst du 4G/5G wieder einschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En redes solo móviles (sin Wi-Fi), mantén %@ conectado y desactiva brevemente los datos móviles: Roam Control verificará %@ automáticamente y luego podrás restaurar 4G/5G."
           }
         }
       }
@@ -62917,6 +63502,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "El anuncio del dispositivo coincide, pero iOS bloqueó %1$@ a través de %2$@ porque los datos móviles están activos sin Wi-Fi. Conéctate a Wi-Fi y reconecta %3$@, o desactiva brevemente los datos móviles, apaga y vuelve a encender %4$@, verifica aquí y reactiva los datos móviles."
+          }
+        }
+      }
+    },
+    "The device announcement matched, but iOS blocked %@ over %@ while cellular data is active without Wi-Fi. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify here, then restore cellular.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The device announcement matched, but iOS blocked %@ over %@ while cellular data is active without Wi-Fi. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify here, then restore cellular."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备广播已匹配，但因当前未连 Wi-Fi 且开启了蜂窝数据，iOS 拦截了通过 %2$@ 发往 %1$@ 的连接。请保持 %3$@ 已连接并短暂关闭蜂窝数据——Roam Control 会立即自动完成验证并恢复蜂窝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置廣播已相符，但因目前未連 Wi-Fi 且開啟了行動數據，iOS 攔截了透過 %2$@ 發往 %1$@ 的連線。請保持 %3$@ 已連線並短暫關閉行動數據——Roam Control 會立即自動完成驗證並恢復行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכרזת המכשיר תואמת, אך iOS חסמה את %@ דרך %@ בזמן שנתונים סלולריים פעילים ללא Wi-Fi. השאר את %@ מחובר וכבה לרגע נתונים סלולריים — Roam Control תאמת כאן אוטומטית ותשחזר סלולרי."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطابق إعلان الجهاز، لكن iOS منع %@ عبر %@ أثناء تشغيل البيانات الخلوية بدون Wi-Fi. أبقِ %@ متصلًا وأوقف البيانات الخلوية لحظة — سيكمل Roam Control التحقق تلقائيًا ثم يستعيد البيانات."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの通知は一致しましたが、Wi-Fi なしでモバイルデータ通信がオンのため iOS が %2$@ 経由の %1$@ をブロックしました。%3$@ を接続したまま一時的にモバイルデータ通信をオフにすると、ここで自動検証して復帰します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quảng bá thiết bị đã khớp, nhưng iOS chặn %@ qua %@ khi dữ liệu di động bật mà không có Wi-Fi. Hãy giữ %@ đang kết nối và tạm tắt Dữ liệu di động — Roam Control sẽ tự xác minh tại đây rồi bật lại dữ liệu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’annonce de l’appareil correspond, mais iOS a bloqué %@ via %@ tant que les données cellulaires sont actives sans Wi-Fi. Gardez %@ connecté et coupez brièvement les données : Roam Control vérifiera automatiquement ici avant de rétablir la 5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geräteankündigung passt, aber iOS blockierte %@ über %@, solange Mobile Daten ohne WLAN aktiv sind. Lass %@ verbunden und schalte Mobile Daten kurz aus — Roam Control prüft hier automatisch und stellt Mobilfunk wieder her."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El anuncio del dispositivo coincide, pero iOS bloqueó %@ a través de %@ mientras los datos móviles están activos sin Wi-Fi. Mantén %@ conectado y desactiva brevemente los datos móviles: Roam Control verificará aquí automáticamente y restaurará los datos."
           }
         }
       }

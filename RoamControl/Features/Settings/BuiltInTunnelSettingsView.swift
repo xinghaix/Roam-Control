@@ -50,8 +50,7 @@ struct BuiltInTunnelSettingsView: View {
         }
         .onChange(of: appModel.deviceSession.networkScenario) { _, newScenario in
             guard
-                draftProvider.isBuiltIn,
-                verifier.isAwaitingCellularOffForBuiltInCheck,
+                verifier.isAwaitingCellularOffForCheck,
                 !selectionStore.verificationState.isVerifying,
                 !appModel.deviceSession.isBusy,
                 newScenario != .cellularOnly,
@@ -62,9 +61,9 @@ struct BuiltInTunnelSettingsView: View {
                 return
             }
             pendingVerifyAfterCellularOff = false
-            // Never tear down and cold-restart an already-connected built-in VPN while offline,
+            // Never tear down and cold-restart an already-connected VPN while offline,
             // as iOS `nesessionmanager` stalls offline cold-starts waiting for a physical network.
-            let shouldRestart = !(newScenario == .offlineNoNetwork && tunnel.isConnected)
+            let shouldRestart = draftProvider.isBuiltIn && !(newScenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 await solidifyAndVerifySelection(
                     restartBuiltInFirst: shouldRestart,
@@ -76,14 +75,13 @@ struct BuiltInTunnelSettingsView: View {
             guard
                 newPhase == .active,
                 pendingVerifyAfterCellularOff,
-                draftProvider.isBuiltIn,
                 !selectionStore.verificationState.isVerifying,
                 !appModel.deviceSession.isBusy
             else { return }
             let scenario = appModel.deviceSession.networkScenario
             guard scenario != .cellularOnly, scenario != .checking else { return }
             pendingVerifyAfterCellularOff = false
-            let shouldRestart = !(scenario == .offlineNoNetwork && tunnel.isConnected)
+            let shouldRestart = draftProvider.isBuiltIn && !(scenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 await solidifyAndVerifySelection(
@@ -386,8 +384,7 @@ struct BuiltInTunnelSettingsView: View {
                         .accessibilityHidden(true)
                     Text(
                         AppLocalization.format(
-                            "On cellular-only networks (no Wi-Fi), iOS blocks local pairing on %@ tunnels started while cellular data is on. Connect to Wi-Fi and reconnect %@, or briefly turn off Cellular Data, toggle %@ off and on, verify, and restore cellular.",
-                            draftProvider.localizedShortTitle,
+                            "On cellular-only networks (no Wi-Fi), keep %@ connected and briefly turn off Cellular Data — Roam Control will verify %@ automatically, then you can restore 4G/5G.",
                             draftProvider.localizedShortTitle,
                             draftProvider.localizedShortTitle
                         )
@@ -854,13 +851,15 @@ struct BuiltInTunnelSettingsView: View {
                    appModel.cellularShortcut.autoRestoreWhenReady,
                    appModel.deviceSession.networkScenario == .offlineNoNetwork
                 {
-                    transientActionMessage = AppLocalization.string(
-                        "Built-in VPN verified! Restoring mobile data via Shortcut…"
+                    transientActionMessage = AppLocalization.format(
+                        "%@ verified! Restoring mobile data via Shortcut…",
+                        draftProvider.localizedShortTitle
                     )
                     appModel.deviceSession.triggerCellularShortcut(.turnOn)
                 } else {
-                    transientActionMessage = AppLocalization.string(
-                        "Built-in VPN verified! You can turn cellular data back on now."
+                    transientActionMessage = AppLocalization.format(
+                        "%@ verified! You can turn cellular data back on now.",
+                        draftProvider.localizedShortTitle
                     )
                 }
             }

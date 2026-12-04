@@ -39,7 +39,10 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
 
     private(set) var state: ConnectionCheckState = .notRun
     private(set) var lastTunnelProbeState: TunnelProbeState = .notChecked
-    private(set) var isAwaitingCellularOffForBuiltInCheck = false
+    private(set) var isAwaitingCellularOffForCheck = false
+    var isAwaitingCellularOffForBuiltInCheck: Bool {
+        isAwaitingCellularOffForCheck && activeProvider.isBuiltIn
+    }
     private(set) var lastChecked: Date?
     var onPairingInvalidated: ((String) -> Void)?
 
@@ -69,7 +72,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         activeNetworkScenario = networkScenario
         builtInTunnelForCheck = builtInTunnel
         startedBuiltInTemporarily = false
-        isAwaitingCellularOffForBuiltInCheck = false
+        isAwaitingCellularOffForCheck = false
         lastTunnelProbeState = .notChecked
 
         guard let pairingRecord else {
@@ -276,7 +279,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                     )
                 ))
             } else if provider.isBuiltIn && self.activeNetworkScenario == .cellularOnly {
-                self.isAwaitingCellularOffForBuiltInCheck = true
+                self.isAwaitingCellularOffForCheck = true
                 self.finish(.failed(
                     AppLocalization.format(
                         "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on.",
@@ -296,11 +299,11 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                     )
                 ))
             } else if self.activeNetworkScenario == .cellularOnly {
+                self.isAwaitingCellularOffForCheck = true
                 self.finish(.failed(
                     AppLocalization.format(
-                        "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ when %@ is running on a cellular virtual interface. Connect to Wi-Fi and reconnect %@, or turn off Cellular Data briefly, reconnect %@, verify, and turn cellular back on.",
+                        "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ while mobile data is on. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify %@ right away, then restore cellular.",
                         BiDiIsolation.isolateLTR(BuiltInTunnelAddressValidator.peerAddress),
-                        provider.localizedShortTitle,
                         provider.localizedShortTitle,
                         provider.localizedShortTitle
                     )
@@ -351,7 +354,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
         if resetState, state == .running {
             state = .notRun
             lastTunnelProbeState = .notChecked
-            isAwaitingCellularOffForBuiltInCheck = false
+            isAwaitingCellularOffForCheck = false
         }
     }
 
@@ -492,7 +495,7 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable
                 if scenario == .cellularOnly {
-                    self.isAwaitingCellularOffForBuiltInCheck = true
+                    self.isAwaitingCellularOffForCheck = true
                     self.finish(.failed(
                         AppLocalization.format(
                             "Built-in VPN is connected, but iOS requires cellular data to be briefly turned off when Wi-Fi is unavailable. Switch off Cellular Data in Control Center — Roam Control will automatically re-verify %@ right away, then you can turn cellular back on.",
@@ -517,11 +520,11 @@ final class ConnectionDiagnosticsCoordinator: NSObject {
             } else if scenario == .cellularOnly {
                 self.probeTask = nil
                 self.lastTunnelProbeState = .unreachable
+                self.isAwaitingCellularOffForCheck = true
                 self.finish(.failed(
                     AppLocalization.format(
-                        "The device announcement matched, but iOS blocked %@ over %@ because cellular data is active without Wi-Fi. Connect to Wi-Fi and reconnect %@, or switch off Cellular Data briefly, toggle %@ off and back on, verify here, then turn cellular back on.",
+                        "The device announcement matched, but iOS blocked %@ over %@ while cellular data is active without Wi-Fi. Keep %@ connected and briefly turn off Cellular Data — Roam Control will automatically verify here, then restore cellular.",
                         peerAddress,
-                        provider.localizedShortTitle,
                         provider.localizedShortTitle,
                         provider.localizedShortTitle
                     )

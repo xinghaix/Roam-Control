@@ -149,6 +149,7 @@ diag_src = (ROOT / "RoamControl/Services/Tunnel/ConnectionDiagnosticsCoordinator
 assert "func verifyProvider(" in diag_src
 assert "TunnelPeerProber.doubleCheckReachable(port: port)" in diag_src
 assert "if builtInTunnel.isConnected {" in diag_src
+assert "isAwaitingCellularOffForCheck" in diag_src
 
 # 3. Compile and execute CIDR, IPv4 reflection, TunnelSelectionStore, and TunnelStopPolicy tests.
 provider_src = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()

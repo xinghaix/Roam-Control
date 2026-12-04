@@ -36,8 +36,7 @@ struct ConnectionHealthView: View {
         }
         .onChange(of: appModel.deviceSession.networkScenario) { _, newScenario in
             guard
-                appModel.deviceSession.currentTunnelProvider.isBuiltIn,
-                diagnostics.isAwaitingCellularOffForBuiltInCheck,
+                diagnostics.isAwaitingCellularOffForCheck,
                 diagnostics.state != .running,
                 !appModel.deviceSession.isBusy,
                 newScenario != .cellularOnly,
@@ -48,24 +47,33 @@ struct ConnectionHealthView: View {
                 return
             }
             pendingCheckAfterCellularOff = false
-            let shouldRestart = !(newScenario == .offlineNoNetwork && tunnel.isConnected)
-            Task { await runConnectionCheck(restartBuiltInFirst: shouldRestart) }
+            let shouldRestart = appModel.deviceSession.currentTunnelProvider.isBuiltIn
+                && !(newScenario == .offlineNoNetwork && tunnel.isConnected)
+            Task {
+                await runConnectionCheck(
+                    restartBuiltInFirst: shouldRestart,
+                    triggeredAfterCellularOff: newScenario == .offlineNoNetwork
+                )
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard
                 newPhase == .active,
                 pendingCheckAfterCellularOff,
-                appModel.deviceSession.currentTunnelProvider.isBuiltIn,
                 diagnostics.state != .running,
                 !appModel.deviceSession.isBusy
             else { return }
             let scenario = appModel.deviceSession.networkScenario
             guard scenario != .cellularOnly, scenario != .checking else { return }
             pendingCheckAfterCellularOff = false
-            let shouldRestart = !(scenario == .offlineNoNetwork && tunnel.isConnected)
+            let shouldRestart = appModel.deviceSession.currentTunnelProvider.isBuiltIn
+                && !(scenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
-                await runConnectionCheck(restartBuiltInFirst: shouldRestart)
+                await runConnectionCheck(
+                    restartBuiltInFirst: shouldRestart,
+                    triggeredAfterCellularOff: scenario == .offlineNoNetwork
+                )
             }
         }
         .onDisappear {
@@ -1032,14 +1040,17 @@ struct ConnectionHealthView: View {
     // MARK: - Actions & Redacted Diagnostics
 
     @MainActor
-    private func runConnectionCheck(restartBuiltInFirst: Bool = false) async {
+    private func runConnectionCheck(
+        restartBuiltInFirst: Bool = false,
+        triggeredAfterCellularOff: Bool = false
+    ) async {
         await tunnel.refresh()
         let provider = appModel.deviceSession.currentTunnelProvider
         diagnostics.onPairingInvalidated = { [appModel] reason in
             appModel.invalidatePairingAfterRejection(reason)
         }
         let pairingRecord = try? await appModel.pairingService.pairingRecordData()
-        _ = await diagnostics.verifyProvider(
+        let result = await diagnostics.verifyProvider(
             provider,
             pairingRecord: pairingRecord,
             sessionPhase: appModel.deviceSession.phase,
@@ -1048,6 +1059,19 @@ struct ConnectionHealthView: View {
             networkScenario: appModel.deviceSession.networkScenario,
             restartBuiltInFirst: restartBuiltInFirst
         )
+        if case .passed = result, triggeredAfterCellularOff {
+            if appModel.cellularShortcut.readyFeedbackEnabled {
+                let generator = UINotificationFeedbackGenerator()
+                generator.prepare()
+                generator.notificationOccurred(.success)
+            }
+            if appModel.cellularShortcut.isConfiguredAndEnabled,
+               appModel.cellularShortcut.autoRestoreWhenReady,
+               appModel.deviceSession.networkScenario == .offlineNoNetwork
+            {
+                appModel.deviceSession.triggerCellularShortcut(.turnOn)
+            }
+        }
     }
 
     private var diagnosticsText: String {

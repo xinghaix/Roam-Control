@@ -124,8 +124,22 @@ struct MobileDataGuidanceView: View {
                             }
                         }
 
-                        Button(action: onRestartOrOpenTunnel) {
-                            Label("Restart Built-in VPN", systemImage: "arrow.triangle.2.circlepath")
+                        if tunnelProvider.isBuiltIn {
+                            Button(action: onRestartOrOpenTunnel) {
+                                Label("Restart Built-in VPN", systemImage: "arrow.triangle.2.circlepath")
+                            }
+                        } else {
+                            if tunnelProvider.startURL != nil {
+                                Button(action: onRestartOrOpenTunnel) {
+                                    Label(
+                                        AppLocalization.format("Open %@", tunnelProvider.localizedShortTitle),
+                                        systemImage: "arrow.up.right.square"
+                                    )
+                                }
+                            }
+                            Button(action: onSwitchToBuiltInVPN) {
+                                Label("Use Built-in VPN Instead", systemImage: "arrow.uturn.backward.circle")
+                            }
                         }
 
                         Divider()
@@ -295,9 +309,15 @@ struct MobileDataGuidanceView: View {
                 .frame(maxWidth: .infinity)
             }
 
-            Button("Use Built-in VPN Instead", action: onSwitchToBuiltInVPN)
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                Button("I'm Using Mobile Data", action: onUseMobileData)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
+
+                Button("Use Built-in VPN Instead", action: onSwitchToBuiltInVPN)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
+            }
         }
 
         Button("Cancel", role: .cancel, action: onCancel)
@@ -505,9 +525,37 @@ struct MobileDataGuidanceView: View {
             )
         case .turnOff:
             if isCellularAlreadyOffInTurnOffStage {
+                if tunnelProvider.isBuiltIn {
+                    return cellularShortcut.isConfiguredAndEnabled && cellularShortcut.autoRestoreWhenReady
+                        ? AppLocalization.string("Mobile data is off. Connecting local VPN now — 5G will restore automatically once active.")
+                        : AppLocalization.string("Mobile data is off. Connecting local VPN and activating simulated location…")
+                }
                 return cellularShortcut.isConfiguredAndEnabled && cellularShortcut.autoRestoreWhenReady
-                    ? AppLocalization.string("Mobile data is off. Connecting local VPN now — 5G will restore automatically once active.")
-                    : AppLocalization.string("Mobile data is off. Connecting local VPN and activating simulated location…")
+                    ? AppLocalization.format(
+                        "Mobile data is off. Connecting through %@ now — 5G will restore automatically once active.",
+                        tunnelProvider.localizedShortTitle
+                    )
+                    : AppLocalization.format(
+                        "Mobile data is off. Connecting through %@ and activating simulated location…",
+                        tunnelProvider.localizedShortTitle
+                    )
+            }
+            if !tunnelProvider.isBuiltIn {
+                if cellularShortcut.isConfiguredAndEnabled {
+                    return cellularShortcut.autoRestoreWhenReady
+                        ? AppLocalization.format(
+                            "Keep %@ connected and tap below to briefly turn mobile data off. Roam Control will connect and restore 5G automatically.",
+                            tunnelProvider.localizedShortTitle
+                        )
+                        : AppLocalization.format(
+                            "Keep %@ connected and tap below to briefly turn mobile data off, or switch it off in Control Center.",
+                            tunnelProvider.localizedShortTitle
+                        )
+                }
+                return AppLocalization.format(
+                    "Keep %@ connected, swipe down Control Center, and switch Mobile Data off for 1–2s until you feel the ready vibration.",
+                    tunnelProvider.localizedShortTitle
+                )
             }
             if cellularShortcut.isConfiguredAndEnabled {
                 return cellularShortcut.autoRestoreWhenReady
