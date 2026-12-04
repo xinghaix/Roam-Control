@@ -1560,24 +1560,35 @@ struct EngineTestRunner {
             // Plan A & Plan B pure policies
             expect(
                 CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
-                    isBackground: false,
-                    hasBackgroundAssertion: false
+                    isAppActive: true,
+                    isAppInactive: false,
+                    needsVPNConfigurationSave: true
                 ),
-                "Starts tunnel immediately while foreground active or Control Center inactive"
+                "Starts tunnel immediately while foreground active"
             )
             expect(
                 CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
-                    isBackground: true,
-                    hasBackgroundAssertion: true
+                    isAppActive: false,
+                    isAppInactive: true,
+                    needsVPNConfigurationSave: false
                 ),
-                "Starts tunnel in background when holding cellular startup assertion"
+                "Starts tunnel immediately while Control Center (.inactive) is open and VPN profile is saved"
             )
             expect(
                 !CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
-                    isBackground: true,
-                    hasBackgroundAssertion: false
+                    isAppActive: false,
+                    isAppInactive: true,
+                    needsVPNConfigurationSave: true
                 ),
-                "Defers tunnel start in background without assertion"
+                "Defers tunnel start in .inactive when VPN profile needs saving/permission"
+            )
+            expect(
+                !CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                    isAppActive: false,
+                    isAppInactive: false,
+                    needsVPNConfigurationSave: false
+                ),
+                "Never starts NEVPNConnection while .background (e.g. inside Apple Shortcuts)"
             )
             expect(
                 CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(

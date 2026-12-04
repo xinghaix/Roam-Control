@@ -7,6 +7,7 @@ import UIKit
 struct BuiltInTunnelSettingsView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @State private var draftProvider: TunnelProviderChoice = .builtIn
     @State private var verifier = ConnectionDiagnosticsCoordinator()
     @State private var localAddressDraft = ""
@@ -14,6 +15,7 @@ struct BuiltInTunnelSettingsView: View {
     @State private var didSaveAddress = false
     @State private var transientActionMessage: String?
     @State private var isShowingDeviceSetup = false
+    @State private var pendingVerifyAfterCellularOff = false
 
     private var tunnel: BuiltInTunnelManager {
         appModel.deviceSession.builtInTunnel
@@ -55,10 +57,34 @@ struct BuiltInTunnelSettingsView: View {
                 newScenario != .cellularOnly,
                 newScenario != .checking
             else { return }
+            if scenePhase == .background {
+                pendingVerifyAfterCellularOff = true
+                return
+            }
+            pendingVerifyAfterCellularOff = false
             Task {
                 await solidifyAndVerifySelection(
                     restartBuiltInFirst: true,
                     triggeredAfterCellularOff: newScenario == .offlineNoNetwork
+                )
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard
+                newPhase == .active,
+                pendingVerifyAfterCellularOff,
+                draftProvider.isBuiltIn,
+                !selectionStore.verificationState.isVerifying,
+                !appModel.deviceSession.isBusy
+            else { return }
+            let scenario = appModel.deviceSession.networkScenario
+            guard scenario != .cellularOnly, scenario != .checking else { return }
+            pendingVerifyAfterCellularOff = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                await solidifyAndVerifySelection(
+                    restartBuiltInFirst: true,
+                    triggeredAfterCellularOff: scenario == .offlineNoNetwork
                 )
             }
         }
@@ -644,6 +670,18 @@ struct BuiltInTunnelSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if draftProvider.isBuiltIn,
+                   case .failed(let failedProvider, _) = selectionStore.verificationState,
+                   failedProvider.isBuiltIn,
+                   let detail = tunnel.lastErrorDetail,
+                   !detail.isEmpty
+                {
+                    Text(verbatim: detail)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
         }

@@ -170,12 +170,16 @@ struct MobileDataGuidanceView: View {
                 }
 
                 if cellularShortcut.isConfiguredAndEnabled {
+                    let isActivelyConnecting = sessionPhase == .startingTunnel
+                        || sessionPhase == .verifyingTunnel
+                        || sessionPhase == .connecting
                     Button(action: onTriggerTurnOffShortcut) {
                         Label("One-Tap Turn Off Mobile Data", systemImage: "bolt.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                    .disabled(isActivelyConnecting)
 
                     HStack(spacing: 10) {
                         Button("Continue", action: onMobileDataOff)

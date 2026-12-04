@@ -317,7 +317,8 @@ final class BuiltInTunnelManager {
 
     private func waitForConnection(startID: UUID, stopOnTimeout: Bool) async -> Bool {
         var sawConnecting = (manager?.connection.status == .connecting)
-        for _ in 0..<40 {
+        var didReissueStart = false
+        for iteration in 0..<40 {
             guard !Task.isCancelled, currentStartID == startID else {
                 if stopOnTimeout { stopIfStartedForSession() }
                 return false
@@ -344,21 +345,65 @@ final class BuiltInTunnelManager {
             if liveStatus == .connecting || liveStatus == .reasserting {
                 sawConnecting = true
             } else if sawConnecting && (liveStatus == .disconnected || liveStatus == .invalid) {
+                let disconnectDetail = await fetchLastDisconnectErrorDetail(for: manager)
                 lastError = "The built-in VPN tunnel disconnected while starting. Check VPN permission and signing profiles, then try again."
-                lastErrorDetail = "connect: disconnected before reaching connected state"
+                lastErrorDetail = disconnectDetail.map { "connect: disconnected before connected — \($0)" }
+                    ?? "connect: disconnected before reaching connected state"
                 return false
+            } else if !sawConnecting && !didReissueStart && iteration == 10 && liveStatus == .disconnected {
+                // If an earlier teardown swallowed the first start request while settling,
+                // re-issue startVPNTunnel once in foreground before waiting out the full timeout.
+                didReissueStart = true
+                if let tunnel = manager, tunnel.isEnabled {
+                    try? tunnel.connection.startVPNTunnel(options: [
+                        "localAddress": localAddress as NSString
+                    ])
+                }
             }
 
             try? await Task.sleep(for: .milliseconds(250))
         }
 
-        if stopOnTimeout {
-            manager?.connection.stopVPNTunnel()
+        let timedOutStatus = manager?.connection.status ?? status
+        let disconnectDetail = await fetchLastDisconnectErrorDetail(for: manager)
+        if stopOnTimeout, let tunnel = manager {
+            tunnel.connection.stopVPNTunnel()
             startedForSession = false
+            await waitForTeardown(of: tunnel, maxSteps: 10)
+            status = tunnel.connection.status
         }
         lastError = "The built-in VPN tunnel did not connect in time. Check VPN permission and signing profiles, then try again."
-        lastErrorDetail = "connect: timeout after 10 seconds"
+        if let disconnectDetail {
+            lastErrorDetail = "connect: timeout after 10 seconds (status=\(timedOutStatus.rawValue)) — \(disconnectDetail)"
+        } else {
+            lastErrorDetail = "connect: timeout after 10 seconds (status=\(timedOutStatus.rawValue))"
+        }
         return false
+    }
+
+    private func waitForTeardown(of tunnel: NETunnelProviderManager, maxSteps: Int = 16) async {
+        for _ in 0..<maxSteps {
+            let current = tunnel.connection.status
+            status = current
+            if current == .disconnected || current == .invalid {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+    }
+
+    private func fetchLastDisconnectErrorDetail(for tunnel: NETunnelProviderManager?) async -> String? {
+        guard let tunnel else { return nil }
+        return await withCheckedContinuation { continuation in
+            tunnel.connection.fetchLastDisconnectError { error in
+                guard let error else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let nsError = error as NSError
+                continuation.resume(returning: "\(nsError.domain) \(nsError.code) — \(nsError.localizedDescription)")
+            }
+        }
     }
 
     var needsConfigurationUpdate: Bool {
@@ -383,14 +428,10 @@ final class BuiltInTunnelManager {
                 if tunnel.connection.status == .connected
                     || tunnel.connection.status == .connecting
                     || tunnel.connection.status == .reasserting
+                    || tunnel.connection.status == .disconnecting
                 {
                     tunnel.connection.stopVPNTunnel()
-                    for _ in 0..<16 {
-                        if tunnel.connection.status == .disconnected || tunnel.connection.status == .invalid {
-                            break
-                        }
-                        try? await Task.sleep(for: .milliseconds(150))
-                    }
+                    await waitForTeardown(of: tunnel)
                 }
                 let configuration = NETunnelProviderProtocol()
                 configuration.providerBundleIdentifier = providerBundleIdentifier
@@ -415,7 +456,20 @@ final class BuiltInTunnelManager {
             }
             guard !Task.isCancelled, currentStartID == startID else { return }
 
-            if tunnel.connection.status != .connected && tunnel.connection.status != .connecting {
+            // Cleanly settle any in-flight teardown or wedged connecting state before
+            // issuing a fresh startVPNTunnel() request.
+            switch tunnel.connection.status {
+            case .disconnecting:
+                await waitForTeardown(of: tunnel)
+            case .connecting, .reasserting:
+                tunnel.connection.stopVPNTunnel()
+                await waitForTeardown(of: tunnel)
+            default:
+                break
+            }
+            guard !Task.isCancelled, currentStartID == startID else { return }
+
+            if tunnel.connection.status != .connected {
                 try tunnel.connection.startVPNTunnel(options: [
                     "localAddress": localAddress as NSString
                 ])

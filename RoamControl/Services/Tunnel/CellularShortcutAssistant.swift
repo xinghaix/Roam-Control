@@ -160,13 +160,19 @@ enum CellularShortcutURLBuilder: Sendable {
 /// and Plan B (optional auto-restore via Shortcuts).
 enum CellularFlowAccelerationPolicy: Sendable {
     /// Starts the fresh built-in VPN immediately when cellular drops while the app is `.active`,
-    /// `.inactive` (e.g. Control Center pulled down over Roam Control), or holding a short-lived
-    /// background assertion (e.g. while toggling inside Settings or Apple Shortcuts).
+    /// or while Control Center overlays the app (`.inactive`) if the VPN profile is already saved.
+    /// Never starts `NEVPNConnection` while `.background` (for example while Apple Shortcuts or
+    /// Settings is in the foreground), because iOS `nesessionmanager` can stall background
+    /// `startVPNTunnel()` calls and leave the tunnel wedged in `.connecting`.
     static func shouldStartFreshTunnelOnCellularDrop(
-        isBackground: Bool,
-        hasBackgroundAssertion: Bool
+        isAppActive: Bool,
+        isAppInactive: Bool,
+        needsVPNConfigurationSave: Bool
     ) -> Bool {
-        !isBackground || hasBackgroundAssertion
+        if isAppActive {
+            return true
+        }
+        return isAppInactive && !needsVPNConfigurationSave
     }
 
     /// Automatically closes the "Turn Mobile Data Back On" guidance once cellular data returns.

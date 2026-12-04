@@ -4,10 +4,12 @@ import UIKit
 struct ConnectionHealthView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @State private var diagnostics = ConnectionDiagnosticsCoordinator()
     @State private var isShowingDeviceSetup = false
     @State private var isShowingDiagnosticsReview = false
     @State private var didCopyDiagnostics = false
+    @State private var pendingCheckAfterCellularOff = false
 
     private var tunnel: BuiltInTunnelManager {
         appModel.deviceSession.builtInTunnel
@@ -41,7 +43,28 @@ struct ConnectionHealthView: View {
                 newScenario != .cellularOnly,
                 newScenario != .checking
             else { return }
+            if scenePhase == .background {
+                pendingCheckAfterCellularOff = true
+                return
+            }
+            pendingCheckAfterCellularOff = false
             Task { await runConnectionCheck(restartBuiltInFirst: true) }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard
+                newPhase == .active,
+                pendingCheckAfterCellularOff,
+                appModel.deviceSession.currentTunnelProvider.isBuiltIn,
+                diagnostics.state != .running,
+                !appModel.deviceSession.isBusy
+            else { return }
+            let scenario = appModel.deviceSession.networkScenario
+            guard scenario != .cellularOnly, scenario != .checking else { return }
+            pendingCheckAfterCellularOff = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                await runConnectionCheck(restartBuiltInFirst: true)
+            }
         }
         .onDisappear {
             diagnostics.cancel()
