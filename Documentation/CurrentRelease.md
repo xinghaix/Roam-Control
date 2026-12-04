@@ -1,19 +1,19 @@
-# Roam Control 0.9.15 (Build 114)
+# Roam Control 0.9.15-1 (Build 115)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.15 (Build 114)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.15-1 (Build 115)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.15` (Build 114)** was built on **4 December 2026** (`2026-12-04T05:42:41Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the bundled Apple-signed `Roam Cellular Toggle.shortcut`.
+**Roam Control `0.9.15-1` (Build 115)** was built on **4 December 2026** (`2026-12-04T10:03:54Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-1.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the updated iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.15`
-- **Version / Build:** `0.9.15` (`CFBundleShortVersionString` `0.9.15`, `Build 114`)
-- **Package:** `RoamControl-0.9.15.ipa`
-- **Build timestamp:** `2026-12-04T05:42:41Z`
-- **SHA-256:** `26f75e43133d5187847f5fc2e2c481121d1edaefd87572c53492ad8ef67b0b1c`
-- **Download:** [GitHub Releases (`v0.9.15`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15)
+- **Release tag:** `v0.9.15-1`
+- **Version / Build:** `0.9.15-1` (`CFBundleShortVersionString` `0.9.15.1`, `Build 115`)
+- **Package:** `RoamControl-0.9.15-1.ipa`
+- **Build timestamp:** `2026-12-04T10:03:54Z`
+- **SHA-256:** `a259929f3d0e7bee8ee5bf52584005837d5a934d2ed05f20224947d427577848`
+- **Download:** [GitHub Releases (`v0.9.15-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-1)
 
 ## Highlights
 

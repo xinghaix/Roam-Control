@@ -2,6 +2,22 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.15-1 (Build 115)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-1`).
+
+- Created: 4 December 2026 (`2026-12-04T10:03:54Z`)
+- Package: `RoamControl-0.9.15-1.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex` + updated `Roam Cellular Toggle.shortcut`)
+- Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `a259929f3d0e7bee8ee5bf52584005837d5a934d2ed05f20224947d427577848`
+- Scope:
+  - Fixed iOS 18+/26+ Apple Shortcuts `If` condition type coercion in the bundled `Roam Cellular Toggle.shortcut` (`scripts/build-cellular-shortcut.py`) by prepending a `Text` (`is.workflow.actions.gettext`) action coercing Shortcut Input to `WFStringContentItem` and encoding both conditionals in Apple's modern `WFConditions` (`WFContentPredicateTableTemplate`) with `WFCoercionVariableAggrandizement`, eliminating red `"is"` operator errors (*"Please choose a value for each of the parameters in this action"*).
+  - Removed unneeded `NCWidget`/`WatchKit` workflow types, re-signed with `shortcuts sign --mode anyone`, added a live `WorkflowKit` regression assertion in `scripts/test-builtin-tunnel.py`, and packaged as `0.9.15-1` (`CFBundleShortVersionString` `0.9.15.1`, `Build 115`).
+- Validation: `3,861/3,861` Swift 6 domain engine unit tests (`test-engines.swift` with `-warnings-as-errors`), all 8 Python verification scripts (including live `WorkflowKit` shortcut check and `--app-bundle`), clean iOS Device Release archive build, ZIP/metadata/plist/Mach-O `arm64`/signed-shortcut `AEA1` IPA verification.
+
 ## 0.9.15 (Build 114)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.15`).

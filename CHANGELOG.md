@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15 (Build 114)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15-1 (Build 115)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.15-1 (Build 115)
+
+Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-1`). Released 4 December 2026.
+
+### Bundled Cellular Shortcut Type-Coercion Fix (iOS 18+/26+)
+
+- **Fix `If` condition text coercion in `Roam Cellular Toggle.shortcut` (`scripts/build-cellular-shortcut.py`)**: prepends an explicit `Text` (`is.workflow.actions.gettext`) action coercing Shortcut Input to `WFStringContentItem` and encodes both conditionals using Apple's modern `WFConditions` (`WFContentPredicateTableTemplate`) with `WFCoercionVariableAggrandizement`. Resolves iOS Shortcuts marking `"is"` red and failing with *"Please choose a value for each of the parameters in this action"* when evaluating un-coerced `ExtensionInput`.
+- **Clean shortcut metadata & live `WorkflowKit` regression check**: removes unneeded `NCWidget`/`WatchKit` workflow types, re-signs with `shortcuts sign --mode anyone`, and adds a live `WorkflowKit` verification in `scripts/test-builtin-tunnel.py` confirming `WFTextInputParameter` (`"off"` / `"on"`) is exposed on both conditionals.
+
+### Release Artifact (`v0.9.15-1`)
+
+- IPA: `RoamControl-0.9.15-1.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex` and fixed `Roam Cellular Toggle.shortcut`; supports iOS 26.0+)
+- Standalone signed shortcut: `Roam Cellular Toggle.shortcut` (SHA-256 `1460808eb1a910320bfe92c893f661b62788c94f68fbb83a109abc4400757d2c`)
+- Build timestamp: `2026-12-04T10:03:54Z`
+- SHA-256: `a259929f3d0e7bee8ee5bf52584005837d5a934d2ed05f20224947d427577848`
+- [GitHub release (`v0.9.15-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-1)
 
 ## 0.9.15 (Build 114)
 

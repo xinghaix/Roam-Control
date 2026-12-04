@@ -9,18 +9,18 @@
 </p>
 
 <p align="center">
-  <strong>Current release:</strong> 0.9.15 (Build 114) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 26+
+  <strong>Current release:</strong> 0.9.15-1 (Build 115) · <strong>VPN:</strong> Built-in PacketTunnel &amp; Third-Party Proxy Modes · <strong>Languages:</strong> 10 · <strong>Requires:</strong> iOS 26+
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-26%2B-blue" alt="iOS 26+">
   <img src="https://img.shields.io/badge/UI-SwiftUI-orange" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Release-0.9.15%20Build%20114-brightgreen" alt="Release 0.9.15 Build 114">
+  <img src="https://img.shields.io/badge/Release-0.9.15--1%20Build%20115-brightgreen" alt="Release 0.9.15-1 Build 115">
   <img src="https://img.shields.io/badge/Telemetry-Zero-success" alt="Zero Telemetry">
   <img src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0">
 </p>
 
-Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.15` (Build 114)** accelerates 4G/5G cellular-only startup with zero-config single-swipe Control Center completion (connecting immediately while Control Center is open, ready vibration/banner alerts, and auto-dismiss upon cellular reconnect) plus an Apple Shortcuts one-tap loop with a bundled Apple-signed `Roam Cellular Toggle.shortcut`, opt-in auto-restore, and safe round-trip verification — alongside active effective location switching, opt-in **Random Location Range** (`1`–`1000 m`), multi-stop Apple Maps routing, High-Speed & natural speed variation modes, GPX `<time>` pacing, Mainland China & HK/Macau GCJ-02 correction, **iOS 26.0+ compatibility**, Built-in & third-party proxy VPN modes, 10 interface languages, and **100% telemetry removal**.
+Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app for location-based development, quality assurance and responsible personal testing on an iPhone you own and control. **Release `0.9.15-1` (Build 115)** accelerates 4G/5G cellular-only startup with zero-config single-swipe Control Center completion (connecting immediately while Control Center is open, ready vibration/banner alerts, and auto-dismiss upon cellular reconnect) plus an Apple Shortcuts one-tap loop with an iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`, opt-in auto-restore, and safe round-trip verification — alongside active effective location switching, opt-in **Random Location Range** (`1`–`1000 m`), multi-stop Apple Maps routing, High-Speed & natural speed variation modes, GPX `<time>` pacing, Mainland China & HK/Macau GCJ-02 correction, **iOS 26.0+ compatibility**, Built-in & third-party proxy VPN modes, 10 interface languages, and **100% telemetry removal**.
 
 ## Screenshots
 
@@ -55,15 +55,15 @@ Roam Control (`xinghaix/Roam-Control`) is a source-available SwiftUI & Rust app 
 - **100% local & zero telemetry**: no TelemetryDeck, no self-hosted analytics servers, no install-country pings, and offline-only reviewable diagnostics.
 - **Accessibility & Glass UI**: 11-section Settings, liquid-glass cards, Dynamic Type, VoiceOver, and Reduce Motion support.
 
-## Install Roam Control (`0.9.15` · Build 114)
+## Install Roam Control (`0.9.15-1` · Build 115)
 
-Download the unsigned Release IPA from [GitHub Releases (`v0.9.15`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
+Download the unsigned Release IPA from [GitHub Releases (`v0.9.15-1`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-1) and sign it with SideStore, LiveContainer, or build directly from source in Xcode:
 
-- **Artifact:** `RoamControl-0.9.15.ipa`
-- **Version / Build:** `0.9.15` (`Build 114`, release tag `v0.9.15`)
-- **SHA-256:** `26f75e43133d5187847f5fc2e2c481121d1edaefd87572c53492ad8ef67b0b1c`
+- **Artifact:** `RoamControl-0.9.15-1.ipa`
+- **Version / Build:** `0.9.15-1` (`CFBundleShortVersionString` `0.9.15.1`, `Build 115`, release tag `v0.9.15-1`)
+- **SHA-256:** `a259929f3d0e7bee8ee5bf52584005837d5a934d2ed05f20224947d427577848`
 
-> **Current release details:** [0.9.15 (Build 114)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
+> **Current release details:** [0.9.15-1 (Build 115)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
 
 You will need:
 
