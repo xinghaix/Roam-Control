@@ -6,7 +6,11 @@ struct LocationSelectionCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let location: LocationTarget?
+    let activeAnchorTarget: LocationTarget?
     let activeDisplayTarget: LocationTarget?
+    let activeRandomizationSample: RandomizedCoordinateSample?
+    let isRandomizationEnabled: Bool
+    let configuredRandomRadiusMetres: Int
     let isFavourite: Bool
     let isPaired: Bool
     let sessionPhase: DeviceSessionPhase
@@ -30,6 +34,8 @@ struct LocationSelectionCard: View {
     let onOpenJoystick: () -> Void
     let onStart: () -> Void
     let onStop: () -> Void
+    var onSwitchToActiveLocation: (() -> Void)? = nil
+    var onRerollRandomLocation: (() -> Void)? = nil
     var onChangeCompatibilityMode: ((LocationCompatibilityMode) -> Void)? = nil
     var onToggleManualCoordinateDatum: (() -> Void)? = nil
     var onOpenPairingSetup: (() -> Void)? = nil
@@ -77,6 +83,10 @@ struct LocationSelectionCard: View {
                         coordinateCorrectionBadge
                     }
 
+                    if showsRandomizationBadge {
+                        randomizationBadge
+                    }
+
                     Button(action: primaryAction) {
                         HStack(spacing: 8) {
                             if isWorking {
@@ -107,12 +117,21 @@ struct LocationSelectionCard: View {
                     }
 
                     if isActive && !isShowingActiveTarget {
-                        Button("Stop & Restore", role: .destructive) {
-                            isConfirmingStop = true
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(spacing: 8) {
+                                if let onSwitchToActiveLocation {
+                                    switchToActiveLocationButton(action: onSwitchToActiveLocation)
+                                }
+                                stopAndRestoreSecondaryButton
+                            }
+                        } else {
+                            HStack(spacing: 8) {
+                                if let onSwitchToActiveLocation {
+                                    switchToActiveLocationButton(action: onSwitchToActiveLocation)
+                                }
+                                stopAndRestoreSecondaryButton
+                            }
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
-                        .frame(maxWidth: .infinity)
                     }
 
                     Text(statusMessage)
@@ -123,6 +142,10 @@ struct LocationSelectionCard: View {
                 }
             } else {
                 emptySelectionHeader
+
+                if isActive, let onSwitchToActiveLocation {
+                    switchToActiveLocationButton(action: onSwitchToActiveLocation)
+                }
 
                 if canOpenRouteTools {
                     routePlanningDrawer(hasSelectedLocation: false)
@@ -158,7 +181,8 @@ struct LocationSelectionCard: View {
     }
 
     private func collapsedLocationBar(for location: LocationTarget) -> some View {
-        HStack(spacing: 10) {
+        let displayCoordinate = displayedCoordinate(for: location)
+        return HStack(spacing: 10) {
             Image(systemName: isShowingActiveTarget ? "location.fill" : "mappin.and.ellipse")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(isShowingActiveTarget ? .green : .blue)
@@ -171,8 +195,8 @@ struct LocationSelectionCard: View {
 
                 Text(
                     BiDiIsolation.isolateCoordinate(
-                        latitude: location.latitude,
-                        longitude: location.longitude
+                        latitude: displayCoordinate.latitude,
+                        longitude: displayCoordinate.longitude
                     )
                 )
                 .font(.caption2)
@@ -195,6 +219,16 @@ struct LocationSelectionCard: View {
                 .tint(.red)
                 .clipShape(Circle())
                 .accessibilityLabel("Stop and restore real location")
+            } else if isActive, let onSwitchToActiveLocation {
+                Button(action: onSwitchToActiveLocation) {
+                    Image(systemName: "location.fill")
+                        .font(.caption.weight(.bold))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .clipShape(Circle())
+                .accessibilityLabel("Switch to active location")
             }
 
             Button {
@@ -263,10 +297,11 @@ struct LocationSelectionCard: View {
                 }
 
                 HStack(spacing: 8) {
+                    let displayCoordinate = displayedCoordinate(for: location)
                     Text(
                         BiDiIsolation.isolateCoordinate(
-                            latitude: location.latitude,
-                            longitude: location.longitude
+                            latitude: displayCoordinate.latitude,
+                            longitude: displayCoordinate.longitude
                         )
                     )
                     .font(.caption2)
@@ -344,6 +379,98 @@ struct LocationSelectionCard: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .roamGlassSubcard(cornerRadius: 12, tint: .blue)
+    }
+
+    @ViewBuilder
+    private var randomizationBadge: some View {
+        if isShowingActiveTarget, let sample = activeRandomizationSample {
+            let appliedRadius = Int(sample.appliedRadiusMetres.rounded())
+            let formattedOffset = formattedOffsetMetres(sample.offsetDistanceMetres)
+            HStack(spacing: 8) {
+                Image(systemName: "circle.dashed")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
+                    .accessibilityHidden(true)
+
+                Text(
+                    AppLocalization.format(
+                        "Random range %lld m · Offset %@ m",
+                        appliedRadius,
+                        BiDiIsolation.isolateLTR(formattedOffset)
+                    )
+                )
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
+                if isRandomizationEnabled, let onRerollRandomLocation {
+                    Button(action: onRerollRandomLocation) {
+                        Label("Re-roll", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.green)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.green.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Generate a new random location within range")
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 12, tint: .green)
+        } else if !isShowingActiveTarget && isRandomizationEnabled {
+            HStack(spacing: 8) {
+                Image(systemName: "circle.dashed")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
+                    .accessibilityHidden(true)
+
+                Text(
+                    AppLocalization.format(
+                        "Random range %lld m will apply",
+                        configuredRandomRadiusMetres
+                    )
+                )
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .roamGlassSubcard(cornerRadius: 12, tint: .green)
+        }
+    }
+
+    private func switchToActiveLocationButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label("Current Location", systemImage: "location.fill")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(.green)
+        .controlSize(.regular)
+        .accessibilityLabel("Switch to active location")
+    }
+
+    private var stopAndRestoreSecondaryButton: some View {
+        Button("Stop & Restore", role: .destructive) {
+            isConfirmingStop = true
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -693,11 +820,33 @@ struct LocationSelectionCard: View {
         }
     }
 
+    private func displayedCoordinate(for location: LocationTarget) -> (latitude: Double, longitude: Double) {
+        if isShowingActiveTarget, let activeDisplayTarget {
+            return (activeDisplayTarget.latitude, activeDisplayTarget.longitude)
+        }
+        return (location.latitude, location.longitude)
+    }
+
+    private func formattedOffsetMetres(_ metres: Double) -> String {
+        let clamped = (metres.isFinite && metres >= 0) ? metres : 0
+        if clamped < 100 {
+            return String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), clamped)
+        }
+        return String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), clamped.rounded())
+    }
+
     private var showsCoordinateCorrectionBadge: Bool {
         if isShowingActiveTarget {
             return isCoordinateCorrectionActive
         }
         return willApplyCoordinateCorrection
+    }
+
+    private var showsRandomizationBadge: Bool {
+        if isShowingActiveTarget {
+            return activeRandomizationSample != nil
+        }
+        return isRandomizationEnabled
     }
 
     private var isActive: Bool {
@@ -708,6 +857,9 @@ struct LocationSelectionCard: View {
     private var isShowingActiveTarget: Bool {
         guard let location else { return false }
         if case .active(let activeDeviceTarget) = sessionPhase {
+            if let activeAnchorTarget, location.id == activeAnchorTarget.id {
+                return true
+            }
             let referenceTarget = activeDisplayTarget ?? activeDeviceTarget
             return location.id == referenceTarget.id
         }

@@ -267,9 +267,29 @@ struct HomeView: View {
             )
 
             switch newPhase {
-            case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .active, .stopping:
+            case .startingTunnel, .discovering, .verifyingTunnel, .connecting, .stopping:
                 shouldRefreshRealLocationWhenActive = false
                 mapModel.invalidateRealLocationCache()
+            case .active:
+                shouldRefreshRealLocationWhenActive = false
+                mapModel.invalidateRealLocationCache()
+                let wasActive: Bool
+                if case .active = oldPhase {
+                    wasActive = true
+                } else {
+                    wasActive = false
+                }
+                if !wasActive,
+                   !walkingSimulation.locksDestination,
+                   !joystickController.isActive,
+                   let effective = appModel.activeDisplayTarget,
+                   let sample = appModel.activeRandomizationSample
+                {
+                    focusFixedSimulatedLocation(
+                        at: effective.coordinate,
+                        randomRadiusMetres: sample.appliedRadiusMetres
+                    )
+                }
             case .idle:
                 mapModel.stopFollowingSimulatedLocation()
                 if oldPhase == .stopping, shouldClearLocationAfterRestoration {
@@ -503,13 +523,61 @@ struct HomeView: View {
                             UserAnnotation()
                         }
 
+                        // Active fixed-location randomization range circle & effective beacon
+                        if isFixedLocationSessionActive {
+                            if let activeRandom = appModel.activeRandomizationSample {
+                                MapCircle(
+                                    center: activeRandom.anchorCoordinate,
+                                    radius: activeRandom.appliedRadiusMetres
+                                )
+                                .foregroundStyle(.green.opacity(0.14))
+                                .stroke(
+                                    .green.opacity(0.75),
+                                    style: StrokeStyle(lineWidth: 1.8, dash: [6, 4])
+                                )
+
+                                if activeRandom.offsetDistanceMetres >= 0.5 {
+                                    Annotation(
+                                        appModel.activeAnchorTarget?.name ?? "",
+                                        coordinate: activeRandom.anchorCoordinate
+                                    ) {
+                                        RandomAnchorCenterDot()
+                                    }
+                                    .annotationTitles(.hidden)
+                                }
+                            }
+
+                            if let activeEffective = appModel.activeDisplayTarget {
+                                Annotation(activeEffective.name, coordinate: activeEffective.coordinate) {
+                                    ActiveSimulatedLocationBeacon()
+                                }
+                            }
+                        }
+
                         if let target = mapModel.selectedLocation,
                            walkingRoutePlanner.plannedRoute == nil,
                            !walkingRoutePlanner.isDrawingManualRoute,
                            !joystickController.isActive
                         {
-                            Marker(target.name, coordinate: target.coordinate)
-                                .tint(.blue)
+                            let isRepresentingActiveFixed = isFixedLocationSessionActive
+                                && appModel.matchesActiveTarget(target)
+
+                            if !isRepresentingActiveFixed {
+                                if appModel.locationRandomization.isEnabled {
+                                    MapCircle(
+                                        center: target.coordinate,
+                                        radius: appModel.locationRandomization.radiusMetres
+                                    )
+                                    .foregroundStyle(.blue.opacity(0.12))
+                                    .stroke(
+                                        .blue.opacity(0.65),
+                                        style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
+                                    )
+                                }
+
+                                Marker(target.name, coordinate: target.coordinate)
+                                    .tint(.blue)
+                            }
                         }
 
                         // Smoothly interpolated moving marker for Route or Joystick
@@ -800,9 +868,9 @@ struct HomeView: View {
                     .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                 }
 
-                if let activeSimulatedCoordinate = activeSimulatedFollowCoordinate {
+                if let movingCoordinate = activeMovingFollowCoordinate {
                     Button {
-                        resumeFollowingSimulatedLocation(at: activeSimulatedCoordinate)
+                        resumeFollowingSimulatedLocation(at: movingCoordinate)
                     } label: {
                         Image(systemName: mapModel.isFollowingSimulatedLocation ? "location.fill" : "location")
                             .font(.body.weight(.semibold))
@@ -819,6 +887,21 @@ struct HomeView: View {
                             ? "Following simulated location"
                             : "Follow simulated location"
                     )
+                } else if isLocationSessionActive, appModel.activeDisplayTarget != nil {
+                    Button {
+                        switchToCurrentEffectiveLocation()
+                    } label: {
+                        Image(systemName: "location.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .roamGlassCircle(
+                                size: 44,
+                                tint: .green,
+                                interactive: true
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Switch to active location")
                 } else if canRequestRealLocation {
                     Button {
                         showCurrentLocationNorthUp()
@@ -977,7 +1060,11 @@ struct HomeView: View {
         } else {
             LocationSelectionCard(
                 location: mapModel.selectedLocation,
+                activeAnchorTarget: appModel.activeAnchorTarget,
                 activeDisplayTarget: appModel.activeDisplayTarget,
+                activeRandomizationSample: appModel.activeRandomizationSample,
+                isRandomizationEnabled: appModel.locationRandomization.isEnabled,
+                configuredRandomRadiusMetres: appModel.locationRandomization.wholeMetresRadius,
                 isFavourite: mapModel.selectedLocation.map(appModel.isFavourite) ?? false,
                 isPaired: isPaired,
                 sessionPhase: appModel.deviceSession.phase,
@@ -1023,13 +1110,25 @@ struct HomeView: View {
                     guard let target = mapModel.selectedLocation else { return }
                     shouldRefreshRealLocationWhenActive = false
                     mapModel.show(target)
-                    Task { await appModel.startLocationSession(at: target) }
+                    Task {
+                        await appModel.startLocationSession(at: target)
+                        if let effective = appModel.activeDisplayTarget,
+                           let sample = appModel.activeRandomizationSample
+                        {
+                            focusFixedSimulatedLocation(
+                                at: effective.coordinate,
+                                randomRadiusMetres: sample.appliedRadiusMetres
+                            )
+                        }
+                    }
                 },
                 onStop: {
                     shouldClearLocationAfterRestoration = true
                     mapModel.stopFollowingSimulatedLocation()
                     appModel.stopLocationSession()
                 },
+                onSwitchToActiveLocation: switchToCurrentEffectiveLocation,
+                onRerollRandomLocation: rerollActiveRandomLocation,
                 onChangeCompatibilityMode: { mode in
                     appModel.setLocationCompatibilityMode(mode)
                 },
@@ -1039,8 +1138,8 @@ struct HomeView: View {
                         current.coordinateSource == .manualCoordinates ? .mapSelection : .manualCoordinates
                     let updated = current.withCoordinateSource(toggledSource)
                     mapModel.selectedLocation = updated
-                    if isLocationSessionActive, appModel.activeDisplayTarget?.id == current.id {
-                        _ = appModel.updateSimulatedLocation(updated, recordHistory: false)
+                    if isLocationSessionActive, appModel.matchesActiveTarget(current) {
+                        _ = appModel.updateActiveCoordinateSource(toggledSource)
                     }
                 },
                 onOpenPairingSetup: {
@@ -1256,6 +1355,53 @@ struct HomeView: View {
         }
     }
 
+    private func focusFixedSimulatedLocation(
+        at coordinate: CLLocationCoordinate2D,
+        randomRadiusMetres: Double?
+    ) {
+        if reduceMotion {
+            mapModel.focusFixedSimulatedLocation(
+                at: coordinate,
+                randomRadiusMetres: randomRadiusMetres
+            )
+        } else {
+            withAnimation(.easeInOut(duration: 0.35)) {
+                mapModel.focusFixedSimulatedLocation(
+                    at: coordinate,
+                    randomRadiusMetres: randomRadiusMetres
+                )
+            }
+        }
+    }
+
+    private func switchToCurrentEffectiveLocation() {
+        guard isLocationSessionActive, let activeEffective = appModel.activeDisplayTarget else {
+            showCurrentLocationNorthUp()
+            return
+        }
+
+        if !walkingRoutePlanner.isDrawingManualRoute && walkingRoutePlanner.plannedRoute == nil {
+            mapModel.selectedLocation = appModel.activeAnchorTarget ?? activeEffective
+            mapModel.clearSearch()
+        }
+
+        focusFixedSimulatedLocation(
+            at: activeEffective.coordinate,
+            randomRadiusMetres: appModel.activeRandomizationSample?.appliedRadiusMetres
+        )
+    }
+
+    private func rerollActiveRandomLocation() {
+        let result = appModel.rerollActiveFixedLocation()
+        guard result == .updated,
+              let effective = appModel.activeDisplayTarget
+        else { return }
+        focusFixedSimulatedLocation(
+            at: effective.coordinate,
+            randomRadiusMetres: appModel.activeRandomizationSample?.appliedRadiusMetres
+        )
+    }
+
     private func resetMapHeading() {
         if reduceMotion {
             mapModel.resetHeadingToNorth()
@@ -1469,17 +1615,22 @@ struct HomeView: View {
         return nil
     }
 
-    private var activeSimulatedFollowCoordinate: CLLocationCoordinate2D? {
+    private var activeMovingFollowCoordinate: CLLocationCoordinate2D? {
         if joystickController.isActive, let coord = joystickController.currentCoordinate {
             return coord
         }
         if walkingSimulation.locksDestination, let coord = walkingSimulation.currentCoordinate {
             return coord
         }
-        if isLocationSessionActive, let activeTarget = appModel.activeDisplayTarget {
-            return activeTarget.coordinate
-        }
         return nil
+    }
+
+    private var isFixedLocationSessionActive: Bool {
+        isLocationSessionActive
+            && !joystickController.isActive
+            && !walkingSimulation.locksDestination
+            && walkingRoutePlanner.plannedRoute == nil
+            && !walkingRoutePlanner.isDrawingManualRoute
     }
 
     private var activeTransientErrorMessage: String? {
@@ -1580,6 +1731,43 @@ struct HomeView: View {
 }
 
 // MARK: - Map Annotations & Controls
+
+private struct ActiveSimulatedLocationBeacon: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.green.opacity(0.24))
+                .frame(width: 42, height: 42)
+
+            Circle()
+                .fill(Color.green)
+                .frame(width: 28, height: 28)
+                .overlay {
+                    Circle()
+                        .strokeBorder(.white, lineWidth: 2.5)
+                }
+                .overlay {
+                    Image(systemName: "location.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+        }
+    }
+}
+
+private struct RandomAnchorCenterDot: View {
+    var body: some View {
+        Circle()
+            .fill(.white)
+            .frame(width: 10, height: 10)
+            .overlay {
+                Circle()
+                    .strokeBorder(.green, lineWidth: 2)
+            }
+            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+    }
+}
 
 private struct MovingSimulationBeacon: View {
     let symbol: String

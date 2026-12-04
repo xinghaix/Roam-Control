@@ -72,6 +72,16 @@ struct LocationTarget: Codable, Hashable, Identifiable, Sendable {
         )
     }
 
+    func withCoordinate(_ newCoordinate: CLLocationCoordinate2D) -> LocationTarget {
+        LocationTarget(
+            name: name,
+            subtitle: subtitle,
+            latitude: newCoordinate.latitude,
+            longitude: newCoordinate.longitude,
+            coordinateSource: coordinateSource
+        )
+    }
+
     var backupLocation: BackupLocation {
         BackupLocation(
             name: name,

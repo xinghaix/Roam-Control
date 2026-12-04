@@ -13,6 +13,7 @@ struct BackupRestoreSummary: Equatable, Sendable {
     let routeUnit: RouteUnitPreference
     let locationCompatibilityMode: LocationCompatibilityMode
     let movementSpeeds: MovementSpeedPreferences
+    let locationRandomization: LocationRandomizationPreferences
     let appLanguage: AppLanguage
 }
 
@@ -28,6 +29,7 @@ final class AppModel {
     private static let routeUnitKey = "routeUnitPreference"
     private static let locationCompatibilityModeKey = "locationCompatibilityMode"
     private static let movementSpeedsKey = "movementSpeedPreferences"
+    private static let locationRandomizationKey = "locationRandomizationPreferences"
     private static let appLanguageKey = "appLanguagePreference"
     private static let activeSessionRecoveryKey = "activeSessionRecovery"
 
@@ -38,8 +40,10 @@ final class AppModel {
     private(set) var connectionState: ConnectionState = .notConfigured
     private(set) var pairingStatus: PairingStatus = .checking
     private(set) var selectedTarget: LocationTarget?
+    private(set) var activeAnchorTarget: LocationTarget?
     private(set) var activeDisplayTarget: LocationTarget?
     private(set) var activeDeviceTarget: LocationTarget?
+    private(set) var activeRandomizationSample: RandomizedCoordinateSample?
     private(set) var favouriteLocations: [LocationTarget]
     private(set) var hasSeenFavouriteReorderHint: Bool
     private(set) var locationHistory: [LocationTarget]
@@ -48,6 +52,7 @@ final class AppModel {
     private(set) var routeUnit: RouteUnitPreference
     private(set) var locationCompatibilityMode: LocationCompatibilityMode
     private(set) var movementSpeeds: MovementSpeedPreferences
+    private(set) var locationRandomization: LocationRandomizationPreferences
     private(set) var appLanguage: AppLanguage
     private(set) var interruptedSession: SessionRecoveryRecord?
     private(set) var isRestoringInterruptedSession = false
@@ -55,8 +60,10 @@ final class AppModel {
 
     private var activeSessionRecovery: SessionRecoveryRecord?
     private var lastRecoverySaveDate: Date?
+    private var pendingAnchorTarget: LocationTarget?
     private var pendingDisplayTarget: LocationTarget?
     private var pendingDeviceTarget: LocationTarget?
+    private var pendingRandomizationSample: RandomizedCoordinateSample?
     private var restorationReachedActiveSession = false
     private var restorationWasCancelled = false
     private var isStoppingLocationSessionForRestoration = false
@@ -93,6 +100,7 @@ final class AppModel {
             rawValue: preferences.string(forKey: Self.locationCompatibilityModeKey) ?? ""
         ) ?? .automatic
         self.movementSpeeds = Self.movementSpeeds(in: preferences)
+        self.locationRandomization = Self.locationRandomization(in: preferences)
         let initialLanguage = AppLanguage(
             rawValue: preferences.string(forKey: Self.appLanguageKey) ?? ""
         ) ?? .system
@@ -120,6 +128,16 @@ final class AppModel {
         guard let activeDisplayTarget, let activeDeviceTarget else { return false }
         return activeDisplayTarget.latitude != activeDeviceTarget.latitude
             || activeDisplayTarget.longitude != activeDeviceTarget.longitude
+    }
+
+    func matchesActiveTarget(_ target: LocationTarget) -> Bool {
+        if let activeDisplayTarget, activeDisplayTarget.id == target.id {
+            return true
+        }
+        if let activeAnchorTarget, activeAnchorTarget.id == target.id {
+            return true
+        }
+        return false
     }
 
     var usesMainlandMapProvider: Bool {
@@ -260,8 +278,47 @@ final class AppModel {
         preferences.set(mode.rawValue, forKey: Self.locationCompatibilityModeKey)
 
         if let currentDisplay = activeDisplayTarget, case .active = deviceSession.phase {
-            _ = updateSimulatedLocation(currentDisplay, recordHistory: false)
+            _ = updateSimulatedLocation(
+                currentDisplay,
+                recordHistory: false,
+                anchorTarget: activeAnchorTarget ?? currentDisplay,
+                randomizationSample: activeRandomizationSample
+            )
         }
+    }
+
+    @discardableResult
+    func updateActiveCoordinateSource(_ newSource: CoordinateSource) -> ActiveLocationUpdateResult {
+        guard let currentDisplay = activeDisplayTarget, case .active = deviceSession.phase else {
+            return .unavailable
+        }
+        let updatedDisplay = currentDisplay.withCoordinateSource(newSource)
+        let updatedAnchor = (activeAnchorTarget ?? currentDisplay).withCoordinateSource(newSource)
+        return updateSimulatedLocation(
+            updatedDisplay,
+            recordHistory: false,
+            anchorTarget: updatedAnchor,
+            randomizationSample: activeRandomizationSample
+        )
+    }
+
+    func setLocationRandomization(_ randomization: LocationRandomizationPreferences) {
+        locationRandomization = randomization
+        if let data = try? JSONEncoder().encode(randomization) {
+            preferences.set(data, forKey: Self.locationRandomizationKey)
+        }
+    }
+
+    func setLocationRandomizationEnabled(_ enabled: Bool) {
+        var updated = locationRandomization
+        updated.setEnabled(enabled)
+        setLocationRandomization(updated)
+    }
+
+    func setLocationRandomizationRadiusMetres(_ radiusMetres: Double) {
+        var updated = locationRandomization
+        updated.setRadiusMetres(radiusMetres)
+        setLocationRandomization(updated)
     }
 
     func setMovementSpeeds(_ speeds: MovementSpeedPreferences) {
@@ -298,6 +355,7 @@ final class AppModel {
             routeUnitRawValue: routeUnit.rawValue,
             locationCompatibilityRawValue: locationCompatibilityMode.rawValue,
             movementSpeeds: movementSpeeds,
+            locationRandomization: locationRandomization,
             languageCode: appLanguage.rawValue
         )
         return try BackupCodec.encode(backup)
@@ -323,6 +381,7 @@ final class AppModel {
         setRouteUnit(resolved.summary.routeUnit)
         setLocationCompatibilityMode(resolved.summary.locationCompatibilityMode)
         setMovementSpeeds(resolved.summary.movementSpeeds)
+        setLocationRandomization(resolved.summary.locationRandomization)
         setAppLanguage(resolved.summary.appLanguage)
 
         return resolved.summary
@@ -362,6 +421,7 @@ final class AppModel {
                 Self.routeUnitKey,
                 Self.locationCompatibilityModeKey,
                 Self.movementSpeedsKey,
+                Self.locationRandomizationKey,
                 Self.appLanguageKey,
                 Self.activeSessionRecoveryKey,
             ] {
@@ -370,10 +430,14 @@ final class AppModel {
         }
 
         selectedTarget = nil
+        activeAnchorTarget = nil
         activeDisplayTarget = nil
         activeDeviceTarget = nil
+        activeRandomizationSample = nil
+        pendingAnchorTarget = nil
         pendingDisplayTarget = nil
         pendingDeviceTarget = nil
+        pendingRandomizationSample = nil
         favouriteLocations = []
         hasSeenFavouriteReorderHint = false
         locationHistory = []
@@ -382,6 +446,7 @@ final class AppModel {
         routeUnit = RouteUnitPreference.defaultForLocale(.current)
         locationCompatibilityMode = .automatic
         movementSpeeds = .default
+        locationRandomization = .default
         AppLocalization.setActiveLanguage(.system)
         appLanguage = .system
         interruptedSession = nil
@@ -474,11 +539,44 @@ final class AppModel {
     }
 
     func startLocationSession(at target: LocationTarget) async {
+        let sample = LocationRandomizer.sample(
+            around: target.coordinate,
+            preferences: locationRandomization
+        )
+        let effectiveDisplayTarget = sample.isRandomized
+            ? target.withCoordinate(sample.effectiveCoordinate)
+            : target
         await startLocationSession(
-            at: target,
+            at: effectiveDisplayTarget,
+            anchorTarget: target,
+            randomizationSample: sample.isRandomized ? sample : nil,
             selectedTarget: target,
             historyTarget: target,
-            recovery: .fixed(at: target)
+            recovery: .fixed(at: effectiveDisplayTarget)
+        )
+    }
+
+    @discardableResult
+    func rerollActiveFixedLocation() -> ActiveLocationUpdateResult {
+        guard case .active = deviceSession.phase,
+              locationRandomization.isEnabled,
+              let anchor = activeAnchorTarget ?? activeDisplayTarget
+        else {
+            return .unavailable
+        }
+
+        let sample = LocationRandomizer.sample(
+            around: anchor.coordinate,
+            preferences: locationRandomization
+        )
+        let effectiveDisplayTarget = sample.isRandomized
+            ? anchor.withCoordinate(sample.effectiveCoordinate)
+            : anchor
+        return updateSimulatedLocation(
+            effectiveDisplayTarget,
+            recordHistory: false,
+            anchorTarget: anchor,
+            randomizationSample: sample.isRandomized ? sample : nil
         )
     }
 
@@ -507,6 +605,8 @@ final class AppModel {
     ) async {
         await startLocationSession(
             at: initialTarget,
+            anchorTarget: initialTarget,
+            randomizationSample: nil,
             selectedTarget: destination,
             historyTarget: destination,
             recovery: .route(
@@ -523,6 +623,8 @@ final class AppModel {
     func startJoystickSession(at initialTarget: LocationTarget) async {
         await startLocationSession(
             at: initialTarget,
+            anchorTarget: initialTarget,
+            randomizationSample: nil,
             selectedTarget: initialTarget,
             historyTarget: nil,
             recovery: .joystick(at: initialTarget)
@@ -532,19 +634,26 @@ final class AppModel {
     @discardableResult
     func updateSimulatedLocation(
         _ target: LocationTarget,
-        recordHistory: Bool = false
+        recordHistory: Bool = false,
+        anchorTarget: LocationTarget? = nil,
+        randomizationSample: RandomizedCoordinateSample? = nil
     ) -> ActiveLocationUpdateResult {
+        let resolvedAnchor = anchorTarget ?? target
         let converted = deviceTarget(for: target)
+        pendingAnchorTarget = resolvedAnchor
         pendingDisplayTarget = target
         pendingDeviceTarget = converted
+        pendingRandomizationSample = randomizationSample
 
         let result = deviceSession.updateLocation(converted)
         guard result == .updated else { return result }
 
+        activeAnchorTarget = resolvedAnchor
         activeDisplayTarget = target
         activeDeviceTarget = converted
+        activeRandomizationSample = randomizationSample
         if recordHistory {
-            addToHistory(target)
+            addToHistory(resolvedAnchor)
         }
         persistActiveSessionRecovery(at: target)
         return .updated
@@ -559,6 +668,8 @@ final class AppModel {
 
     private func startLocationSession(
         at displayTarget: LocationTarget,
+        anchorTarget: LocationTarget,
+        randomizationSample: RandomizedCoordinateSample?,
         selectedTarget: LocationTarget,
         historyTarget: LocationTarget?,
         recovery: SessionRecoveryRecord
@@ -570,8 +681,10 @@ final class AppModel {
 
         let convertedDeviceTarget = deviceTarget(for: displayTarget)
         self.selectedTarget = selectedTarget
+        pendingAnchorTarget = anchorTarget
         pendingDisplayTarget = displayTarget
         pendingDeviceTarget = convertedDeviceTarget
+        pendingRandomizationSample = randomizationSample
         dismissInterruptedSessionRecovery()
         activeSessionRecovery = recovery
         lastRecoverySaveDate = nil
@@ -581,8 +694,10 @@ final class AppModel {
 
         switch deviceSession.updateLocation(convertedDeviceTarget) {
         case .updated:
+            activeAnchorTarget = anchorTarget
             activeDisplayTarget = displayTarget
             activeDeviceTarget = convertedDeviceTarget
+            activeRandomizationSample = randomizationSample
             persistActiveSessionRecovery(at: displayTarget, forceSave: true)
             return
         case .failed:
@@ -594,8 +709,10 @@ final class AppModel {
         do {
             guard let pairingRecord = try await pairingService.pairingRecordData() else {
                 activeSessionRecovery = nil
+                pendingAnchorTarget = nil
                 pendingDisplayTarget = nil
                 pendingDeviceTarget = nil
+                pendingRandomizationSample = nil
                 pairingStatus = .notPaired
                 connectionState = .notConfigured
                 return
@@ -603,8 +720,10 @@ final class AppModel {
             deviceSession.start(pairingRecord: pairingRecord, target: convertedDeviceTarget)
         } catch {
             activeSessionRecovery = nil
+            pendingAnchorTarget = nil
             pendingDisplayTarget = nil
             pendingDeviceTarget = nil
+            pendingRandomizationSample = nil
             connectionState = .failed(message: error.localizedDescription)
         }
     }
@@ -623,14 +742,18 @@ final class AppModel {
 
         let restorationDisplayTarget = recovery.lastReportedLocation
         let restorationDeviceTarget = deviceTarget(for: restorationDisplayTarget)
+        pendingAnchorTarget = restorationDisplayTarget
         pendingDisplayTarget = restorationDisplayTarget
         pendingDeviceTarget = restorationDeviceTarget
+        pendingRandomizationSample = nil
 
         do {
             guard let pairingRecord = try await pairingService.pairingRecordData() else {
                 isRestoringInterruptedSession = false
+                pendingAnchorTarget = nil
                 pendingDisplayTarget = nil
                 pendingDeviceTarget = nil
+                pendingRandomizationSample = nil
                 interruptedSessionError = AppLocalization.string("The saved pairing record is unavailable. Pair this iPhone again.")
                 return
             }
@@ -640,8 +763,10 @@ final class AppModel {
             )
         } catch {
             isRestoringInterruptedSession = false
+            pendingAnchorTarget = nil
             pendingDisplayTarget = nil
             pendingDeviceTarget = nil
+            pendingRandomizationSample = nil
             interruptedSessionError = error.localizedDescription
         }
     }
@@ -689,10 +814,14 @@ final class AppModel {
     func removePairingRecord() async {
         onDevicePairing.reset()
         deviceSession.reset()
+        activeAnchorTarget = nil
         activeDisplayTarget = nil
         activeDeviceTarget = nil
+        activeRandomizationSample = nil
+        pendingAnchorTarget = nil
         pendingDisplayTarget = nil
         pendingDeviceTarget = nil
+        pendingRandomizationSample = nil
         clearActiveSessionRecovery()
         do {
             try await pairingService.removeRecord()
@@ -715,10 +844,14 @@ final class AppModel {
         switch phase {
         case .idle:
             isStoppingLocationSessionForRestoration = false
+            activeAnchorTarget = nil
             activeDisplayTarget = nil
             activeDeviceTarget = nil
+            activeRandomizationSample = nil
+            pendingAnchorTarget = nil
             pendingDisplayTarget = nil
             pendingDeviceTarget = nil
+            pendingRandomizationSample = nil
             if isRestoringInterruptedSession {
                 let didRestore = restorationReachedActiveSession && !restorationWasCancelled
                 isRestoringInterruptedSession = false
@@ -740,17 +873,25 @@ final class AppModel {
             connectionState = .active
             isStoppingLocationSessionForRestoration = false
             let resolvedDisplayTarget: LocationTarget
+            let resolvedAnchorTarget: LocationTarget
+            let resolvedRandomization: RandomizedCoordinateSample?
             if
                 let pendingDisplayTarget,
                 let pendingDeviceTarget,
                 pendingDeviceTarget.id == reportedDeviceTarget.id
             {
                 resolvedDisplayTarget = pendingDisplayTarget
+                resolvedAnchorTarget = pendingAnchorTarget ?? pendingDisplayTarget
+                resolvedRandomization = pendingRandomizationSample
             } else {
                 resolvedDisplayTarget = reportedDeviceTarget
+                resolvedAnchorTarget = reportedDeviceTarget
+                resolvedRandomization = nil
             }
+            activeAnchorTarget = resolvedAnchorTarget
             activeDisplayTarget = resolvedDisplayTarget
             activeDeviceTarget = reportedDeviceTarget
+            activeRandomizationSample = resolvedRandomization
 
             if isRestoringInterruptedSession {
                 restorationReachedActiveSession = true
@@ -770,10 +911,14 @@ final class AppModel {
             }
         case .failed(let message):
             let hadActiveSession = activeDisplayTarget != nil
+            activeAnchorTarget = nil
             activeDisplayTarget = nil
             activeDeviceTarget = nil
+            activeRandomizationSample = nil
+            pendingAnchorTarget = nil
             pendingDisplayTarget = nil
             pendingDeviceTarget = nil
+            pendingRandomizationSample = nil
             if PairingFailureClassifier.indicatesInvalidStoredPairing(message) {
                 invalidatePairingAfterRejection(message)
             } else {
@@ -854,6 +999,7 @@ final class AppModel {
         let restoredRouteUnit = backup.resolvedRouteUnit(for: .current)
         let restoredCompatibility = backup.resolvedLocationCompatibility
         let restoredSpeeds = backup.resolvedMovementSpeeds
+        let restoredRandomization = backup.resolvedLocationRandomization
         let restoredLanguage = backup.resolvedLanguage
 
         let summary = BackupRestoreSummary(
@@ -866,6 +1012,7 @@ final class AppModel {
             routeUnit: restoredRouteUnit,
             locationCompatibilityMode: restoredCompatibility,
             movementSpeeds: restoredSpeeds,
+            locationRandomization: restoredRandomization,
             appLanguage: restoredLanguage
         )
         return (restoredFavourites, restoredHistory, summary)
@@ -890,6 +1037,16 @@ final class AppModel {
         guard
             let data = preferences.data(forKey: Self.movementSpeedsKey),
             let decoded = try? JSONDecoder().decode(MovementSpeedPreferences.self, from: data)
+        else {
+            return .default
+        }
+        return decoded
+    }
+
+    private static func locationRandomization(in preferences: UserDefaults) -> LocationRandomizationPreferences {
+        guard
+            let data = preferences.data(forKey: Self.locationRandomizationKey),
+            let decoded = try? JSONDecoder().decode(LocationRandomizationPreferences.self, from: data)
         else {
             return .default
         }

@@ -8,6 +8,7 @@ import MapKit
 //   swiftc -swift-version 6 -parse-as-library \
 //     RoamControl/Services/Location/CoordinateConverter.swift \
 //     RoamControl/Services/Location/PlaceSearchResolver.swift \
+//     RoamControl/Services/Location/LocationRandomizer.swift \
 //     RoamControl/Services/Routing/RouteMovementMode.swift \
 //     RoamControl/Services/Routing/GPXRouteCodec.swift \
 //     RoamControl/Services/Routing/PlannedRoute.swift \
@@ -15,6 +16,7 @@ import MapKit
 //     RoamControl/Services/Backup/BackupArchive.swift \
 //     RoamControl/Services/Formatting/MovementFormatting.swift \
 //     RoamControl/Services/Localization/AppLanguage.swift \
+//     RoamControl/Models/LocationTarget.swift \
 //     scripts/test-engines.swift \
 //     -o /tmp/roam-engine-tests && /tmp/roam-engine-tests
 
@@ -1304,6 +1306,162 @@ struct EngineTestRunner {
                 expectApprox(avgSpeed, 5.0, tolerance: 0.15, "Parsed GPX recovers ~5.0 m/s recorded average speed")
             } else {
                 expect(false, "Timed GPX export and parse round-trip must succeed")
+            }
+        }
+
+        // MARK: 10. LocationRandomizer & Random Range Backup Tests
+
+        runSection("LocationRandomizer: disk sampling, POI preservation, and backup validation") {
+            struct SeededGenerator: RandomNumberGenerator {
+                private var state: UInt64
+                init(seed: UInt64) { self.state = seed }
+                mutating func next() -> UInt64 {
+                    state = state &* 6364136223846793005 &+ 1442695040888963407
+                    return state
+                }
+            }
+
+            // Defaults & clamping
+            let defaults = LocationRandomizationPreferences.default
+            expectEqual(defaults.isEnabled, false, "Randomization defaults to disabled")
+            expectApprox(defaults.radiusMetres, 5.0, tolerance: 1e-9, "Default random radius is 5 m")
+            expectEqual(defaults.wholeMetresRadius, 5, "Default whole metres radius is 5")
+
+            var clampedPrefs = LocationRandomizationPreferences(isEnabled: true, radiusMetres: 0)
+            expectApprox(clampedPrefs.radiusMetres, 1.0, tolerance: 1e-9, "Radius clamps lower bound to 1 m")
+            clampedPrefs.setRadiusMetres(50_000)
+            expectApprox(clampedPrefs.radiusMetres, 1_000.0, tolerance: 1e-9, "Radius clamps upper bound to 1000 m")
+            clampedPrefs.setRadiusMetres(.nan)
+            expectApprox(clampedPrefs.radiusMetres, 5.0, tolerance: 1e-9, "Non-finite radius falls back to 5 m")
+
+            // Disabled returns exact anchor coordinate
+            let anchorPOI = LocationTarget(
+                name: "武汉市和平公园",
+                subtitle: "湖北省武汉市青山区和平大道",
+                latitude: 30.6312,
+                longitude: 114.3749,
+                coordinateSource: .mapSelection
+            )
+            var rng = SeededGenerator(seed: 0x5EED_2026)
+            let disabledSample = LocationRandomizer.sample(
+                around: anchorPOI.coordinate,
+                preferences: .default,
+                using: &rng
+            )
+            expectEqual(disabledSample.isRandomized, false, "Disabled preference produces unrandomized sample")
+            expectEqual(disabledSample.effectiveCoordinate.latitude, anchorPOI.latitude, "Disabled lat unchanged")
+            expectEqual(disabledSample.effectiveCoordinate.longitude, anchorPOI.longitude, "Disabled lon unchanged")
+            expectApprox(disabledSample.offsetDistanceMetres, 0.0, tolerance: 1e-9, "Disabled offset is 0 m")
+
+            // 5 m uniform-disk sampling & POI metadata preservation
+            let fiveMetrePrefs = LocationRandomizationPreferences(isEnabled: true, radiusMetres: 5.0)
+            var withinHalfRadius = 0
+            var quadrants: Set<Int> = []
+            var maxObservedOffset = 0.0
+            let sampleCount = 500
+
+            for _ in 0..<sampleCount {
+                let sample = LocationRandomizer.sample(
+                    around: anchorPOI.coordinate,
+                    preferences: fiveMetrePrefs,
+                    using: &rng
+                )
+                expect(sample.isRandomized, "Enabled sample marks isRandomized")
+                expect(GeodesicMath.isValidCoordinate(sample.effectiveCoordinate), "Sampled coordinate is valid")
+
+                let measured = GeodesicMath.distance(from: anchorPOI.coordinate, to: sample.effectiveCoordinate)
+                expect(measured <= 5.0 + 1e-6, "Sampled offset stays within 5 m radius (got \(measured))")
+                maxObservedOffset = max(maxObservedOffset, measured)
+                if measured <= 2.5 {
+                    withinHalfRadius += 1
+                }
+                let quadrant = Int(sample.offsetBearingDegrees / 90.0) % 4
+                quadrants.insert(quadrant)
+
+                // Effective LocationTarget preserves full POI metadata
+                let effectiveTarget = anchorPOI.withCoordinate(sample.effectiveCoordinate)
+                expectEqual(effectiveTarget.name, anchorPOI.name, "POI name preserved after randomization")
+                expectEqual(effectiveTarget.subtitle, anchorPOI.subtitle, "POI subtitle preserved after randomization")
+                expectEqual(effectiveTarget.coordinateSource, anchorPOI.coordinateSource, "CoordinateSource preserved")
+            }
+
+            let innerFraction = Double(withinHalfRadius) / Double(sampleCount)
+            expect(
+                innerFraction > 0.15 && innerFraction < 0.38,
+                "Uniform disk inner-half area fraction near 0.25 (got \(innerFraction))"
+            )
+            expectEqual(quadrants.count, 4, "Samples span all 4 compass quadrants")
+            expect(maxObservedOffset > 3.5, "Samples reach outer ring of 5 m disk")
+
+            // GCJ-02 -> WGS-84 device coordinate preserves ~5 m bound in Mainland China
+            let sampleCN = LocationRandomizer.sample(
+                around: anchorPOI.coordinate,
+                preferences: fiveMetrePrefs,
+                using: &rng
+            )
+            let deviceAnchor = CoordinateConverter.deviceCoordinate(
+                for: anchorPOI.coordinate,
+                source: .mapSelection,
+                mode: .automatic
+            )
+            let deviceEffective = CoordinateConverter.deviceCoordinate(
+                for: sampleCN.effectiveCoordinate,
+                source: .mapSelection,
+                mode: .automatic
+            )
+            let deviceOffset = GeodesicMath.distance(from: deviceAnchor, to: deviceEffective)
+            expect(deviceOffset <= 5.05, "WGS-84 converted offset stays within ~5 m (got \(deviceOffset))")
+
+            // Antimeridian safety at 500 m
+            let antimeridian = CLLocationCoordinate2D(latitude: 0.0, longitude: 179.99999)
+            let widePrefs = LocationRandomizationPreferences(isEnabled: true, radiusMetres: 500.0)
+            for _ in 0..<50 {
+                let sample = LocationRandomizer.sample(
+                    around: antimeridian,
+                    preferences: widePrefs,
+                    using: &rng
+                )
+                expect(GeodesicMath.isValidCoordinate(sample.effectiveCoordinate), "Antimeridian sample valid")
+                let measured = GeodesicMath.distance(from: antimeridian, to: sample.effectiveCoordinate)
+                expect(measured <= 500.0 + 1e-3, "Antimeridian offset within 500 m")
+            }
+
+            // Backup round-trip & invalid radius rejection
+            let customRandom = LocationRandomizationPreferences(isEnabled: true, radiusMetres: 25.0)
+            let backupWithRandom = RoamControlBackup(
+                favourites: [],
+                history: [],
+                appearanceRawValue: "automatic",
+                mapDisplayStyleRawValue: "standard",
+                routeUnitRawValue: "kilometres",
+                locationCompatibilityRawValue: "automatic",
+                movementSpeeds: .default,
+                locationRandomization: customRandom,
+                languageCode: "zh-Hans"
+            )
+            if let encoded = try? BackupCodec.encode(backupWithRandom),
+               let decoded = try? BackupCodec.decode(data: encoded)
+            {
+                expectEqual(decoded.resolvedLocationRandomization, customRandom, "Backup preserves random range preference")
+            } else {
+                expect(false, "Backup with locationRandomization should encode and decode")
+            }
+
+            let legacyNoRandomJSON = #"{"schemaVersion":2,"createdAt":"2026-10-20T00:00:00Z","favourites":[],"history":[],"appearanceRawValue":"automatic","mapDisplayStyleRawValue":"standard"}"#
+            if let decodedLegacy = try? BackupCodec.decode(data: legacyNoRandomJSON.data(using: .utf8)!) {
+                expectEqual(decodedLegacy.resolvedLocationRandomization, .default, "Legacy backup defaults randomization to off/5m")
+            } else {
+                expect(false, "Legacy backup without locationRandomization must still decode")
+            }
+
+            let badRadiusJSON = #"{"schemaVersion":2,"createdAt":"2026-10-20T00:00:00Z","favourites":[],"history":[],"appearanceRawValue":"automatic","mapDisplayStyleRawValue":"standard","locationRandomization":{"isEnabled":true,"radiusMetres":2500}}"#
+            do {
+                _ = try BackupCodec.decode(data: badRadiusJSON.data(using: .utf8)!)
+                expect(false, "Out-of-range random radius must fail backup decoding")
+            } catch let error as BackupCodecError {
+                expectEqual(error, .invalidLocationRandomizationRadius(2500), "Out-of-range random radius error")
+            } catch {
+                expect(false, "Unexpected error type for out-of-range random radius: \(error)")
             }
         }
 

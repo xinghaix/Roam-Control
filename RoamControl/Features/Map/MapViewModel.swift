@@ -305,6 +305,47 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         )
     }
 
+    func focusFixedSimulatedLocation(
+        at coordinate: CLLocationCoordinate2D,
+        randomRadiusMetres: Double? = nil
+    ) {
+        guard GeodesicMath.isValidCoordinate(coordinate) else { return }
+        stopFollowingSimulatedLocation()
+        programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.75)
+
+        let distance: CLLocationDistance
+        if let radius = randomRadiusMetres, radius.isFinite, radius > 0 {
+            let minComfortable = max(radius * 2.5, 180.0)
+            let idealDistance = min(max(radius * 6.0, 350.0), 12_000.0)
+            let maxComfortable = min(max(radius * 10.0, 1_500.0), 12_000.0)
+            if let currentDistance = visibleCamera?.distance,
+               (minComfortable...maxComfortable).contains(currentDistance)
+            {
+                distance = currentDistance
+            } else {
+                distance = idealDistance
+            }
+        } else {
+            if let currentDistance = visibleCamera?.distance,
+               (180.0...2_500.0).contains(currentDistance)
+            {
+                distance = currentDistance
+            } else {
+                distance = 1_200.0
+            }
+        }
+
+        let pitch = visibleCamera?.pitch ?? 0
+        cameraPosition = .camera(
+            MapCamera(
+                centerCoordinate: coordinate,
+                distance: distance,
+                heading: 0,
+                pitch: pitch
+            )
+        )
+    }
+
     func resumeFollowingSimulatedLocation(
         at coordinate: CLLocationCoordinate2D,
         defaultDistance: CLLocationDistance
@@ -317,7 +358,13 @@ final class MapViewModel: NSObject, MKLocalSearchCompleterDelegate {
         userGestureCooldownUntil = .distantPast
         programmaticCameraGraceUntil = Date.now.addingTimeInterval(0.75)
 
-        let distance = visibleCamera?.distance ?? defaultFollowDistance
+        let maxComfortableDistance = max(defaultFollowDistance * 3.0, 2_500.0)
+        let distance: CLLocationDistance
+        if let currentDistance = visibleCamera?.distance, currentDistance <= maxComfortableDistance {
+            distance = currentDistance
+        } else {
+            distance = defaultFollowDistance
+        }
         let heading = visibleCamera?.heading ?? 0
         let pitch = visibleCamera?.pitch ?? 0
         cameraPosition = .camera(

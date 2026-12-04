@@ -78,6 +78,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
     let routeUnitRawValue: String?
     let locationCompatibilityRawValue: String?
     let movementSpeeds: MovementSpeedPreferences?
+    let locationRandomization: LocationRandomizationPreferences?
     let languageCode: String?
 
     init(
@@ -90,6 +91,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         routeUnitRawValue: String? = nil,
         locationCompatibilityRawValue: String? = nil,
         movementSpeeds: MovementSpeedPreferences? = nil,
+        locationRandomization: LocationRandomizationPreferences? = nil,
         languageCode: String? = nil
     ) {
         self.schemaVersion = schemaVersion
@@ -101,6 +103,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         self.routeUnitRawValue = routeUnitRawValue
         self.locationCompatibilityRawValue = locationCompatibilityRawValue
         self.movementSpeeds = movementSpeeds
+        self.locationRandomization = locationRandomization
         self.languageCode = languageCode
     }
 
@@ -129,6 +132,11 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         movementSpeeds ?? .default
     }
 
+    /// Resolved fixed-location randomization preference (graceful `.default` for older backups).
+    var resolvedLocationRandomization: LocationRandomizationPreferences {
+        locationRandomization ?? .default
+    }
+
     /// Resolved interface language (graceful `.system` for older backups missing `languageCode`).
     var resolvedLanguage: AppLanguage {
         guard let code = languageCode,
@@ -152,6 +160,7 @@ enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
     case invalidLanguageCode(String)
     case invalidLocationCoordinate(section: String, index: Int)
     case invalidMovementSpeed(mode: RouteMovementMode, value: Double)
+    case invalidLocationRandomizationRadius(Double)
 
     var errorDescription: String? {
         switch self {
@@ -203,6 +212,12 @@ enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
             return AppLocalization.format(
                 "The backup contains an out-of-range %@ speed (%@ m/s).",
                 mode.localizedTitle,
+                BiDiIsolation.isolateLTR(formattedValue)
+            )
+        case .invalidLocationRandomizationRadius(let value):
+            let formattedValue = String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), value)
+            return AppLocalization.format(
+                "The backup contains an out-of-range random location radius (%@ m).",
                 BiDiIsolation.isolateLTR(formattedValue)
             )
         }
@@ -297,6 +312,22 @@ enum BackupCodec: Sendable {
             validatedSpeeds = nil
         }
 
+        let validatedRandomization: LocationRandomizationPreferences?
+        if let rawRandomization = raw.locationRandomization {
+            let isEnabled = rawRandomization.isEnabled ?? false
+            let radius = rawRandomization.radiusMetres
+                ?? LocationRandomizationPreferences.defaultRadiusMetres
+            guard radius.isFinite, LocationRandomizationPreferences.radiusRange.contains(radius) else {
+                throw BackupCodecError.invalidLocationRandomizationRadius(radius)
+            }
+            validatedRandomization = LocationRandomizationPreferences(
+                isEnabled: isEnabled,
+                radiusMetres: radius
+            )
+        } else {
+            validatedRandomization = nil
+        }
+
         let backup = RoamControlBackup(
             schemaVersion: raw.schemaVersion,
             createdAt: raw.createdAt,
@@ -307,6 +338,7 @@ enum BackupCodec: Sendable {
             routeUnitRawValue: raw.routeUnitRawValue,
             locationCompatibilityRawValue: raw.locationCompatibilityRawValue,
             movementSpeeds: validatedSpeeds,
+            locationRandomization: validatedRandomization,
             languageCode: raw.languageCode
         )
 
@@ -368,6 +400,14 @@ enum BackupCodec: Sendable {
                 }
             }
         }
+
+        if let randomization = backup.locationRandomization {
+            guard randomization.radiusMetres.isFinite,
+                  LocationRandomizationPreferences.radiusRange.contains(randomization.radiusMetres)
+            else {
+                throw BackupCodecError.invalidLocationRandomizationRadius(randomization.radiusMetres)
+            }
+        }
     }
 
     // MARK: - Private Raw Decoding Models
@@ -380,6 +420,11 @@ enum BackupCodec: Sendable {
         let isNaturalSpeedVariationEnabled: Bool?
     }
 
+    private struct RawLocationRandomization: Decodable {
+        let isEnabled: Bool?
+        let radiusMetres: Double?
+    }
+
     private struct RawBackupPayload: Decodable {
         let schemaVersion: Int
         let createdAt: Date
@@ -390,6 +435,7 @@ enum BackupCodec: Sendable {
         let routeUnitRawValue: String?
         let locationCompatibilityRawValue: String?
         let movementSpeeds: RawMovementSpeeds?
+        let locationRandomization: RawLocationRandomization?
         let languageCode: String?
     }
 }

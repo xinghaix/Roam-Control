@@ -846,6 +846,71 @@
         }
       }
     },
+    "%lld m": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 米"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 公尺"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מ׳"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld م"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        }
+      }
+    },
     "%lld pts": {
       "extractionState": "manual",
       "localizations": {
@@ -16511,6 +16576,71 @@
         }
       }
     },
+    "Enable Random Range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Random Range"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启随机范围"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟隨機範圍"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלת טווח אקראי"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفعيل النطاق العشوائي"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム範囲を有効にする"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật phạm vi ngẫu nhiên"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le rayon aléatoire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufälligen Bereich aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar rango aleatorio"
+          }
+        }
+      }
+    },
     "Ending route": {
       "extractionState": "manual",
       "localizations": {
@@ -20797,6 +20927,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inicio GPX"
+          }
+        }
+      }
+    },
+    "Generate a new random location within range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate a new random location within range"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在随机范围内重新生成新位置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在隨機範圍內重新產生新位置"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יצירת מיקום אקראי חדש בטווח"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توليد موقع عشوائي جديد ضمن النطاق"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲内で新しいランダム位置を生成"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo vị trí ngẫu nhiên mới trong phạm vi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générer une nouvelle position aléatoire dans le rayon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue zufällige Position im Bereich erzeugen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar una nueva ubicación aleatoria dentro del rango"
           }
         }
       }
@@ -39001,6 +39196,71 @@
         }
       }
     },
+    "Radius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radius"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "范围半径"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範圍半徑"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רדיוס"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصف القطر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "半径"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bán kính"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rayon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radius"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio"
+          }
+        }
+      }
+    },
     "Rail": {
       "extractionState": "manual",
       "localizations": {
@@ -39066,6 +39326,331 @@
         }
       }
     },
+    "Random Location Range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random Location Range"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机位置范围"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨機位置範圍"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח מיקום אקראי"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نطاق الموقع العشوائي"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム位置範囲"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi vị trí ngẫu nhiên"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rayon de position aléatoire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufälliger Positionsbereich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rango de ubicación aleatoria"
+          }
+        }
+      }
+    },
+    "Random location range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random location range"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机位置范围"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨機位置範圍"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח מיקום אקראי"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نطاق الموقع العشوائي"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム位置範囲"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi vị trí ngẫu nhiên"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rayon de position aléatoire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufälliger Positionsbereich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rango de ubicación aleatoria"
+          }
+        }
+      }
+    },
+    "Random radius in metres": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random radius in metres"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机范围半径（米）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨機範圍半徑（公尺）"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רדיוס אקראי במטרים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصف القطر العشوائي بالمتر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム半径（メートル）"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bán kính ngẫu nhiên theo mét"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rayon aléatoire en mètres"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufallsradius in Metern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio aleatorio en metros"
+          }
+        }
+      }
+    },
+    "Random range %lld m will apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random range %lld m will apply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将应用 %lld 米随机位置范围"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將套用 %lld 公尺隨機位置範圍"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יוחל טווח מיקום אקראי של %lld מ׳"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيتم تطبيق نطاق عشوائي بمقدار %lld م"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m のランダム範囲が適用されます"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẽ áp dụng phạm vi ngẫu nhiên %lld m"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un rayon aléatoire de %lld m sera appliqué"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufallsbereich von %lld m wird angewendet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplicará un rango aleatorio de %lld m"
+          }
+        }
+      }
+    },
+    "Random range %lld m · Offset %@ m": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random range %lld m · Offset %@ m"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机范围 %lld 米 · 偏移 %@ 米"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨機範圍 %lld 公尺 · 偏移 %@ 公尺"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח אקראי %lld מ׳ · הסטה %@ מ׳"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نطاق عشوائي %lld م · إزاحة %@ م"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム範囲 %lld m・ずれ %@ m"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi ngẫu nhiên %lld m · Độ lệch %@ m"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rayon aléatoire %lld m · Décalage %@ m"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufallsbereich %lld m · Versatz %@ m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rango aleatorio %lld m · Desvío %@ m"
+          }
+        }
+      }
+    },
     "Re-pair needed": {
       "extractionState": "manual",
       "localizations": {
@@ -39127,6 +39712,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reenlace necesario"
+          }
+        }
+      }
+    },
+    "Re-roll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-roll"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新随机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新隨機"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגרלה מחדש"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة التوليد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生成"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo lại"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regénérer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu würfeln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerar"
           }
         }
       }
@@ -55251,6 +55901,71 @@
         }
       }
     },
+    "Switch to active location": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to active location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换到当前生效位置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換至目前生效位置"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעבר למיקום הפעיל"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الانتقال إلى الموقع النشط"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在有効な位置に移動"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển đến vị trí đang hoạt động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir à la position active"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur aktiven Position wechseln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la ubicación activa"
+          }
+        }
+      }
+    },
     "Switch to the iOS Settings app on this iPhone.": {
       "extractionState": "manual",
       "localizations": {
@@ -56872,6 +57587,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "La copia de seguridad contiene una velocidad de %@ fuera de rango (%@ m/s)."
+          }
+        }
+      }
+    },
+    "The backup contains an out-of-range random location radius (%@ m).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains an out-of-range random location radius (%@ m)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份文件中的随机位置范围半径超出有效范围（%@ 米）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份中的隨機位置範圍半徑超出有效範圍（%@ 公尺）。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי מכיל רדיוס מיקום אקראי מחוץ לטווח (%@ מ׳)."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتوي النسخة الاحتياطية على نصف قطر موقع عشوائي خارج النطاق (%@ م)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップに範囲外のランダム位置半径（%@ m）が含まれています。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu chứa bán kính vị trí ngẫu nhiên nằm ngoài phạm vi (%@ m)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde contient un rayon de position aléatoire hors plage (%@ m)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup enthält einen Zufallsradius außerhalb des zulässigen Bereichs (%@ m)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de seguridad contiene un radio de ubicación aleatoria fuera de rango (%@ m)."
           }
         }
       }
@@ -67467,6 +68247,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al conectarte con datos móviles, desactívalos brevemente si se te indica. Roam Control avanza automáticamente en cuanto responde el túnel local y te avisa cuándo volver a activarlos."
+          }
+        }
+      }
+    },
+    "When enabled, each fixed-location simulation picks a random point inside a circle of this radius (in metres) around your chosen pin. Route and joystick movement stay smooth. Takes effect on the next start or update.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When enabled, each fixed-location simulation picks a random point inside a circle of this radius (in metres) around your chosen pin. Route and joystick movement stay smooth. Takes effect on the next start or update."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，每次开始或更新定点位置模拟时，都会在目标点位该半径（单位：米）的圆形范围内随机生成一个最终生效位置。路线模拟和摇杆移动保持平滑不变，修改后将在下次开始或更新位置时生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後，每次開始或更新定點位置模擬時，都會在目標點位該半徑（單位：公尺）的圓形範圍內隨機產生一個最終生效位置。路線模擬與搖桿移動維持平滑不變，修改後將於下次開始或更新位置時生效。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשהאפשרות מופעלת, כל הדמיית מיקום קבוע בוחרת נקודה אקראית בתוך מעגל ברדיוס זה (במטרים) סביב הסיכה שנבחרה. תנועת מסלול וג׳ויסטיק נשארות חלקות. השינוי ייכנס לתוקף בהפעלה או בעדכון הבאים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند التفعيل، تختار كل محاكاة لموقع ثابت نقطة عشوائية داخل دائرة بهذا النصف قطر (بالمتر) حول الدبوس المختار. تبقى حركة المسار وعصا التحكم سلسة. يسري التغيير عند البدء أو التحديث التالي."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効にすると、固定位置シミュレーションの開始・更新ごとに、選択したピンを中心に指定半径（m）の円内からランダムな地点を生成して適用します。ルート移動とジョイスティック操作は滑らかなまま維持され、次回の開始または更新時から反映されます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi bật, mỗi lần bắt đầu hoặc cập nhật mô phỏng vị trí cố định sẽ chọn ngẫu nhiên một điểm trong vòng tròn có bán kính này (tính bằng mét) quanh ghim đã chọn. Di chuyển theo tuyến đường và cần điều khiển vẫn mượt mà. Áp dụng từ lần bắt đầu hoặc cập nhật tiếp theo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lorsque cette option est activée, chaque simulation de position fixe choisit un point aléatoire dans un cercle de ce rayon (en mètres) autour du repère sélectionné. Les itinéraires et le joystick restent fluides. Prend effet au prochain démarrage ou mise à jour."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn aktiviert, wählt jede feste Standortsimulation einen zufälligen Punkt innerhalb eines Kreises mit diesem Radius (in Metern) um die gewählte Markierung. Routen- und Joystick-Bewegungen bleiben flüssig. Wirkt ab dem nächsten Start oder Update."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al activarlo, cada simulación de ubicación fija elige un punto aleatorio dentro de un círculo con este radio (en metros) alrededor del marcador seleccionado. Las rutas y el joystick siguen siendo fluidos. Se aplica en el próximo inicio o actualización."
           }
         }
       }

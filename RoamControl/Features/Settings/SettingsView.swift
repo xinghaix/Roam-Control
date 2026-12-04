@@ -16,6 +16,8 @@ struct SettingsView: View {
     @State private var isConfirmingReset = false
     @State private var resetError: String?
     @State private var updateDismissalRevision = 0
+    @State private var randomRadiusInputText = ""
+    @FocusState private var isRandomRadiusFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -24,6 +26,7 @@ struct SettingsView: View {
                 languageSection
                 unitsSection
                 locationCompatibilitySection
+                locationRandomizationSection
                 deviceSection
                 privacySection
                 dataSection
@@ -38,9 +41,29 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    if isRandomRadiusFocused {
+                        Spacer()
+                        Button("Done") {
+                            commitRandomRadiusInput()
+                            isRandomRadiusFocused = false
+                        }
+                    }
+                }
             }
             .task {
+                randomRadiusInputText = "\(appModel.locationRandomization.wholeMetresRadius)"
                 await appModel.deviceSession.builtInTunnel.refresh()
+            }
+            .onChange(of: appModel.locationRandomization.wholeMetresRadius) { _, newValue in
+                if !isRandomRadiusFocused {
+                    randomRadiusInputText = "\(newValue)"
+                }
+            }
+            .onChange(of: isRandomRadiusFocused) { _, focused in
+                if !focused {
+                    commitRandomRadiusInput()
+                }
             }
         }
         .preferredColorScheme(preferredColorScheme)
@@ -175,6 +198,141 @@ struct SettingsView: View {
             Text("Location Compatibility")
         } footer: {
             Text("For locations in Mainland China, GCJ-02 to WGS-84 coordinate correction applies only to the device's simulated coordinate. Map pins stay unchanged, and Automatic mode leaves manually entered coordinates and imported GPX tracks untouched.")
+        }
+    }
+
+    // MARK: - 4b. Random Location Range
+
+    private var locationRandomizationSection: some View {
+        Section {
+            Toggle(isOn: locationRandomizationEnabledBinding) {
+                Label {
+                    Text("Enable Random Range")
+                } icon: {
+                    settingsIcon("circle.dashed", tint: .green)
+                }
+            }
+            .tint(.green)
+
+            if appModel.locationRandomization.isEnabled {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Radius")
+                            .font(.subheadline.weight(.medium))
+                        randomRadiusInputControl
+                        Stepper(
+                            "Radius",
+                            value: locationRandomizationRadiusIntBinding,
+                            in: Int(LocationRandomizationPreferences.minimumRadiusMetres)...Int(LocationRandomizationPreferences.maximumRadiusMetres),
+                            step: 1
+                        )
+                        .labelsHidden()
+                    }
+                    .padding(.vertical, 4)
+                } else {
+                    HStack(spacing: 10) {
+                        Text("Radius")
+                            .font(.subheadline.weight(.medium))
+
+                        Spacer(minLength: 8)
+
+                        randomRadiusInputControl
+
+                        Stepper(
+                            "Radius",
+                            value: locationRandomizationRadiusIntBinding,
+                            in: Int(LocationRandomizationPreferences.minimumRadiusMetres)...Int(LocationRandomizationPreferences.maximumRadiusMetres),
+                            step: 1
+                        )
+                        .labelsHidden()
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                randomRadiusPresetRow
+                    .padding(.vertical, 2)
+            }
+        } header: {
+            Text("Random Location Range")
+        } footer: {
+            Text("When enabled, each fixed-location simulation picks a random point inside a circle of this radius (in metres) around your chosen pin. Route and joystick movement stay smooth. Takes effect on the next start or update.")
+        }
+    }
+
+    private var randomRadiusInputControl: some View {
+        HStack(spacing: 4) {
+            TextField(
+                "",
+                text: $randomRadiusInputText,
+                prompt: Text(verbatim: "5")
+            )
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .font(.subheadline.weight(.semibold))
+            .focused($isRandomRadiusFocused)
+            .frame(width: 58)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityLabel("Random radius in metres")
+            .onChange(of: randomRadiusInputText) { _, newValue in
+                let filtered = newValue.filter(\.isASCII).filter(\.isNumber)
+                if filtered != newValue {
+                    randomRadiusInputText = filtered
+                    return
+                }
+                if let parsed = Int(filtered), parsed >= Int(LocationRandomizationPreferences.minimumRadiusMetres) {
+                    let clamped = min(parsed, Int(LocationRandomizationPreferences.maximumRadiusMetres))
+                    appModel.setLocationRandomizationRadiusMetres(Double(clamped))
+                }
+            }
+
+            Text(AppLocalization.string("m"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var randomRadiusPresetRow: some View {
+        let currentRadius = appModel.locationRandomization.wholeMetresRadius
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(LocationRandomizationPreferences.radiusPresetsMetres, id: \.self) { preset in
+                    let isSelected = currentRadius == preset
+                    Button {
+                        isRandomRadiusFocused = false
+                        appModel.setLocationRandomizationRadiusMetres(Double(preset))
+                        randomRadiusInputText = "\(preset)"
+                    } label: {
+                        Text(AppLocalization.format("%lld m", preset))
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                isSelected ? Color.green.opacity(0.20) : Color.secondary.opacity(0.10),
+                                in: Capsule()
+                            )
+                            .foregroundStyle(isSelected ? .green : .primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func commitRandomRadiusInput() {
+        let trimmed = randomRadiusInputText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let parsed = Int(trimmed) {
+            let clamped = min(
+                max(parsed, Int(LocationRandomizationPreferences.minimumRadiusMetres)),
+                Int(LocationRandomizationPreferences.maximumRadiusMetres)
+            )
+            appModel.setLocationRandomizationRadiusMetres(Double(clamped))
+            randomRadiusInputText = "\(clamped)"
+        } else {
+            randomRadiusInputText = "\(appModel.locationRandomization.wholeMetresRadius)"
         }
     }
 
@@ -571,6 +729,31 @@ struct SettingsView: View {
         Binding(
             get: { appModel.locationCompatibilityMode },
             set: { appModel.setLocationCompatibilityMode($0) }
+        )
+    }
+
+    private var locationRandomizationEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { appModel.locationRandomization.isEnabled },
+            set: { enabled in
+                appModel.setLocationRandomizationEnabled(enabled)
+                if enabled {
+                    randomRadiusInputText = "\(appModel.locationRandomization.wholeMetresRadius)"
+                } else {
+                    isRandomRadiusFocused = false
+                }
+            }
+        )
+    }
+
+    private var locationRandomizationRadiusIntBinding: Binding<Int> {
+        Binding(
+            get: { appModel.locationRandomization.wholeMetresRadius },
+            set: { newValue in
+                isRandomRadiusFocused = false
+                appModel.setLocationRandomizationRadiusMetres(Double(newValue))
+                randomRadiusInputText = "\(appModel.locationRandomization.wholeMetresRadius)"
+            }
         )
     }
 

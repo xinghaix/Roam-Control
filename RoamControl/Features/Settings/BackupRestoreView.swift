@@ -259,6 +259,13 @@ struct BackupRestoreView: View {
                 )
                 Divider()
                 checklistRow(
+                    symbol: "circle.dashed",
+                    tint: .green,
+                    title: AppLocalization.string("Random location range"),
+                    detail: nil
+                )
+                Divider()
+                checklistRow(
                     symbol: "globe",
                     tint: .purple,
                     title: AppLocalization.string("App language"),
@@ -542,6 +549,7 @@ struct BackupRestoreView: View {
             routeUnit: backup.resolvedRouteUnit(for: locale),
             locationCompatibilityMode: backup.resolvedLocationCompatibility,
             movementSpeeds: backup.resolvedMovementSpeeds,
+            locationRandomization: backup.resolvedLocationRandomization,
             appLanguage: backup.resolvedLanguage
         )
     }
@@ -689,6 +697,8 @@ private struct BackupRestoreConfirmationSheet: View {
                         Divider()
                         summaryRow(AppLocalization.string("App language"), value: pending.summary.appLanguage.localizedTitle)
                         Divider()
+                        summaryRow(AppLocalization.string("Random location range"), value: formattedRandomizationSummary)
+                        Divider()
                         summaryRow(AppLocalization.string("Movement speeds"), value: formattedSpeedsSummary)
                     }
                     .padding(14)
@@ -718,6 +728,14 @@ private struct BackupRestoreConfirmationSheet: View {
                 }
             }
         }
+    }
+
+    private var formattedRandomizationSummary: String {
+        let randomization = pending.summary.locationRandomization
+        guard randomization.isEnabled else {
+            return AppLocalization.string("Off")
+        }
+        return AppLocalization.format("%lld m", randomization.wholeMetresRadius)
     }
 
     private var formattedSpeedsSummary: String {
