@@ -846,9 +846,19 @@ struct BuiltInTunnelSettingsView: View {
                     generator.notificationOccurred(.success)
                 }
                 #endif
-                transientActionMessage = AppLocalization.string(
-                    "Built-in VPN verified! You can turn cellular data back on now."
-                )
+                if appModel.cellularShortcut.isConfiguredAndEnabled,
+                   appModel.cellularShortcut.autoRestoreWhenReady,
+                   appModel.deviceSession.networkScenario == .offlineNoNetwork
+                {
+                    transientActionMessage = AppLocalization.string(
+                        "Built-in VPN verified! Restoring mobile data via Shortcut…"
+                    )
+                    appModel.deviceSession.triggerCellularShortcut(.turnOn)
+                } else {
+                    transientActionMessage = AppLocalization.string(
+                        "Built-in VPN verified! You can turn cellular data back on now."
+                    )
+                }
             }
         case .failed(let reason):
             if selectionStore.verificationState.isVerified {

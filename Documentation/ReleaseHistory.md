@@ -6,16 +6,17 @@ This page records the public evolution of Roam Control, starting with our source
 
 Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-2`).
 
-- Created: 4 December 2026 (`2026-12-04T10:21:45Z`)
+- Created: 4 December 2026 (`2026-12-04T10:30:24Z`)
 - Package: `RoamControl-0.9.15-2.ipa`
 - Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex` + verified `Roam Cellular Toggle.shortcut`)
 - Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
 - Xcode: 27.0 (`27A266a`)
 - Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
-- SHA-256: `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- SHA-256: `44fc107870193a9f96ea648337f8e232f3cff14887c4d2befc91c7bb44f814ac`
 - Scope:
   - Fixed built-in VPN startup stalling after Apple Shortcuts cellular turn-off (`LocalDeviceSessionCoordinator` + `CellularShortcutAssistant`): never invokes `NEVPNConnection.startVPNTunnel()` while `.background`, cleanly deferring startup until scene activation (`.active`) with a 350 ms settle window while preserving opportunistic Control Center (`.inactive`) startup with automatic `.active` fallback retry.
-  - Hardened `BuiltInTunnelManager` to cleanly stop and await teardown of any wedged `.connecting`/`.reasserting`/`.disconnecting` tunnel before starting, await teardown on timeout, re-issue `startVPNTunnel()` once if stuck `.disconnected`, and surface `NEVPNConnection.fetchLastDisconnectError` diagnostics in `BuiltInTunnelSettingsView`; also guarded `BuiltInTunnelSettingsView` & `ConnectionHealthView` cellular-off auto-verification against `.background` transitions and packaged as `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`).
+  - Hardened `BuiltInTunnelManager` to cleanly stop and await teardown of any wedged `.connecting`/`.reasserting`/`.disconnecting` tunnel before starting, await teardown on timeout, re-issue `startVPNTunnel()` once if stuck `.disconnected`, and surface `NEVPNConnection.fetchLastDisconnectError` diagnostics in `BuiltInTunnelSettingsView`; also guarded `BuiltInTunnelSettingsView` & `ConnectionHealthView` cellular-off auto-verification against `.background` transitions and added auto-restore after VPN Tunnel verification passes.
+  - Redesigned `MobileDataGuidanceView` into a focused 3-step card (`Cellular Off → Start Session → Restore 5G`) with a top-right `⋯` overflow menu for secondary troubleshooting actions and added a non-Wi-Fi cellular quick-toggle pill (`Turn Off` / `Turn On` / `Set Up`) to `LocationSelectionCard` (`1,157` Localizable keys × 10 languages); packaged as `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`).
 - Validation: `3,862/3,862` Swift 6 domain engine unit tests (`test-engines.swift` with `-warnings-as-errors`), all 8 Python verification scripts (including live `WorkflowKit` shortcut check and `--app-bundle`), clean iOS Device Release archive build, ZIP/metadata/plist/Mach-O `arm64`/signed-shortcut `AEA1` IPA verification.
 
 ## 0.9.15-1 (Build 115)

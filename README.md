@@ -61,7 +61,7 @@ Download the unsigned Release IPA from [GitHub Releases (`v0.9.15-2`)](https://g
 
 - **Artifact:** `RoamControl-0.9.15-2.ipa`
 - **Version / Build:** `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`, release tag `v0.9.15-2`)
-- **SHA-256:** `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- **SHA-256:** `44fc107870193a9f96ea648337f8e232f3cff14887c4d2befc91c7bb44f814ac`
 
 > **Current release details:** [0.9.15-2 (Build 116)](Documentation/CurrentRelease.md) (see [Changelog](CHANGELOG.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md)).
 

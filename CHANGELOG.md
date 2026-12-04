@@ -10,16 +10,17 @@ See [Current Release](Documentation/CurrentRelease.md), [Release History](Docume
 
 Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-2`). Released 4 December 2026.
 
-### Built-in VPN Startup Race & Wedged-State Recovery Fix
+### Built-in VPN Startup Race Fix, 3-Step Cellular Modal Redesign & Bottom-Card Cellular Quick Toggle
 
 - **Prevent background `startVPNTunnel()` stalls after Apple Shortcuts turn-off (`LocalDeviceSessionCoordinator` + `CellularShortcutAssistant`)**: never invokes `NEVPNConnection.startVPNTunnel()` while Roam Control is in `.background` (for example while Apple Shortcuts is switching Mobile Data off); instead defers startup cleanly until scene activation (`.active`) with a brief 350 ms settle window, allows opportunistic Control Center (`.inactive`) startup only when the VPN profile is already saved, and seamlessly retries in `.active` if an `.inactive` startup cannot complete.
-- **Clean wedged `.connecting`/`.disconnecting` recovery & disconnect-error diagnostics (`BuiltInTunnelManager` + `BuiltInTunnelSettingsView`)**: explicitly stops and awaits teardown of any wedged `.connecting`, `.reasserting`, or `.disconnecting` tunnel before issuing `startVPNTunnel()`, awaits teardown on timeout so immediate retries never drop into a stale state, re-issues `startVPNTunnel()` once if stuck `.disconnected`, captures `NEVPNConnection.fetchLastDisconnectError` diagnostics (shown as monospaced detail on Built-in VPN failures in Settings), and guards `BuiltInTunnelSettingsView` & `ConnectionHealthView` auto-verification against `.background` transitions.
+- **Clean wedged `.connecting`/`.disconnecting` recovery & disconnect-error diagnostics (`BuiltInTunnelManager` + `BuiltInTunnelSettingsView`)**: explicitly stops and awaits teardown of any wedged `.connecting`, `.reasserting`, or `.disconnecting` tunnel before issuing `startVPNTunnel()`, awaits teardown on timeout so immediate retries never drop into a stale state, re-issues `startVPNTunnel()` once if stuck `.disconnected`, captures `NEVPNConnection.fetchLastDisconnectError` diagnostics (shown as monospaced detail on Built-in VPN failures in Settings), guards `BuiltInTunnelSettingsView` & `ConnectionHealthView` auto-verification against `.background` transitions, and automatically restores 5G via Shortcut after cellular-off verification passes in **Settings › VPN Tunnel** when **Auto-Restore Mobile Data When Ready** is enabled.
+- **3-step focused cellular guidance modal & map bottom-card cellular quick toggle (`MobileDataGuidanceView` + `LocationSelectionCard` + `HomeView`)**: streamlines `MobileDataGuidanceView` with a compact 3-step progress bar (`Cellular Off → Start Session → Restore 5G`), moves secondary troubleshooting actions (`Continue Now`, `Restart Built-in VPN`, `Shortcut Settings`) into a top-right `⋯` menu, hides the redundant turn-off button once cellular is off, and adds a single-row cellular quick-toggle pill (`Turn Off` / `Turn On` / `Set Up`) to `LocationSelectionCard` whenever on cellular-only or offline networks (`1,157` Localizable keys × 10 languages).
 
 ### Release Artifact (`v0.9.15-2`)
 
 - IPA: `RoamControl-0.9.15-2.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex` and verified `Roam Cellular Toggle.shortcut`; supports iOS 26.0+)
-- Build timestamp: `2026-12-04T10:21:45Z`
-- SHA-256: `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- Build timestamp: `2026-12-04T10:30:24Z`
+- SHA-256: `44fc107870193a9f96ea648337f8e232f3cff14887c4d2befc91c7bb44f814ac`
 - [GitHub release (`v0.9.15-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-2)
 
 ## 0.9.15-1 (Build 115)

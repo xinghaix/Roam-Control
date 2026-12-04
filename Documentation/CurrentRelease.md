@@ -4,20 +4,20 @@
 > This page documents the current source-available release **`0.9.15-2 (Build 116)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.15-2` (Build 116)** was built on **4 December 2026** (`2026-12-04T10:21:45Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-2.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
+**Roam Control `0.9.15-2` (Build 116)** was built on **4 December 2026** (`2026-12-04T10:30:24Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-2.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
 
 ## Artifact & Checksum
 
 - **Release tag:** `v0.9.15-2`
 - **Version / Build:** `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`)
 - **Package:** `RoamControl-0.9.15-2.ipa`
-- **Build timestamp:** `2026-12-04T10:21:45Z`
-- **SHA-256:** `1397c9acfae10b23d585a1efd3ef4cdd5f3153d13449bb1ef8e4b2a9b575546e`
+- **Build timestamp:** `2026-12-04T10:30:24Z`
+- **SHA-256:** `44fc107870193a9f96ea648337f8e232f3cff14887c4d2befc91c7bb44f814ac`
 - **Download:** [GitHub Releases (`v0.9.15-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-2)
 
 ## Highlights
 
-- **Cellular Quick Toggle (Single-Swipe Control Center + Apple Shortcuts One-Tap):** immediately starts the fresh built-in VPN while Control Center is still open (`.inactive`) or under a brief background assertion, fires a ready haptic and banner notification (`com.roamcontrol.cellular.ready`) so you can turn Mobile Data off and back on in a single Control Center pull-down, and auto-dismisses the restore prompt once 4G/5G reconnects; also bundles an Apple-signed `Roam Cellular Toggle.shortcut` with `shortcuts://x-callback-url/run-shortcut` + `roamcontrol://cellular-shortcut` automatic return, opt-in **Auto-Restore Mobile Data When Ready**, safe round-trip verification, standalone Control Center toggle guidance, Backup & Restore support, and `1,140` Localizable keys × 10 languages.
+- **Cellular Quick Toggle (Single-Swipe Control Center + Apple Shortcuts One-Tap + 3-Step Modal & Bottom-Card Pill):** immediately handles cellular-only startup cleanly without background `startVPNTunnel()` stalls, fires a ready haptic and banner notification (`com.roamcontrol.cellular.ready`), auto-dismisses once 4G/5G reconnects, provides a focused 3-step cellular modal (`Cellular Off → Start Session → Restore 5G`) with secondary actions tucked into a top-right `⋯` menu, adds a non-Wi-Fi cellular quick-toggle pill (`Turn Off` / `Turn On` / `Set Up`) directly inside `LocationSelectionCard`, and bundles an iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut` with opt-in **Auto-Restore Mobile Data When Ready** (for both simulation startup and VPN Tunnel verification), safe round-trip verification, Backup & Restore support, and `1,157` Localizable keys × 10 languages.
 
 - **Active Effective Location Switcher & Persistent Active Beacon:** keeps a distinct green beacon at the currently effective simulated position while browsing or selecting other pins on the map, upgrades the floating location button (plus an inline **Current Location** action on `LocationSelectionCard`) to jump back and refocus onto the effective position at street/range zoom, and recovers comfortable follow zoom during route and joystick sessions.
 - **Random Location Range (m) & One-Tap Re-roll:** adds an opt-in **Random Location Range** switch in Settings (off by default, radius `1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`) that samples an area-uniform random coordinate inside the configured circle for each fixed-location start/update while preserving original POI names/addresses, favourites, history, and GCJ-02/WGS-84 alignment — complete with dashed map range circles, offset readouts, one-tap **Re-roll**, and Backup & Restore support (`1,085` Localizable keys × 10 languages).

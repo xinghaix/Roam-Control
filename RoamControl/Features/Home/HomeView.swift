@@ -136,6 +136,7 @@ struct HomeView: View {
                     MobileDataGuidanceView(
                         guidance: guidance,
                         sessionPhase: appModel.deviceSession.phase,
+                        networkScenario: appModel.deviceSession.networkScenario,
                         tunnelProvider: appModel.deviceSession.currentTunnelProvider,
                         cellularShortcut: appModel.cellularShortcut,
                         shortcutStatusMessage: appModel.deviceSession.cellularShortcutStatusMessage,
@@ -1093,6 +1094,8 @@ struct HomeView: View {
                 isCoordinateCorrectionActive: appModel.isCoordinateCorrectionActive,
                 willApplyCoordinateCorrection: willSelectedLocationApplyCoordinateCorrection,
                 locationCompatibilityMode: appModel.locationCompatibilityMode,
+                networkScenario: appModel.deviceSession.networkScenario,
+                cellularShortcut: appModel.cellularShortcut,
                 selectedMovementMode: Binding(
                     get: { walkingRoutePlanner.selectedMode },
                     set: { walkingRoutePlanner.selectedMode = $0 }
@@ -1162,6 +1165,12 @@ struct HomeView: View {
                     if isLocationSessionActive, appModel.matchesActiveTarget(current) {
                         _ = appModel.updateActiveCoordinateSource(toggledSource)
                     }
+                },
+                onToggleCellularData: { action in
+                    appModel.deviceSession.triggerCellularShortcut(action)
+                },
+                onOpenCellularShortcutSetup: {
+                    isShowingCellularShortcutSetup = true
                 },
                 onOpenPairingSetup: {
                     isShowingDeviceSetup = true

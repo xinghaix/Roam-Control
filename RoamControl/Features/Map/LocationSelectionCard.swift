@@ -18,6 +18,8 @@ struct LocationSelectionCard: View {
     let isCoordinateCorrectionActive: Bool
     let willApplyCoordinateCorrection: Bool
     var locationCompatibilityMode: LocationCompatibilityMode = .automatic
+    var networkScenario: NetworkOperatingScenario = .checking
+    var cellularShortcut: CellularShortcutPreferences = .default
     @Binding var selectedMovementMode: RouteMovementMode
     var intermediateStops: [LocationTarget] = []
     var canAddSelectedAsStop: Bool = false
@@ -38,6 +40,8 @@ struct LocationSelectionCard: View {
     var onRerollRandomLocation: (() -> Void)? = nil
     var onChangeCompatibilityMode: ((LocationCompatibilityMode) -> Void)? = nil
     var onToggleManualCoordinateDatum: (() -> Void)? = nil
+    var onToggleCellularData: ((CellularShortcutAction) -> Void)? = nil
+    var onOpenCellularShortcutSetup: (() -> Void)? = nil
     var onOpenPairingSetup: (() -> Void)? = nil
 
     @State private var didCopyCoordinates = false
@@ -85,6 +89,10 @@ struct LocationSelectionCard: View {
 
                     if showsRandomizationBadge {
                         randomizationBadge
+                    }
+
+                    if showsCellularQuickToggleBadge {
+                        cellularQuickToggleBadge
                     }
 
                     Button(action: primaryAction) {
@@ -142,6 +150,10 @@ struct LocationSelectionCard: View {
                 }
             } else {
                 emptySelectionHeader
+
+                if showsCellularQuickToggleBadge {
+                    cellularQuickToggleBadge
+                }
 
                 if isActive, let onSwitchToActiveLocation {
                     switchToActiveLocationButton(action: onSwitchToActiveLocation)
@@ -446,6 +458,80 @@ struct LocationSelectionCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .roamGlassSubcard(cornerRadius: 12, tint: .green)
         }
+    }
+
+    private var showsCellularQuickToggleBadge: Bool {
+        guard onToggleCellularData != nil || onOpenCellularShortcutSetup != nil else { return false }
+        return networkScenario == .cellularOnly || networkScenario == .offlineNoNetwork
+    }
+
+    private var cellularQuickToggleBadge: some View {
+        let isOffline = networkScenario == .offlineNoNetwork
+        let hasShortcut = cellularShortcut.isConfiguredAndEnabled
+        let tint: Color = isOffline ? (hasShortcut ? .green : .orange) : .indigo
+        let symbol = isOffline ? "wifi.slash" : "antenna.radiowaves.left.and.right"
+        let title: String = {
+            if isOffline {
+                return AppLocalization.string("Mobile Data Off · Offline")
+            }
+            return hasShortcut
+                ? AppLocalization.string("Cellular 4G/5G · Quick Toggle")
+                : AppLocalization.string("Cellular 4G/5G · Toggle off to start")
+        }()
+
+        return HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 4)
+
+            if hasShortcut, let onToggleCellularData {
+                let action: CellularShortcutAction = isOffline ? .turnOn : .turnOff
+                Button {
+                    onToggleCellularData(action)
+                } label: {
+                    Label(
+                        isOffline
+                            ? AppLocalization.string("Turn On")
+                            : AppLocalization.string("Turn Off"),
+                        systemImage: "bolt.fill"
+                    )
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(tint.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    isOffline
+                        ? AppLocalization.string("One-Tap Restore Mobile Data")
+                        : AppLocalization.string("One-Tap Turn Off Mobile Data")
+                )
+            } else if let onOpenCellularShortcutSetup {
+                Button(action: onOpenCellularShortcutSetup) {
+                    Label(AppLocalization.string("Set Up"), systemImage: "wand.and.stars")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(tint.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(AppLocalization.string("Speed Up with Cellular Quick Toggle"))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .roamGlassSubcard(cornerRadius: 12, tint: tint)
     }
 
     private func switchToActiveLocationButton(action: @escaping () -> Void) -> some View {
