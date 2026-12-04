@@ -323,6 +323,7 @@ struct OfflineDiagnosticsAndUpdateTests {
 extra_sources = [
     root / 'RoamControl/Services/Location/CoordinateConverter.swift',
     root / 'RoamControl/Services/Location/LocationRandomizer.swift',
+    root / 'RoamControl/Services/Tunnel/CellularShortcutAssistant.swift',
     root / 'RoamControl/Services/Routing/RouteMovementMode.swift',
     root / 'RoamControl/Services/Routing/GPXRouteCodec.swift',
     root / 'RoamControl/Services/Routing/PlannedRoute.swift',

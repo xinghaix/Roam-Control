@@ -14,6 +14,7 @@ struct BackupRestoreSummary: Equatable, Sendable {
     let locationCompatibilityMode: LocationCompatibilityMode
     let movementSpeeds: MovementSpeedPreferences
     let locationRandomization: LocationRandomizationPreferences
+    let cellularShortcut: CellularShortcutPreferences
     let appLanguage: AppLanguage
 }
 
@@ -30,6 +31,7 @@ final class AppModel {
     private static let locationCompatibilityModeKey = "locationCompatibilityMode"
     private static let movementSpeedsKey = "movementSpeedPreferences"
     private static let locationRandomizationKey = "locationRandomizationPreferences"
+    private static let cellularShortcutKey = "cellularShortcutPreferences"
     private static let appLanguageKey = "appLanguagePreference"
     private static let activeSessionRecoveryKey = "activeSessionRecovery"
 
@@ -53,6 +55,7 @@ final class AppModel {
     private(set) var locationCompatibilityMode: LocationCompatibilityMode
     private(set) var movementSpeeds: MovementSpeedPreferences
     private(set) var locationRandomization: LocationRandomizationPreferences
+    private(set) var cellularShortcut: CellularShortcutPreferences
     private(set) var appLanguage: AppLanguage
     private(set) var interruptedSession: SessionRecoveryRecord?
     private(set) var isRestoringInterruptedSession = false
@@ -101,6 +104,9 @@ final class AppModel {
         ) ?? .automatic
         self.movementSpeeds = Self.movementSpeeds(in: preferences)
         self.locationRandomization = Self.locationRandomization(in: preferences)
+        let initialCellularShortcut = Self.cellularShortcut(in: preferences)
+        self.cellularShortcut = initialCellularShortcut
+        self.deviceSession.cellularShortcutPreferences = initialCellularShortcut
         let initialLanguage = AppLanguage(
             rawValue: preferences.string(forKey: Self.appLanguageKey) ?? ""
         ) ?? .system
@@ -110,6 +116,14 @@ final class AppModel {
 
         deviceSession.onPhaseChange = { [weak self] phase in
             self?.applyDeviceSessionPhase(phase)
+        }
+        deviceSession.onTurnBackOnAutoCompleted = { [weak self] in
+            guard let self else { return }
+            if self.isRestoringInterruptedSession {
+                self.completeInterruptedSessionRestorationAfterMobileData()
+            } else {
+                self.deviceSession.dismissMobileDataGuidance()
+            }
         }
         onDevicePairing.onOpenPairingRequested = { [weak self] in
             self?.presentDeviceSetup()
@@ -321,6 +335,44 @@ final class AppModel {
         setLocationRandomization(updated)
     }
 
+    func setCellularShortcut(_ shortcut: CellularShortcutPreferences) {
+        cellularShortcut = shortcut
+        deviceSession.cellularShortcutPreferences = shortcut
+        if let data = try? JSONEncoder().encode(shortcut) {
+            preferences.set(data, forKey: Self.cellularShortcutKey)
+        }
+    }
+
+    func setCellularShortcutEnabled(_ enabled: Bool) {
+        var updated = cellularShortcut
+        updated.isEnabled = enabled
+        setCellularShortcut(updated)
+    }
+
+    func setCellularShortcutName(_ name: String) {
+        var updated = cellularShortcut
+        updated.setShortcutName(name)
+        setCellularShortcut(updated)
+    }
+
+    func setCellularShortcutAutoRestore(_ enabled: Bool) {
+        var updated = cellularShortcut
+        updated.autoRestoreWhenReady = enabled
+        setCellularShortcut(updated)
+    }
+
+    func setCellularReadyFeedbackEnabled(_ enabled: Bool) {
+        var updated = cellularShortcut
+        updated.readyFeedbackEnabled = enabled
+        setCellularShortcut(updated)
+    }
+
+    func handleIncomingURL(_ url: URL) {
+        if let callback = CellularShortcutCallback.parse(url) {
+            deviceSession.handleCellularShortcutCallback(callback)
+        }
+    }
+
     func setMovementSpeeds(_ speeds: MovementSpeedPreferences) {
         movementSpeeds = speeds
         if let data = try? JSONEncoder().encode(speeds) {
@@ -356,6 +408,7 @@ final class AppModel {
             locationCompatibilityRawValue: locationCompatibilityMode.rawValue,
             movementSpeeds: movementSpeeds,
             locationRandomization: locationRandomization,
+            cellularShortcut: cellularShortcut,
             languageCode: appLanguage.rawValue
         )
         return try BackupCodec.encode(backup)
@@ -382,6 +435,7 @@ final class AppModel {
         setLocationCompatibilityMode(resolved.summary.locationCompatibilityMode)
         setMovementSpeeds(resolved.summary.movementSpeeds)
         setLocationRandomization(resolved.summary.locationRandomization)
+        setCellularShortcut(resolved.summary.cellularShortcut)
         setAppLanguage(resolved.summary.appLanguage)
 
         return resolved.summary
@@ -422,6 +476,7 @@ final class AppModel {
                 Self.locationCompatibilityModeKey,
                 Self.movementSpeedsKey,
                 Self.locationRandomizationKey,
+                Self.cellularShortcutKey,
                 Self.appLanguageKey,
                 Self.activeSessionRecoveryKey,
             ] {
@@ -447,6 +502,8 @@ final class AppModel {
         locationCompatibilityMode = .automatic
         movementSpeeds = .default
         locationRandomization = .default
+        cellularShortcut = .default
+        deviceSession.cellularShortcutPreferences = .default
         AppLocalization.setActiveLanguage(.system)
         appLanguage = .system
         interruptedSession = nil
@@ -1000,6 +1057,7 @@ final class AppModel {
         let restoredCompatibility = backup.resolvedLocationCompatibility
         let restoredSpeeds = backup.resolvedMovementSpeeds
         let restoredRandomization = backup.resolvedLocationRandomization
+        let restoredCellularShortcut = backup.resolvedCellularShortcut
         let restoredLanguage = backup.resolvedLanguage
 
         let summary = BackupRestoreSummary(
@@ -1013,6 +1071,7 @@ final class AppModel {
             locationCompatibilityMode: restoredCompatibility,
             movementSpeeds: restoredSpeeds,
             locationRandomization: restoredRandomization,
+            cellularShortcut: restoredCellularShortcut,
             appLanguage: restoredLanguage
         )
         return (restoredFavourites, restoredHistory, summary)
@@ -1047,6 +1106,16 @@ final class AppModel {
         guard
             let data = preferences.data(forKey: Self.locationRandomizationKey),
             let decoded = try? JSONDecoder().decode(LocationRandomizationPreferences.self, from: data)
+        else {
+            return .default
+        }
+        return decoded
+    }
+
+    private static func cellularShortcut(in preferences: UserDefaults) -> CellularShortcutPreferences {
+        guard
+            let data = preferences.data(forKey: Self.cellularShortcutKey),
+            let decoded = try? JSONDecoder().decode(CellularShortcutPreferences.self, from: data)
         else {
             return .default
         }

@@ -53,7 +53,7 @@ for forbidden_plist_key in (
 assert "RoamControlBuildTimestamp" in info
 query_schemes = info.get("LSApplicationQueriesSchemes", [])
 assert "localdevvpn" not in [scheme.lower() for scheme in query_schemes]
-assert set(query_schemes) == {"surge", "loon", "shadowrocket", "sing-box"}
+assert set(query_schemes) == {"surge", "loon", "shadowrocket", "sing-box", "shortcuts"}
 assert info["UIBackgroundModes"] == ["location"]
 assert info["BGTaskSchedulerPermittedIdentifiers"] == [
     "$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*",
@@ -74,6 +74,9 @@ for ent_rel in ("Configuration/RoamControl.entitlements", "Configuration/RoamCon
 assert (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").exists()
 assert (ROOT / "RoamControl/Services/Tunnel/BuiltInTunnelManager.swift").exists()
 assert (ROOT / "RoamControl/Services/Tunnel/TunnelMode.swift").exists()
+assert (ROOT / "RoamControl/Services/Tunnel/CellularShortcutAssistant.swift").exists()
+signed_shortcut = ROOT / "RoamControl/Resources/Roam Cellular Toggle.shortcut"
+assert signed_shortcut.is_file() and signed_shortcut.read_bytes().startswith(b"AEA1")
 assert (ROOT / "ProxyPlugins/README.md").exists()
 assert (ROOT / "ProxyPlugins/Surge/RoamControl-Tunnel.sgmodule").exists()
 assert (ROOT / "ProxyPlugins/Loon/RoamControl-Tunnel.lpx").exists()
@@ -132,7 +135,7 @@ for base_dir in ("RoamControl", "RoamControlTunnel", "Configuration"):
     for file_path in sorted((ROOT / base_dir).rglob("*")):
         if not file_path.is_file():
             continue
-        if file_path.suffix in {".png", ".jpg", ".jpeg", ".pdf", ".xcassets"}:
+        if file_path.suffix in {".png", ".jpg", ".jpeg", ".pdf", ".xcassets", ".shortcut"}:
             continue
         content_lower = file_path.read_text(errors="ignore").lower()
         for token in forbidden_tokens:

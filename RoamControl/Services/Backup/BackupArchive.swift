@@ -79,6 +79,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
     let locationCompatibilityRawValue: String?
     let movementSpeeds: MovementSpeedPreferences?
     let locationRandomization: LocationRandomizationPreferences?
+    let cellularShortcut: CellularShortcutPreferences?
     let languageCode: String?
 
     init(
@@ -92,6 +93,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         locationCompatibilityRawValue: String? = nil,
         movementSpeeds: MovementSpeedPreferences? = nil,
         locationRandomization: LocationRandomizationPreferences? = nil,
+        cellularShortcut: CellularShortcutPreferences? = nil,
         languageCode: String? = nil
     ) {
         self.schemaVersion = schemaVersion
@@ -104,6 +106,7 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         self.locationCompatibilityRawValue = locationCompatibilityRawValue
         self.movementSpeeds = movementSpeeds
         self.locationRandomization = locationRandomization
+        self.cellularShortcut = cellularShortcut
         self.languageCode = languageCode
     }
 
@@ -137,6 +140,11 @@ struct RoamControlBackup: Codable, Equatable, Sendable {
         locationRandomization ?? .default
     }
 
+    /// Resolved cellular shortcut acceleration preference (graceful `.default` for older backups).
+    var resolvedCellularShortcut: CellularShortcutPreferences {
+        cellularShortcut ?? .default
+    }
+
     /// Resolved interface language (graceful `.system` for older backups missing `languageCode`).
     var resolvedLanguage: AppLanguage {
         guard let code = languageCode,
@@ -161,6 +169,7 @@ enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
     case invalidLocationCoordinate(section: String, index: Int)
     case invalidMovementSpeed(mode: RouteMovementMode, value: Double)
     case invalidLocationRandomizationRadius(Double)
+    case invalidCellularShortcutName(String)
 
     var errorDescription: String? {
         switch self {
@@ -219,6 +228,11 @@ enum BackupCodecError: Error, LocalizedError, Equatable, Sendable {
             return AppLocalization.format(
                 "The backup contains an out-of-range random location radius (%@ m).",
                 BiDiIsolation.isolateLTR(formattedValue)
+            )
+        case .invalidCellularShortcutName(let value):
+            return AppLocalization.format(
+                "The backup contains an invalid cellular shortcut name (%@).",
+                BiDiIsolation.isolateLTR(value)
             )
         }
     }
@@ -328,6 +342,23 @@ enum BackupCodec: Sendable {
             validatedRandomization = nil
         }
 
+        let validatedCellularShortcut: CellularShortcutPreferences?
+        if let rawShortcut = raw.cellularShortcut {
+            let isEnabled = rawShortcut.isEnabled ?? false
+            let rawName = rawShortcut.shortcutName ?? CellularShortcutPreferences.defaultShortcutName
+            guard CellularShortcutPreferences.isValidShortcutName(rawName) else {
+                throw BackupCodecError.invalidCellularShortcutName(rawName)
+            }
+            validatedCellularShortcut = CellularShortcutPreferences(
+                isEnabled: isEnabled,
+                shortcutName: rawName,
+                autoRestoreWhenReady: rawShortcut.autoRestoreWhenReady ?? false,
+                readyFeedbackEnabled: rawShortcut.readyFeedbackEnabled ?? true
+            )
+        } else {
+            validatedCellularShortcut = nil
+        }
+
         let backup = RoamControlBackup(
             schemaVersion: raw.schemaVersion,
             createdAt: raw.createdAt,
@@ -339,6 +370,7 @@ enum BackupCodec: Sendable {
             locationCompatibilityRawValue: raw.locationCompatibilityRawValue,
             movementSpeeds: validatedSpeeds,
             locationRandomization: validatedRandomization,
+            cellularShortcut: validatedCellularShortcut,
             languageCode: raw.languageCode
         )
 
@@ -408,6 +440,12 @@ enum BackupCodec: Sendable {
                 throw BackupCodecError.invalidLocationRandomizationRadius(randomization.radiusMetres)
             }
         }
+
+        if let shortcut = backup.cellularShortcut {
+            guard CellularShortcutPreferences.isValidShortcutName(shortcut.shortcutName) else {
+                throw BackupCodecError.invalidCellularShortcutName(shortcut.shortcutName)
+            }
+        }
     }
 
     // MARK: - Private Raw Decoding Models
@@ -425,6 +463,13 @@ enum BackupCodec: Sendable {
         let radiusMetres: Double?
     }
 
+    private struct RawCellularShortcut: Decodable {
+        let isEnabled: Bool?
+        let shortcutName: String?
+        let autoRestoreWhenReady: Bool?
+        let readyFeedbackEnabled: Bool?
+    }
+
     private struct RawBackupPayload: Decodable {
         let schemaVersion: Int
         let createdAt: Date
@@ -436,6 +481,7 @@ enum BackupCodec: Sendable {
         let locationCompatibilityRawValue: String?
         let movementSpeeds: RawMovementSpeeds?
         let locationRandomization: RawLocationRandomization?
+        let cellularShortcut: RawCellularShortcut?
         let languageCode: String?
     }
 }

@@ -27,6 +27,7 @@ struct HomeView: View {
     @State private var joystickController = JoystickSessionController()
     @State private var isShowingDeviceSetup: Bool
     @State private var isShowingSettings: Bool
+    @State private var isShowingCellularShortcutSetup = false
     @State private var isShowingSavedPlaces = false
     @State private var isShowingGPXImporter = false
     @State private var exportedGPXDocument: ExportedGPXDocument?
@@ -136,11 +137,23 @@ struct HomeView: View {
                         guidance: guidance,
                         sessionPhase: appModel.deviceSession.phase,
                         tunnelProvider: appModel.deviceSession.currentTunnelProvider,
+                        cellularShortcut: appModel.cellularShortcut,
+                        shortcutStatusMessage: appModel.deviceSession.cellularShortcutStatusMessage,
+                        isRestoringMobileDataViaShortcut: appModel.deviceSession.isRestoringMobileDataViaShortcut,
                         onRestartOrOpenTunnel: appModel.deviceSession.restartOrOpenTunnel,
                         onSwitchToBuiltInVPN: appModel.deviceSession.switchToBuiltInVPNAndRetry,
                         onRetry: appModel.deviceSession.retryConnection,
                         onUseMobileData: appModel.deviceSession.useMobileDataGuidance,
                         onMobileDataOff: appModel.deviceSession.confirmMobileDataIsOff,
+                        onTriggerTurnOffShortcut: {
+                            appModel.deviceSession.triggerCellularShortcut(.turnOff)
+                        },
+                        onTriggerTurnOnShortcut: {
+                            appModel.deviceSession.triggerCellularShortcut(.turnOn)
+                        },
+                        onOpenShortcutSetup: {
+                            isShowingCellularShortcutSetup = true
+                        },
                         onCancel: appModel.stopLocationSession,
                         onDone: {
                             if appModel.isRestoringInterruptedSession {
@@ -384,6 +397,14 @@ struct HomeView: View {
                 .environment(appModel)
                 .environment(\.locale, appModel.resolvedLocale)
                 .environment(\.layoutDirection, appModel.layoutDirection)
+        }
+        .sheet(isPresented: $isShowingCellularShortcutSetup) {
+            NavigationStack {
+                CellularShortcutSettingsView(isPresentedAsSheet: true)
+            }
+            .environment(appModel)
+            .environment(\.locale, appModel.resolvedLocale)
+            .environment(\.layoutDirection, appModel.layoutDirection)
         }
         .sheet(isPresented: $isShowingSavedPlaces) {
             SavedPlacesView(

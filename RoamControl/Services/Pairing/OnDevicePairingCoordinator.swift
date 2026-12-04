@@ -719,7 +719,8 @@ private final class PairingNotificationCenterDelegate: NSObject, UNUserNotificat
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        if notification.request.identifier.hasPrefix("com.roamcontrol.pairing.") {
+        let identifier = notification.request.identifier
+        if identifier.hasPrefix("com.roamcontrol.pairing.") || identifier.hasPrefix("com.roamcontrol.cellular.") {
             completionHandler([.banner, .list, .sound])
         } else {
             completionHandler([])

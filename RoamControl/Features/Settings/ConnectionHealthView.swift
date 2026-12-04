@@ -183,6 +183,33 @@ struct ConnectionHealthView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
+                if scenario == .cellularOnly {
+                    if appModel.cellularShortcut.isConfiguredAndEnabled {
+                        Button {
+                            appModel.deviceSession.triggerCellularShortcut(.turnOff)
+                        } label: {
+                            Label("One-Tap Turn Off Mobile Data", systemImage: "bolt.fill")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.indigo)
+                        .controlSize(.small)
+                    } else {
+                        NavigationLink {
+                            CellularShortcutSettingsView()
+                                .environment(appModel)
+                        } label: {
+                            Label("Speed Up with Cellular Quick Toggle", systemImage: "wand.and.stars")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.indigo)
+                        .controlSize(.small)
+                    }
+                }
+
                 Divider()
 
                 // Location Session

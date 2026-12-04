@@ -9,6 +9,7 @@ import MapKit
 //     RoamControl/Services/Location/CoordinateConverter.swift \
 //     RoamControl/Services/Location/PlaceSearchResolver.swift \
 //     RoamControl/Services/Location/LocationRandomizer.swift \
+//     RoamControl/Services/Tunnel/CellularShortcutAssistant.swift \
 //     RoamControl/Services/Routing/RouteMovementMode.swift \
 //     RoamControl/Services/Routing/GPXRouteCodec.swift \
 //     RoamControl/Services/Routing/PlannedRoute.swift \
@@ -1462,6 +1463,209 @@ struct EngineTestRunner {
                 expectEqual(error, .invalidLocationRandomizationRadius(2500), "Out-of-range random radius error")
             } catch {
                 expect(false, "Unexpected error type for out-of-range random radius: \(error)")
+            }
+        }
+
+        // MARK: 11. Cellular Quick Toggle (Plan A Acceleration + Plan B Shortcuts)
+
+        runSection("Cellular Quick Toggle & Shortcuts") {
+            let defaults = CellularShortcutPreferences.default
+            expect(!defaults.isEnabled, "Shortcuts one-tap defaults to off until user installs")
+            expectEqual(defaults.shortcutName, "Roam Cellular Toggle", "Default shortcut name")
+            expect(!defaults.autoRestoreWhenReady, "Auto-restore defaults to off")
+            expect(defaults.readyFeedbackEnabled, "Ready vibration/banner feedback defaults to on")
+            expect(!defaults.isConfiguredAndEnabled, "Not configured while disabled")
+
+            let customChinese = CellularShortcutPreferences(
+                isEnabled: true,
+                shortcutName: "  Roam 蜂窝切换  ",
+                autoRestoreWhenReady: true,
+                readyFeedbackEnabled: true
+            )
+            expectEqual(customChinese.shortcutName, "Roam 蜂窝切换", "Shortcut name trimmed")
+            expect(customChinese.isConfiguredAndEnabled, "Enabled custom shortcut is configured")
+            expect(!CellularShortcutPreferences.isValidShortcutName("   "), "Blank shortcut name invalid")
+            expect(
+                !CellularShortcutPreferences.isValidShortcutName(String(repeating: "a", count: 121)),
+                "Overlong shortcut name invalid"
+            )
+
+            // x-callback-url construction & round-trip parsing
+            if let offURL = CellularShortcutURLBuilder.runURL(shortcutName: "Roam 蜂窝切换", action: .turnOff),
+               let components = URLComponents(url: offURL, resolvingAgainstBaseURL: false)
+            {
+                expectEqual(components.scheme, "shortcuts", "URL scheme is shortcuts")
+                expectEqual(components.host, "x-callback-url", "URL host is x-callback-url")
+                expectEqual(components.path, "/run-shortcut", "URL path is /run-shortcut")
+                let items = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+                expectEqual(items["name"], "Roam 蜂窝切换", "Shortcut name preserved across encoding")
+                expectEqual(items["input"], "text", "Input mode is text")
+                expectEqual(items["text"], "off", "Text payload is off")
+                if let successRaw = items["x-success"], let successURL = URL(string: successRaw) {
+                    expectEqual(
+                        CellularShortcutCallback.parse(successURL),
+                        .completed(.turnOff),
+                        "x-success callback round-trips to .completed(.turnOff)"
+                    )
+                } else {
+                    expect(false, "x-success must parse into valid callback URL")
+                }
+                if let cancelRaw = items["x-cancel"], let cancelURL = URL(string: cancelRaw) {
+                    expectEqual(
+                        CellularShortcutCallback.parse(cancelURL),
+                        .cancelled,
+                        "x-cancel callback round-trips to .cancelled"
+                    )
+                } else {
+                    expect(false, "x-cancel must parse into valid callback URL")
+                }
+                if let errorRaw = items["x-error"], let errorURL = URL(string: errorRaw) {
+                    expectEqual(
+                        CellularShortcutCallback.parse(errorURL),
+                        .failed(errorMessage: nil),
+                        "x-error callback round-trips to .failed"
+                    )
+                } else {
+                    expect(false, "x-error must parse into valid callback URL")
+                }
+            } else {
+                expect(false, "Valid shortcut name must produce x-callback-url")
+            }
+
+            expect(
+                CellularShortcutURLBuilder.runURL(shortcutName: "   ", action: .turnOn) == nil,
+                "Blank shortcut name produces nil URL"
+            )
+
+            // Callback URL parsing edge cases
+            expectEqual(
+                CellularShortcutCallback.parse(URL(string: "roamcontrol://cellular-shortcut?action=on")!),
+                .completed(.turnOn),
+                "Parses turnOn callback"
+            )
+            expectEqual(
+                CellularShortcutCallback.parse(URL(string: "roamcontrol://cellular-shortcut?action=error&errorMessage=Not%20Found")!),
+                .failed(errorMessage: "Not Found"),
+                "Parses error callback with message"
+            )
+            expect(
+                CellularShortcutCallback.parse(URL(string: "https://example.com/cellular-shortcut?action=off")!) == nil,
+                "Rejects non-roamcontrol scheme"
+            )
+            expect(
+                CellularShortcutCallback.parse(URL(string: "roamcontrol://other?action=off")!) == nil,
+                "Rejects unrelated callback host"
+            )
+
+            // Plan A & Plan B pure policies
+            expect(
+                CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                    isBackground: false,
+                    hasBackgroundAssertion: false
+                ),
+                "Starts tunnel immediately while foreground active or Control Center inactive"
+            )
+            expect(
+                CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                    isBackground: true,
+                    hasBackgroundAssertion: true
+                ),
+                "Starts tunnel in background when holding cellular startup assertion"
+            )
+            expect(
+                !CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                    isBackground: true,
+                    hasBackgroundAssertion: false
+                ),
+                "Defers tunnel start in background without assertion"
+            )
+            expect(
+                CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(
+                    isShowingTurnBackOn: true,
+                    isCellularSatisfied: true
+                ),
+                "Auto-dismisses turnBackOn when cellular reconnects"
+            )
+            expect(
+                !CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(
+                    isShowingTurnBackOn: true,
+                    isCellularSatisfied: false
+                ),
+                "Keeps turnBackOn visible while cellular is still off"
+            )
+            expect(
+                CellularFlowAccelerationPolicy.shouldPostReadyBannerNotification(
+                    wasAwaitingCellularOff: true,
+                    isAppActive: false,
+                    readyFeedbackEnabled: true
+                ),
+                "Posts banner notification when ready while Control Center or Settings is open"
+            )
+            expect(
+                !CellularFlowAccelerationPolicy.shouldPostReadyBannerNotification(
+                    wasAwaitingCellularOff: true,
+                    isAppActive: true,
+                    readyFeedbackEnabled: true
+                ),
+                "Skips duplicate banner notification when Roam Control is already active"
+            )
+            expect(
+                CellularFlowAccelerationPolicy.shouldAutoTriggerRestoreShortcut(
+                    preferences: customChinese,
+                    isShowingTurnBackOn: true,
+                    isCellularSatisfied: false,
+                    isAppActive: true,
+                    alreadyTriggeredThisAttempt: false
+                ),
+                "Auto-triggers restore shortcut once when enabled & ready in foreground"
+            )
+            expect(
+                !CellularFlowAccelerationPolicy.shouldAutoTriggerRestoreShortcut(
+                    preferences: customChinese,
+                    isShowingTurnBackOn: true,
+                    isCellularSatisfied: false,
+                    isAppActive: true,
+                    alreadyTriggeredThisAttempt: true
+                ),
+                "Never auto-triggers restore shortcut twice in the same attempt"
+            )
+
+            // Backup round-trip & invalid shortcut name rejection
+            let backupWithShortcut = RoamControlBackup(
+                favourites: [],
+                history: [],
+                appearanceRawValue: "automatic",
+                mapDisplayStyleRawValue: "standard",
+                routeUnitRawValue: "kilometres",
+                locationCompatibilityRawValue: "automatic",
+                movementSpeeds: .default,
+                locationRandomization: .default,
+                cellularShortcut: customChinese,
+                languageCode: "zh-Hans"
+            )
+            if let encoded = try? BackupCodec.encode(backupWithShortcut),
+               let decoded = try? BackupCodec.decode(data: encoded)
+            {
+                expectEqual(decoded.resolvedCellularShortcut, customChinese, "Backup preserves cellular shortcut preference")
+            } else {
+                expect(false, "Backup with cellularShortcut should encode and decode")
+            }
+
+            let legacyNoShortcutJSON = #"{"schemaVersion":2,"createdAt":"2026-10-20T00:00:00Z","favourites":[],"history":[],"appearanceRawValue":"automatic","mapDisplayStyleRawValue":"standard"}"#
+            if let decodedLegacy = try? BackupCodec.decode(data: legacyNoShortcutJSON.data(using: .utf8)!) {
+                expectEqual(decodedLegacy.resolvedCellularShortcut, .default, "Legacy backup defaults cellular shortcut cleanly")
+            } else {
+                expect(false, "Legacy backup without cellularShortcut must still decode")
+            }
+
+            let badShortcutJSON = #"{"schemaVersion":2,"createdAt":"2026-10-20T00:00:00Z","favourites":[],"history":[],"appearanceRawValue":"automatic","mapDisplayStyleRawValue":"standard","cellularShortcut":{"isEnabled":true,"shortcutName":"   "}}"#
+            do {
+                _ = try BackupCodec.decode(data: badShortcutJSON.data(using: .utf8)!)
+                expect(false, "Blank cellular shortcut name must fail backup decoding")
+            } catch let error as BackupCodecError {
+                expectEqual(error, .invalidCellularShortcutName("   "), "Blank cellular shortcut name error")
+            } catch {
+                expect(false, "Unexpected error type for blank cellular shortcut name: \(error)")
             }
         }
 

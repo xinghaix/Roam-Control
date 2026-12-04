@@ -3056,6 +3056,136 @@
         }
       }
     },
+    "Add If (Shortcut Input is \"%@\") › Set Cellular Data (Turn Off, disable Show When Run).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add If (Shortcut Input is \"%@\") › Set Cellular Data (Turn Off, disable Show When Run)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加“如果”（快捷指令输入为“%@”）›“设定蜂窝数据”（关闭，并关闭“运行时显示”）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入「如果」（捷徑輸入為「%@」）›「設定行動數據」（關閉，並停用「執行時顯示」）。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף \"אם\" (קלט הקיצור הוא \"%@\") › \"הגדרת נתונים סלולריים\" (כבה, בטל \"הצג בעת הפעלה\")."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف \"إذا\" (إدخال الاختصار هو \"%@\") › \"تعيين البيانات الخلوية\" (إيقاف، مع تعطيل \"الإظهار عند التشغيل\")."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「もし」（ショートカットの入力が「%@」の場合）›「モバイルデータ通信を設定」（オフ、「実行時に表示」をオフ）を追加します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm Nếu (Đầu vào phím tắt là \"%@\") › Đặt dữ liệu di động (Tắt, tắt Hiển thị khi chạy)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez « Si » (Entrée du raccourci est « %@ ») › « Définir les données cellulaires » (Désactiver, masquez « Afficher lors de l’exécution »)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge „Wenn“ (Kurzbefehleingabe ist „%@“) › „Mobile Daten konfigurieren“ (Aus, „Bei Ausführung anzeigen“ deaktivieren) hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade Si (Entrada del atajo es «%@») › Definir datos móviles (Desactivar y deshabilita Mostrar al ejecutar)."
+          }
+        }
+      }
+    },
+    "Add a Standalone Cellular Data Control": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Standalone Cellular Data Control"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加独立的“蜂窝数据”控制项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入獨立的「行動數據」控制項目"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת פקד נתונים סלולריים עצמאי"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة عنصر تحكم مستقل للبيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立したモバイルデータ通信コントロールを追加"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm nút Dữ liệu di động độc lập"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une commande Données cellulaires dédiée"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenständigen „Mobile Daten“-Schalter hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un control independiente de datos móviles"
+          }
+        }
+      }
+    },
     "Add as Stop (%lld/%lld)": {
       "extractionState": "manual",
       "localizations": {
@@ -4486,6 +4616,201 @@
         }
       }
     },
+    "Apple Shortcuts One-Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Shortcuts One-Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 快捷指令一键切换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 捷徑一鍵切換"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה אחת דרך קיצורים של Apple"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبديل بنقرة واحدة عبر اختصارات Apple"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ショートカットでワンタップ切替"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển một chạm bằng Phím tắt Apple"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis Apple en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein-Tipp-Kurzbefehl (Apple Kurzbefehle)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque con Atajos de Apple"
+          }
+        }
+      }
+    },
+    "Apple Shortcuts cellular actions require a physical iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Shortcuts cellular actions require a physical iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 快捷指令的蜂窝数据操作需要在实体 iPhone 上运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 捷徑的行動數據操作需要在實體 iPhone 上執行。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות נתונים סלולריים של קיצורים של Apple דורשות iPhone פיזי."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتطلب إجراءات البيانات الخلوية في اختصارات Apple جهاز iPhone فعليًا."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ショートカットのモバイルデータ操作には実機の iPhone が必要です。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác vụ dữ liệu di động của Phím tắt Apple yêu cầu iPhone thực tế."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les actions cellulaires de Raccourcis Apple nécessitent un iPhone physique."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilfunk-Aktionen in Apple Kurzbefehle erfordern ein echtes iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las acciones de datos móviles de Atajos de Apple requieren un iPhone físico."
+          }
+        }
+      }
+    },
+    "Apple Shortcuts could not be opened. Make sure the Shortcuts app is installed, or toggle Mobile Data in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Shortcuts could not be opened. Make sure the Shortcuts app is installed, or toggle Mobile Data in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 Apple 快捷指令。请确认已安装“快捷指令”App，或在控制中心手动切换蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟 Apple 捷徑。請確認已安裝「捷徑」App，或在控制中心手動切換行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את קיצורים של Apple. ודא שאפליקציית קיצורים מותקנת, או החלף נתונים סלולריים במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر فتح اختصارات Apple. تأكد من تثبيت تطبيق الاختصارات، أو بدّل البيانات الخلوية من مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ショートカットを開けませんでした。ショートカット App がインストールされているか確認するか、コントロールセンターでモバイルデータ通信を切り替えてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở Phím tắt Apple. Hãy đảm bảo ứng dụng Phím tắt đã được cài đặt, hoặc bật/tắt Dữ liệu di động trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir Raccourcis Apple. Vérifiez que l’app Raccourcis est installée ou basculez les données cellulaires dans le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Kurzbefehle konnte nicht geöffnet werden. Stelle sicher, dass die Kurzbefehle-App installiert ist, oder schalte Mobile Daten im Kontrollzentrum um."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir Atajos de Apple. Comprueba que la app Atajos esté instalada o cambia los datos móviles en el Centro de control."
+          }
+        }
+      }
+    },
     "Applies to distances, ETA summaries, joystick readouts, and Walking, Cycling, and Driving speeds.": {
       "extractionState": "manual",
       "localizations": {
@@ -4941,6 +5266,136 @@
         }
       }
     },
+    "Auto-Restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Restore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动恢复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動恢復"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור אוטומטי"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة تلقائية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動復元"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự khôi phục"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauration auto"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Wiederherstellung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauración auto."
+          }
+        }
+      }
+    },
+    "Auto-Restore Mobile Data When Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Restore Mobile Data When Ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就绪后自动恢复蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就緒後自動恢復行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור אוטומטי של נתונים סלולריים כשמוכן"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة البيانات الخلوية تلقائيًا عند الجاهزية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了時にモバイルデータ通信を自動復元"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự khôi phục dữ liệu di động khi sẵn sàng"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir automatiquement les données cellulaires"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten automatisch wieder aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar datos móviles automáticamente al estar listo"
+          }
+        }
+      }
+    },
     "Automatic": {
       "extractionState": "manual",
       "localizations": {
@@ -5327,6 +5782,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recuperando automáticamente la conexión de ubicación activa…"
+          }
+        }
+      }
+    },
+    "Automatically runs the shortcut to turn 4G/5G back on as soon as the location session activates in the foreground.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically runs the shortcut to turn 4G/5G back on as soon as the location session activates in the foreground."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置会话在前台激活的瞬间，自动运行快捷指令重新开启 4G/5G 蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置工作階段於前景啟用的瞬間，自動執行捷徑重新開啟 4G/5G 行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפעיל אוטומטית את הקיצור להפעלת 4G/5G מחדש ברגע שהפעלת המיקום פעילה בחזית."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل الاختصار تلقائيًا لإعادة تشغيل 4G/5G فور تنشيط جلسة الموقع في الواجهة الأمامية."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置セッションがフォアグラウンドで有効になった瞬間に、ショートカットを自動実行して 4G/5G を再びオンにします。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động chạy phím tắt để bật lại 4G/5G ngay khi phiên vị trí được kích hoạt ở nền trước."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécute automatiquement le raccourci pour réactiver la 4G/5G dès que la session de localisation s’active au premier plan."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt den Kurzbefehl automatisch aus, um 4G/5G wieder einzuschalten, sobald die Standortsitzung im Vordergrund aktiv ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuta automáticamente el atajo para volver a activar 4G/5G en cuanto la sesión de ubicación esté activa en primer plano."
           }
         }
       }
@@ -7931,6 +8451,71 @@
         }
       }
     },
+    "Cellular Quick Toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular Quick Toggle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窝快捷切换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行動數據快速切換"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלפה מהירה של נתונים סלולריים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبديل سريع للبيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ高速切替"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật/tắt nhanh dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bascule cellulaire rapide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilfunk-Schnellumschaltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambio rápido de datos móviles"
+          }
+        }
+      }
+    },
     "Cellular data is active without Wi-Fi: iOS blocks local pairing over %@ when %@ is running on a cellular virtual interface. Connect to Wi-Fi and reconnect %@, or turn off Cellular Data briefly, reconnect %@, verify, and turn cellular back on.": {
       "extractionState": "manual",
       "localizations": {
@@ -7992,6 +8577,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los datos móviles están activos sin Wi-Fi: iOS bloquea el enlace local por %1$@ cuando %2$@ se ejecuta sobre una interfaz virtual móvil. Conéctate a Wi-Fi y reconecta %3$@, o apaga brevemente los datos móviles, reconecta %4$@, verifica y vuelve a activarlos."
+          }
+        }
+      }
+    },
+    "Cellular quick toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular quick toggle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窝快捷切换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行動數據快速切換"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלפה מהירה של נתונים סלולריים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبديل سريع للبيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ高速切替"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật/tắt nhanh dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bascule cellulaire rapide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilfunk-Schnellumschaltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambio rápido de datos móviles"
           }
         }
       }
@@ -8642,6 +9292,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comprueba las versiones públicas de Roam Control en GitHub. Nunca se envían datos de ubicación, enlace, identificadores ni diagnóstico."
+          }
+        }
+      }
+    },
+    "Choose Shortcuts › Add Shortcut to import \"%@\", then return here and enable One-Tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Shortcuts › Add Shortcut to import \"%@\", then return here and enable One-Tap."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择“快捷指令 › 添加快捷指令”导入“%@”，随后返回此页开启一键切换。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇「捷徑 › 加入捷徑」以匯入「%@」，然後返回此頁啟用一鍵切換。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר \"קיצורים › הוסף קיצור\" כדי לייבא את \"%@\", ולאחר מכן חזור לכאן והפעל לחיצה אחת."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر الاختصارات › إضافة اختصار لاستيراد \"%@\"، ثم عد إلى هنا وفعّل النقرة الواحدة."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「ショートカット › ショートカットを追加」を選んで「%@」を読み込み、この画面に戻ってワンタップを有効にしてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn Phím tắt › Thêm phím tắt để nhập \"%@\", sau đó quay lại đây và bật Một chạm."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez Raccourcis › Ajouter le raccourci pour importer « %@ », puis revenez ici pour activer le mode en un geste."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle „Kurzbefehle › Kurzbefehl hinzufügen“, um „%@“ zu importieren, und kehre dann hierher zurück, um den Ein-Tipp-Modus zu aktivieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige Atajos › Añadir atajo para importar «%@», luego vuelve aquí y activa Un toque."
           }
         }
       }
@@ -9942,6 +10657,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerrar ruta a pie"
+          }
+        }
+      }
+    },
+    "Closes automatically as soon as 4G/5G reconnects.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closes automatically as soon as 4G/5G reconnects."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4G/5G 重新连上后将自动关闭此提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4G/5G 重新連線後將自動關閉此提示。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסגר אוטומטית ברגע ש-4G/5G מתחבר מחדש."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُغلق تلقائيًا بمجرد إعادة اتصال 4G/5G."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4G/5G が再接続されると自動的に閉じます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động đóng ngay khi 4G/5G kết nối lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ferme automatiquement dès que la 4G/5G se reconnecte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließt sich automatisch, sobald 4G/5G wieder verbunden ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cierra automáticamente en cuanto vuelve la conexión 4G/5G."
           }
         }
       }
@@ -11506,6 +12286,71 @@
         }
       }
     },
+    "Control Center": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרכז הבקרה"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز التحكم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンター"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trung tâm điều khiển"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre de contrôle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollzentrum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro de control"
+          }
+        }
+      }
+    },
     "Coordinate Compatibility": {
       "extractionState": "manual",
       "localizations": {
@@ -11892,6 +12737,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copiar ubicación"
+          }
+        }
+      }
+    },
+    "Could not open the bundled shortcut file. Use the 3-step manual guide below instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open the bundled shortcut file. Use the 3-step manual guide below instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开内置快捷指令文件，请改用下方的 3 步手动创建指南。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟內建捷徑檔案，請改用下方的 3 步驟手動建立指南。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את קובץ הקיצור המובנה. השתמש במדריך הידני ב-3 שלבים שלמטה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر فتح ملف الاختصار المدمج. استخدم الدليل اليدوي من 3 خطوات أدناه بدلًا من ذلك."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵ショートカットファイルを開けませんでした。下の3ステップ手動ガイドをご利用ください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở tệp phím tắt đi kèm. Vui lòng dùng hướng dẫn thủ công 3 bước bên dưới."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir le fichier de raccourci intégré. Suivez plutôt le guide manuel en 3 étapes ci-dessous."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die integrierte Kurzbefehl-Datei konnte nicht geöffnet werden. Nutze stattdessen die 3-Schritte-Anleitung unten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el archivo de atajo integrado. Usa en su lugar la guía manual de 3 pasos de abajo."
           }
         }
       }
@@ -13127,6 +14037,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Velocidades de movimiento personalizadas"
+          }
+        }
+      }
+    },
+    "Cut manual cellular toggling down to one tap or a single Control Center swipe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut manual cellular toggling down to one tap or a single Control Center swipe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把繁琐的手动开关蜂窝流程缩短为点一下，或单次下拉控制中心原地完成。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將繁瑣的手動開關行動數據縮短為點一下，或單次下拉控制中心原地完成。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצר את ההחלפה הידנית של נתונים סלולריים ללחיצה אחת או להחלקה אחת במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختصر تبديل البيانات الخلوية اليدوي إلى نقرة واحدة أو سحبة واحدة لمركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動でのモバイルデータ切替をワンタップ、または1回のコントロールセンター操作に短縮します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rút gọn thao tác tắt/bật dữ liệu di động còn một chạm hoặc một lần kéo Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduisez la coupure manuelle des données cellulaires à un geste ou un seul balayage du Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkürze das manuelle Umschalten mobiler Daten auf einen Tipp oder einmaliges Öffnen des Kontrollzentrums."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce el cambio manual de datos móviles a un toque o a un único deslizamiento del Centro de control."
           }
         }
       }
@@ -16576,6 +17551,71 @@
         }
       }
     },
+    "Enable One-Tap Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable One-Tap Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用一键快捷指令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用一鍵捷徑"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעל קיצור בלחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفعيل الاختصار بنقرة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップショートカットを有効化"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật phím tắt một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le raccourci en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein-Tipp-Kurzbefehl aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar atajo de un toque"
+          }
+        }
+      }
+    },
     "Enable Random Range": {
       "extractionState": "manual",
       "localizations": {
@@ -16767,6 +17807,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inglés"
+          }
+        }
+      }
+    },
+    "Enter a valid Shortcut name in Cellular Quick Toggle settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid Shortcut name in Cellular Quick Toggle settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“蜂窝快捷切换”设置中输入有效的快捷指令名称。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「行動數據快速切換」設定中輸入有效的捷徑名稱。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן שם קיצור תקין בהגדרות \"החלפה מהירה של נתונים סלולריים\"."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل اسم اختصار صالحًا في إعدادات \"تبديل سريع للبيانات الخلوية\"."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「モバイルデータ高速切替」設定で有効なショートカット名を入力してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy nhập tên Phím tắt hợp lệ trong cài đặt Bật/tắt nhanh dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un nom de raccourci valide dans les réglages Bascule cellulaire rapide."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib in den Einstellungen für die Mobilfunk-Schnellumschaltung einen gültigen Kurzbefehlsnamen ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un nombre de atajo válido en los ajustes de Cambio rápido de datos móviles."
           }
         }
       }
@@ -18587,6 +19692,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más rápido"
+          }
+        }
+      }
+    },
+    "Faster 4G/5G Startup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faster 4G/5G Startup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加速 4G/5G 蜂窝启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加速 4G/5G 行動網路啟動"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלה מהירה יותר ב-4G/5G"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء أسرع على شبكات 4G/5G"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4G/5G での起動を高速化"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi chạy 4G/5G nhanh hơn"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage 4G/5G plus rapide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellerer 4G/5G-Start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio más rápido en 4G/5G"
           }
         }
       }
@@ -22101,6 +23271,71 @@
         }
       }
     },
+    "I've Added It — Enable One-Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've Added It — Enable One-Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已添加 — 立即启用一键切换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已加入 — 立即啟用一鍵切換"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספתי — הפעל לחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الإضافة — فعّل النقرة الواحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加済み — ワンタップを有効にする"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tôi đã thêm — Bật một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je l’ai ajouté — Activer en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits hinzugefügt — Ein-Tipp aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya lo añadí — Activar un toque"
+          }
+        }
+      }
+    },
     "Idle": {
       "extractionState": "manual",
       "localizations": {
@@ -22816,6 +24051,71 @@
         }
       }
     },
+    "In Otherwise, add Set Cellular Data (Turn On, disable Show When Run). Roam Control automatically returns via callback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Otherwise, add Set Cellular Data (Turn On, disable Show When Run). Roam Control automatically returns via callback."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“否则”分支添加“设定蜂窝数据”（打开，并关闭“运行时显示”）。执行完毕后 Roam Control 会通过回调自动返回。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「否則」分支加入「設定行動數據」（開啟，並停用「執行時顯示」）。完成後 Roam Control 會透過回呼自動返回。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בענף \"אחרת\", הוסף \"הגדרת נתונים סלולריים\" (הפעל, בטל \"הצג בעת הפעלה\"). Roam Control חוזרת אוטומטית באמצעות קריאת חזרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في فرع \"وإلا\"، أضف \"تعيين البيانات الخلوية\" (تشغيل، مع تعطيل \"الإظهار عند التشغيل\"). يعود Roam Control تلقائيًا عبر رابط الاستدعاء."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「それ以外の場合」に「モバイルデータ通信を設定」（オン、「実行時に表示」をオフ）を追加します。完了後、Roam Control に自動で戻ります。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong nhánh Ngược lại, thêm Đặt dữ liệu di động (Bật, tắt Hiển thị khi chạy). Roam Control sẽ tự động quay lại qua callback."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « Sinon », ajoutez « Définir les données cellulaires » (Activer, masquez « Afficher lors de l’exécution »). Roam Control revient automatiquement par rappel."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge unter „Sonst“ „Mobile Daten konfigurieren“ (Ein, „Bei Ausführung anzeigen“ deaktivieren) hinzu. Roam Control kehrt per Callback automatisch zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En «De lo contrario», añade Definir datos móviles (Activar y deshabilita Mostrar al ejecutar). Roam Control volverá automáticamente mediante devolución."
+          }
+        }
+      }
+    },
     "In offline mode, coordinates, Favourites, GPX, manual routes, and joystick all work locally without internet.": {
       "extractionState": "manual",
       "localizations": {
@@ -23332,6 +24632,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instalar %@"
+          }
+        }
+      }
+    },
+    "Install Signed Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Signed Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键导入签名快捷指令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵匯入已簽署捷徑"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התקן קיצור חתום"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تثبيت الاختصار الموقّع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名済みショートカットをインストール"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt phím tắt đã ký"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer le raccourci signé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signierten Kurzbefehl installieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar atajo firmado"
           }
         }
       }
@@ -26517,6 +27882,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compatibilidad de ubicación"
+          }
+        }
+      }
+    },
+    "Location Ready — Restore Mobile Data": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location Ready — Restore Mobile Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位已就绪 — 可恢复蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位已就緒 — 可恢復行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המיקום מוכן — החזר נתונים סלולריים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموقع جاهز — أعد تشغيل البيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置準備完了 — モバイルデータ通信をオンにできます"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vị trí đã sẵn sàng — Bật lại dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position prête — Rétablissez les données cellulaires"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standort bereit — Mobile Daten wieder aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación lista — Restaura los datos móviles"
           }
         }
       }
@@ -32566,6 +33996,266 @@
         }
       }
     },
+    "One-Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键指令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵捷徑"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقرة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque"
+          }
+        }
+      }
+    },
+    "One-Tap Restore Mobile Data": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Tap Restore Mobile Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键恢复蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵恢復行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור נתונים סלולריים בלחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة البيانات الخلوية بنقرة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップでモバイルデータ通信をオン"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật lại dữ liệu di động một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir les données cellulaires en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten mit einem Tipp wieder einschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar datos móviles en un toque"
+          }
+        }
+      }
+    },
+    "One-Tap Turn Off Mobile Data": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Tap Turn Off Mobile Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键关闭蜂窝数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵關閉行動數據"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כיבוי נתונים סלולריים בלחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف البيانات الخلوية بنقرة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップでモバイルデータ通信をオフ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt dữ liệu di động một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper les données cellulaires en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten mit einem Tipp ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar datos móviles en un toque"
+          }
+        }
+      }
+    },
+    "One-tap shortcut enabled for \"%@\". Tap Test Round-Trip below to confirm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-tap shortcut enabled for \"%@\". Tap Test Round-Trip below to confirm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已为“%@”开启一键切换。请轻点下方“安全测试往返”确认联动正常。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已為「%@」啟用一鍵切換。請點一下下方「安全測試來回」確認連動正常。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קיצור בלחיצה אחת הופעל עבור \"%@\". הקש על \"בדיקת סבב בטוחה\" למטה לאישור."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تفعيل الاختصار بنقرة واحدة لـ \"%@\". اضغط على \"اختبار الذهاب والعودة الآمن\" أدناه للتأكيد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」のワンタップ切替を有効にしました。下の「往復テスト（安全）」をタップして動作を確認してください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã bật phím tắt một chạm cho \"%@\". Chạm \"Kiểm tra vòng lặp (An toàn)\" bên dưới để xác nhận."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourci en un geste activé pour « %@ ». Touchez Tester l’aller-retour ci-dessous pour vérifier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein-Tipp-Kurzbefehl für „%@“ aktiviert. Tippe unten auf „Kurzbefehl sicher testen“, um zu bestätigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo de un toque activado para «%@». Pulsa «Probar ida y vuelta (seguro)» abajo para confirmarlo."
+          }
+        }
+      }
+    },
     "Only %@ is routed into the built-in virtual interface and reflected locally on-device. No internet traffic leaves this iPhone.": {
       "extractionState": "manual",
       "localizations": {
@@ -32822,6 +34512,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir ajustes de la app"
+          }
+        }
+      }
+    },
+    "Open Apple Shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Apple Shortcuts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Apple 快捷指令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Apple 捷徑"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח את קיצורים של Apple"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح اختصارات Apple"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ショートカットを開く"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Phím tắt Apple"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Raccourcis Apple"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Kurzbefehle öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Atajos de Apple"
+          }
+        }
+      }
+    },
+    "Open Apple Shortcuts and create a shortcut named %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Apple Shortcuts and create a shortcut named %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Apple 快捷指令，新建名为 %@ 的快捷指令。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Apple 捷徑，建立名稱為 %@ 的捷徑。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח את קיצורים של Apple וצור קיצור בשם %@."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح اختصارات Apple وأنشئ اختصارًا باسم %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ショートカットを開き、%@ という名前のショートカットを作成します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Phím tắt Apple và tạo một phím tắt có tên %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Raccourcis Apple et créez un raccourci nommé %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Apple Kurzbefehle und erstelle einen Kurzbefehl namens %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Atajos de Apple y crea un atajo llamado %@."
           }
         }
       }
@@ -33732,6 +35552,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Configuración óptima: inicia la simulación directamente sin cambiar los ajustes móviles."
+          }
+        }
+      }
+    },
+    "Or Create Manually in Apple Shortcuts (3 Steps)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or Create Manually in Apple Shortcuts (3 Steps)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "或在 Apple 快捷指令中手动创建（3 步）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "或在 Apple 捷徑中手動建立（3 步驟）"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "או צור ידנית בקיצורים של Apple (3 שלבים)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أو أنشئه يدويًا في اختصارات Apple (3 خطوات)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "または Apple ショートカットで手動作成（3ステップ）"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoặc tạo thủ công trong Phím tắt Apple (3 bước)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou créer manuellement dans Raccourcis Apple (3 étapes)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder manuell in Apple Kurzbefehle erstellen (3 Schritte)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O créalo manualmente en Atajos de Apple (3 pasos)"
           }
         }
       }
@@ -37246,6 +39131,71 @@
         }
       }
     },
+    "Place the standalone Cellular Data button on the first page so you never have to open the Connectivity folder. You can also assign the shortcut to the Action Button or Back Tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place the standalone Cellular Data button on the first page so you never have to open the Connectivity folder. You can also assign the shortcut to the Action Button or Back Tap."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把独立的“蜂窝数据”按钮放到第一页最外层，以后无需点开连接控制组；也可把快捷指令绑定到操作按钮或轻点背面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將獨立的「行動數據」按鈕放到第一頁最外層，之後無需再展開連線群組；亦可將捷徑指派給動作按鈕或背面輕點。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקם את כפתור הנתונים הסלולריים העצמאי בעמוד הראשון כדי שלא תצטרך לפתוח את תיקיית הקישוריות. ניתן גם להקצות את הקיצור לכפתור הפעולה או להקשה אחורית."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضع زر البيانات الخلوية المستقل في الصفحة الأولى لتجنب فتح مجلد الاتصال. يمكنك أيضًا تعيين الاختصار لزر الإجراءات أو النقر من الخلف."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立したモバイルデータ通信ボタンを最初のページに配置すると、接続フォルダを開く手間が省けます。アクションボタンや背面タップにショートカットを割り当てることもできます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt nút Dữ liệu di động độc lập ở trang đầu để không phải mở nhóm Kết nối. Bạn cũng có thể gán phím tắt cho Nút Tác vụ hoặc Chạm vào mặt sau."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placez le bouton Données cellulaires autonome sur la première page pour ne plus ouvrir le dossier Connectivité. Vous pouvez aussi assigner le raccourci au bouton Action ou au toucher du dos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platziere den eigenständigen „Mobile Daten“-Schalter auf der ersten Seite, damit du den Verbindungsordner nicht öffnen musst. Du kannst den Kurzbefehl auch der Aktionstaste oder „Auf Rückseite tippen“ zuweisen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloca el botón independiente de datos móviles en la primera página para no abrir la carpeta Conectividad. También puedes asignar el atajo al botón Acción o a Tocar atrás."
+          }
+        }
+      }
+    },
     "Places you use will appear here.": {
       "extractionState": "manual",
       "localizations": {
@@ -39976,6 +41926,71 @@
         }
       }
     },
+    "Ready Vibration & Banner Alert": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready Vibration & Banner Alert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就绪震动与横幅提醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就緒震動與橫幅提醒"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רטט והתראת באנר כשמוכן"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز وإشعار شريطي عند الجاهزية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了時のバイブとバナー通知"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rung và thông báo biểu ngữ khi sẵn sàng"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration et bannière dès que c’est prêt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration & Banner-Hinweis bei Bereitschaft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibración y aviso en tira al estar listo"
+          }
+        }
+      }
+    },
     "Ready in Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -41796,6 +43811,71 @@
         }
       }
     },
+    "Reset Name (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Name (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认名称（%@）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設預設名稱（%@）"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפס שם (%@)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تعيين الاسم (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前をリセット（%@）"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt lại tên (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser le nom (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen zurücksetzen (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer nombre (%@)"
+          }
+        }
+      }
+    },
     "Reset Roam Control": {
       "extractionState": "manual",
       "localizations": {
@@ -42962,6 +45042,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurando ubicación real…"
+          }
+        }
+      }
+    },
+    "Restoring mobile data via Shortcut…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring mobile data via Shortcut…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在通过快捷指令恢复蜂窝数据…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在透過捷徑恢復行動數據…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משחזר נתונים סלולריים באמצעות קיצור…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ استعادة البيانات الخلوية عبر الاختصار…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカットでモバイルデータ通信を復元中…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang bật lại dữ liệu di động qua Phím tắt…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablissement des données cellulaires via Raccourcis…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Daten werden per Kurzbefehl wiederhergestellt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurando datos móviles mediante Atajo…"
           }
         }
       }
@@ -51091,6 +53236,396 @@
         }
       }
     },
+    "Shortcut \"%@\" could not run. Install it from Cellular Quick Toggle settings, or toggle Mobile Data in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut \"%@\" could not run. Install it from Cellular Quick Toggle settings, or toggle Mobile Data in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法运行快捷指令“%@”。请在“蜂窝快捷切换”设置中导入该指令，或在控制中心手动切换蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法執行捷徑「%@」。請在「行動數據快速切換」設定中匯入該捷徑，或在控制中心手動切換行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקיצור \"%@\" לא הצליח לפעול. התקן אותו מהגדרות החלפה מהירה של נתונים סלולריים, או החלף נתונים סלולריים במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تشغيل الاختصار \"%@\". ثبّته من إعدادات تبديل البيانات الخلوية السريع، أو بدّل البيانات الخلوية من مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット「%@」を実行できませんでした。「モバイルデータ高速切替」設定からインストールするか、コントロールセンターで切り替えてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể chạy phím tắt \"%@\". Hãy cài từ cài đặt Bật/tắt nhanh dữ liệu di động hoặc đổi trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’exécuter le raccourci « %@ ». Installez-le depuis Bascule cellulaire rapide ou utilisez le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kurzbefehl „%@“ konnte nicht ausgeführt werden. Installiere ihn in der Mobilfunk-Schnellumschaltung oder nutze das Kontrollzentrum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo ejecutar el atajo «%@». Instálalo desde Cambio rápido de datos móviles o usa el Centro de control."
+          }
+        }
+      }
+    },
+    "Shortcut Name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令名称"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捷徑名稱"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם הקיצור"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم الاختصار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット名"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên phím tắt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du raccourci"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehlsname"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del atajo"
+          }
+        }
+      }
+    },
+    "Shortcut Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捷徑設定"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות קיצור"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات الاختصار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット設定"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt phím tắt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages raccourci"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehl-Optionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes del atajo"
+          }
+        }
+      }
+    },
+    "Shortcut could not run (%@). Confirm \"%@\" is installed in Apple Shortcuts, or toggle Mobile Data in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut could not run (%@). Confirm \"%@\" is installed in Apple Shortcuts, or toggle Mobile Data in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令运行失败（%@）。请确认 Apple 快捷指令中已安装“%@”，或在控制中心手动切换蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捷徑執行失敗（%@）。請確認 Apple 捷徑中已安裝「%@」，或在控制中心手動切換行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקיצור לא הצליח לפעול (%@). ודא ש-\"%@\" מותקן בקיצורים של Apple, או החלף נתונים סלולריים במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تشغيل الاختصار (%@). تأكد من تثبيت \"%@\" في اختصارات Apple، أو بدّل البيانات الخلوية في مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカットを実行できませんでした（%@）。Apple ショートカットに「%@」があるか確認するか、コントロールセンターで切り替えてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể chạy phím tắt (%@). Hãy kiểm tra \"%@\" đã được cài trong Phím tắt Apple, hoặc bật/tắt trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le raccourci n’a pas pu s’exécuter (%@). Vérifiez que « %@ » est installé dans Raccourcis Apple ou utilisez le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehl konnte nicht ausgeführt werden (%@). Prüfe, ob „%@“ in Apple Kurzbefehle installiert ist, oder nutze das Kontrollzentrum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo ejecutar el atajo (%@). Comprueba que «%@» esté instalado en Atajos de Apple o usa el Centro de control."
+          }
+        }
+      }
+    },
+    "Shortcut round-trip verified at %@. Roam Control can now invoke Apple Shortcuts and return automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut round-trip verified at %@. Roam Control can now invoke Apple Shortcuts and return automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已于 %@ 验证快捷指令往返联动。Roam Control 现在可一键调用快捷指令并自动返回。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已於 %@ 驗證捷徑來回連動。Roam Control 現在可一鍵呼叫捷徑並自動返回。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סבב הקיצור אומת בשעה %@. Roam Control יכולה כעת להפעיל את קיצורים של Apple ולחזור אוטומטית."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من استدعاء الاختصار والعودة في %@. يمكن لـ Roam Control الآن تشغيل اختصارات Apple والعودة تلقائيًا."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にショートカットの往復連携を確認しました。Roam Control から自動で呼び出して戻ることができます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xác minh vòng lặp phím tắt lúc %@. Roam Control hiện có thể gọi Phím tắt Apple và tự quay lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller-retour du raccourci vérifié à %@. Roam Control peut désormais lancer Raccourcis Apple et revenir automatiquement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehl-Rückkehr um %@ bestätigt. Roam Control kann Apple Kurzbefehle jetzt aufrufen und automatisch zurückkehren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ida y vuelta del atajo verificada a las %@. Roam Control ya puede ejecutar Atajos de Apple y volver automáticamente."
+          }
+        }
+      }
+    },
+    "Shortcut was cancelled. Try again or toggle Mobile Data in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut was cancelled. Try again or toggle Mobile Data in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消运行快捷指令。请重试，或在控制中心手动切换蜂窝数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消執行捷徑。請重試，或在控制中心手動切換行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקיצור בוטל. נסה שוב או החלף נתונים סלולריים במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إلغاء الاختصار. أعد المحاولة أو بدّل البيانات الخلوية في مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカットがキャンセルされました。もう一度試すか、コントロールセンターでモバイルデータ通信を切り替えてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phím tắt đã bị hủy. Hãy thử lại hoặc bật/tắt Dữ liệu di động trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le raccourci a été annulé. Réessayez ou basculez les données cellulaires dans le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kurzbefehl wurde abgebrochen. Versuche es erneut oder schalte Mobile Daten im Kontrollzentrum um."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se canceló el atajo. Inténtalo de nuevo o cambia los datos móviles en el Centro de control."
+          }
+        }
+      }
+    },
     "Show my current location": {
       "extractionState": "manual",
       "localizations": {
@@ -51152,6 +53687,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar mi ubicación actual"
+          }
+        }
+      }
+    },
+    "Show one-tap turn-off and restore buttons on cellular prompts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show one-tap turn-off and restore buttons on cellular prompts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在蜂窝启动提示页显示一键关闭与一键恢复蜂窝数据按钮。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在行動數據啟動提示頁顯示一鍵關閉與一鍵恢復按鈕。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג כפתורי כיבוי ושחזור בלחיצה אחת בהנחיות סלולריות."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار أزرار إيقاف واستعادة البيانات الخلوية بنقرة واحدة في رسائل التنبيه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ通信の案内画面にワンタップのオフ／オン復元ボタンを表示します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị nút tắt và bật lại một chạm ngay trên hộp thoại dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche des boutons pour couper et rétablir en un geste sur les invites cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt Ein-Tipp-Schaltflächen zum Aus- und Wiedereinschalten in Mobilfunk-Hinweisen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra botones de un toque para desactivar y restaurar datos en los avisos celulares."
           }
         }
       }
@@ -51481,6 +54081,71 @@
         }
       }
     },
+    "Single-Swipe Control Center": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-Swipe Control Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单次下拉控制中心提速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次下拉控制中心加速"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרכז בקרה בהחלקה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز التحكم بسحبة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1回のコントロールセンター操作で完了"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một lần kéo Trung tâm điều khiển"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre de contrôle en un balayage"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmaliges Kontrollzentrum-Öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro de control en un deslizamiento"
+          }
+        }
+      }
+    },
     "Slow": {
       "extractionState": "manual",
       "localizations": {
@@ -51737,6 +54402,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Velocidad"
+          }
+        }
+      }
+    },
+    "Speed Up with Cellular Quick Toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed Up with Cellular Quick Toggle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置蜂窝快捷切换提速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定行動數據快速切換以加速"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האץ עם החלפה מהירה של נתונים סלולריים"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسريع عبر التبديل السريع للبيانات الخلوية"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モバイルデータ高速切替でスピードアップ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng tốc với Bật/tắt nhanh dữ liệu di động"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accélérer avec la bascule cellulaire rapide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Mobilfunk-Schnellumschaltung beschleunigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acelerar con Cambio rápido de datos móviles"
+          }
+        }
+      }
+    },
+    "Speed Up with One-Tap Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed Up with One-Tap Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置一键快捷指令提速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定一鍵捷徑以加速"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האץ עם קיצור בלחיצה אחת"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسريع باستخدام اختصار بنقرة واحدة"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップショートカットで高速化"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng tốc bằng Phím tắt một chạm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accélérer avec un raccourci en un geste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ein-Tipp-Kurzbefehl beschleunigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acelerar con atajo de un toque"
           }
         }
       }
@@ -53106,6 +55901,71 @@
         }
       }
     },
+    "Starts the VPN immediately while Control Center is open, vibrates and notifies you when ready, and auto-closes once 4G/5G returns.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the VPN immediately while Control Center is open, vibrates and notifies you when ready, and auto-closes once 4G/5G returns."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在控制中心尚未收起时即刻启动内置 VPN，就绪瞬间震动并弹出横幅提醒，4G/5G 恢复后自动关闭提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在控制中心尚未收起時即刻啟動內建 VPN，就緒瞬間震動並顯示橫幅提醒，4G/5G 恢復後自動關閉提示。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפעיל את ה-VPN מיד בזמן שמרכז הבקרה פתוח, רוטט ומתריע כשמוכן ונסגר אוטומטית עם חזרת 4G/5G."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل VPN فورًا بينما مركز التحكم مفتوح، ويهتز ويرسل إشعارًا فور الجاهزية، ثم يُغلق تلقائيًا عند عودة 4G/5G."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを開いたまま即座に VPN を起動し、準備完了時にバイブと通知でお知らせして、4G/5G 復帰後に自動で閉じます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động VPN ngay khi Trung tâm điều khiển đang mở, rung và báo khi sẵn sàng, rồi tự đóng khi 4G/5G kết nối lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarre le VPN immédiatement pendant que le Centre de contrôle est ouvert, vibre et notifie dès que c’est prêt, puis se ferme au retour de la 4G/5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet das VPN sofort bei geöffnetem Kontrollzentrum, vibriert und benachrichtigt bei Bereitschaft und schließt automatisch bei 4G/5G-Rückkehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia la VPN de inmediato con el Centro de control abierto, vibra y avisa al estar listo, y se cierra solo al volver 4G/5G."
+          }
+        }
+      }
+    },
     "Starts the selected VPN tunnel temporarily if needed, probes %@ reflection, and verifies that iOS still trusts the saved pairing record. It never starts, changes, or stops your location.": {
       "extractionState": "manual",
       "localizations": {
@@ -53297,6 +56157,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diagnóstico solo de estado"
+          }
+        }
+      }
+    },
+    "Stay in Control Center for 1–2 seconds after toggling off — Roam Control vibrates and alerts you as soon as you can switch it back on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay in Control Center for 1–2 seconds after toggling off — Roam Control vibrates and alerts you as soon as you can switch it back on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关掉蜂窝后先别收起控制中心，原地等 1–2 秒——就绪瞬间会震动并弹横幅提醒，直接原地再点开即可。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉行動數據後先別收起控制中心，原地等 1–2 秒——就緒瞬間會震動並顯示橫幅提醒，直接原地重新開啟即可。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הישאר במרכז הבקרה ל-1–2 שניות לאחר הכיבוי — Roam Control תרטוט ותתריע ברגע שניתן להפעיל מחדש."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابقَ في مركز التحكم لمدة 1–2 ثانية بعد الإيقاف — سيهتز Roam Control وينبّهك فور إمكانية إعادة التشغيل."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにした後、コントロールセンターを開いたまま 1〜2 秒お待ちください。準備完了と同時にバイブと通知でお知らせするので、そのままオンに戻せます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên Trung tâm điều khiển 1–2 giây sau khi tắt — Roam Control sẽ rung và thông báo ngay khi bạn có thể bật lại."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restez 1 à 2 secondes dans le Centre de contrôle après avoir coupé — Roam Control vibre et vous alerte dès que vous pouvez réactiver."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibe nach dem Ausschalten 1–2 Sekunden im Kontrollzentrum — Roam Control vibriert und meldet sich, sobald du wieder einschalten kannst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quédate 1–2 segundos en el Centro de control tras desactivarlo: Roam Control vibrará y te avisará en cuanto puedas volver a activarlo."
           }
         }
       }
@@ -55641,6 +58566,136 @@
         }
       }
     },
+    "Swipe down Control Center and switch mobile data off briefly. Roam Control will start the built-in VPN immediately without leaving Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe down Control Center and switch mobile data off briefly. Roam Control will start the built-in VPN immediately without leaving Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下拉控制中心暂时关闭蜂窝数据。无需收起控制中心，Roam Control 会立即拉起内置 VPN 完成连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下拉控制中心暫時關閉行動數據。無需收起控制中心，Roam Control 會立即啟動內建 VPN 完成連線。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלק מטה את מרכז הבקרה וכבה לרגע את הנתונים הסלולריים. Roam Control תפעיל מיד את ה-VPN המובנה בלי לצאת ממרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب مركز التحكم للأسفل وأوقف البيانات الخلوية لحظة. سيبدأ Roam Control تشغيل VPN المدمج فورًا دون مغادرة مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを開いてモバイルデータ通信を一時オフにしてください。コントロールセンターを閉じずに内蔵 VPN がすぐ接続します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo Trung tâm điều khiển xuống và tạm tắt dữ liệu di động. Roam Control sẽ khởi động VPN tích hợp ngay mà không cần đóng Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez le Centre de contrôle et coupez brièvement les données cellulaires. Roam Control démarre aussitôt le VPN intégré sans quitter le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne das Kontrollzentrum und schalte Mobile Daten kurz aus. Roam Control startet das integrierte VPN sofort, ohne dass du das Kontrollzentrum schließen musst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza el Centro de control y desactiva brevemente los datos móviles. Roam Control iniciará la VPN integrada al instante sin salir del Centro de control."
+          }
+        }
+      }
+    },
+    "Swipe down from the top-right corner to open Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe down from the top-right corner to open Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从屏幕右上角向下轻扫打开控制中心。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從螢幕右上角向下滑動開啟控制中心。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלק מטה מהפינה העליונה-ימנית כדי לפתוח את מרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب لأسفل من الزاوية العلوية اليسرى أو اليمنى لفتح مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面の右上隅から下にスワイプしてコントロールセンターを開きます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuốt xuống từ góc trên bên phải để mở Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayez vers le bas depuis le coin supérieur droit pour ouvrir le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streiche von der oberen rechten Ecke nach unten, um das Kontrollzentrum zu öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza hacia abajo desde la esquina superior derecha para abrir el Centro de control."
+          }
+        }
+      }
+    },
     "Switch back to Settings and tap Pair with Roam Control. If iOS asks for your iPhone passcode first, enter it — Roam Control will then pop up a notification banner with the six-digit pairing code.": {
       "extractionState": "manual",
       "localizations": {
@@ -56616,6 +59671,71 @@
         }
       }
     },
+    "Tap the one-tap shortcut below to briefly switch mobile data off, or toggle Mobile Data off in Control Center.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the one-tap shortcut below to briefly switch mobile data off, or toggle Mobile Data off in Control Center."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点下方一键按钮通过快捷指令短暂关闭蜂窝数据，或在控制中心手动关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下下方一鍵按鈕透過捷徑短暫關閉行動數據，或在控制中心手動關閉。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקש על כפתור הקיצור שלמטה לכיבוי רגעי של הנתונים הסלולריים, או כבה במרכז הבקרה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على زر الاختصار أدناه لإيقاف البيانات الخلوية لحظة، أو أوقفها من مركز التحكم."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下のワンタップボタンでショートカットから一時オフにするか、コントロールセンターでモバイルデータ通信をオフにしてください。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm nút phím tắt một chạm bên dưới để tạm tắt dữ liệu di động, hoặc tắt trong Trung tâm điều khiển."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez le bouton de raccourci ci-dessous pour couper brièvement les données cellulaires, ou utilisez le Centre de contrôle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe unten auf den Ein-Tipp-Kurzbefehl, um Mobile Daten kurz auszuschalten, oder nutze das Kontrollzentrum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa el botón de atajo de abajo para desactivar brevemente los datos móviles, o hazlo desde el Centro de control."
+          }
+        }
+      }
+    },
     "Tap to open Device Setup": {
       "extractionState": "manual",
       "localizations": {
@@ -56807,6 +59927,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Velocidad objetivo, %@"
+          }
+        }
+      }
+    },
+    "Test Shortcut Round-Trip (Safe)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Shortcut Round-Trip (Safe)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全测试快捷指令往返"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全測試捷徑來回連動"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדיקת סבב קיצור (בטוחה)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختبار ذهاب وعودة الاختصار (آمن)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット往復テスト（安全）"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra vòng lặp phím tắt (An toàn)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester l’aller-retour du raccourci (sûr)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehl-Rückkehr sicher testen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar ida y vuelta del atajo (seguro)"
           }
         }
       }
@@ -57457,6 +60642,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sesión de ubicación activa está conectada y responde a través de %@."
+          }
+        }
+      }
+    },
+    "The backup contains an invalid cellular shortcut name (%@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains an invalid cellular shortcut name (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包含无效的蜂窝快捷指令名称（%@）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包含無效的行動數據捷徑名稱（%@）。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי מכיל שם קיצור סלולרי לא תקין (%@)."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتوي النسخة الاحتياطية على اسم اختصار خلوي غير صالح (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップに無効なモバイルデータショートカット名（%@）が含まれています。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu chứa tên phím tắt dữ liệu di động không hợp lệ (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde contient un nom de raccourci cellulaire invalide (%@)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup enthält einen ungültigen Mobilfunk-Kurzbefehlsnamen (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de seguridad contiene un nombre de atajo celular no válido (%@)."
           }
         }
       }
@@ -59017,6 +62267,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "El túnel cifrado del dispositivo tardó demasiado en iniciarse."
+          }
+        }
+      }
+    },
+    "The first time Roam Control runs your shortcut, iOS asks once for permission to open Shortcuts. Safe Test only sends \"%@\" so it will not interrupt your internet connection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first time Roam Control runs your shortcut, iOS asks once for permission to open Shortcuts. Safe Test only sends \"%@\" so it will not interrupt your internet connection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次调用快捷指令时，iOS 会请求一次“允许打开快捷指令”权限，同意后不再重复询问。“安全测试”仅发送“%@”，不会断开当前网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次呼叫捷徑時，iOS 會詢問一次是否允許開啟捷徑，同意後不會重複詢問。「安全測試」僅傳送「%@」，不會中斷目前網路。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בפעם הראשונה ש-Roam Control מפעילה את הקיצור, iOS תבקש פעם אחת אישור לפתוח את קיצורים. הבדיקה הבטוחה שולחת רק \"%@\" ולא מנתקת את האינטרנט."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المرة الأولى التي يشغّل فيها Roam Control الاختصار، سيطلب iOS إذنًا لمرة واحدة لفتح الاختصارات. يرسل الاختبار الآمن \"%@\" فقط ولن يقطع اتصالك بالإنترنت."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初回実行時のみ iOS がショートカットを開く許可を確認します。安全テストは「%@」のみ送信するため通信は切断されません。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần đầu chạy phím tắt, iOS sẽ hỏi quyền mở Phím tắt một lần. Kiểm tra an toàn chỉ gửi \"%@\" nên không làm gián đoạn mạng."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La première fois, iOS demande une autorisation unique pour ouvrir Raccourcis. Le test sûr n’envoie que « %@ » et ne coupe pas votre connexion."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim ersten Aufruf fragt iOS einmalig nach der Erlaubnis zum Öffnen von Kurzbefehle. Der sichere Test sendet nur „%@“ und trennt deine Verbindung nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La primera vez que Roam Control ejecute tu atajo, iOS pedirá permiso una sola vez. La prueba segura solo envía «%@» y no corta tu conexión."
           }
         }
       }
@@ -62011,6 +65326,71 @@
         }
       }
     },
+    "The secure location session is ready. Restore mobile data now — location simulation will continue over 5G.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The secure location session is ready. Restore mobile data now — location simulation will continue over 5G."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全位置会话已就绪。现在即可恢复蜂窝数据，模拟定位将在 5G 下继续运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全位置工作階段已就緒。現在即可恢復行動數據，模擬定位將在 5G 下繼續執行。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלת המיקום המאובטחת מוכנה. הפעל מחדש נתונים סלולריים כעת — הדמיית המיקום תימשך ב-5G."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جلسة الموقع الآمنة جاهزة. أعد تشغيل البيانات الخلوية الآن — ستستمر محاكاة الموقع عبر 5G."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全な位置セッションの準備が整いました。今すぐモバイルデータ通信を戻せます。5G でも模擬位置が継続します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên vị trí bảo mật đã sẵn sàng. Hãy bật lại dữ liệu di động ngay — mô phỏng vị trí sẽ tiếp tục trên 5G."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La session de localisation sécurisée est prête. Rétablissez les données cellulaires maintenant : la simulation continue en 5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die sichere Standortsitzung ist bereit. Schalte Mobile Daten jetzt wieder ein — die Standortsitzung läuft über 5G weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión segura de ubicación está lista. Restaura los datos móviles ahora; la simulación continuará en 5G."
+          }
+        }
+      }
+    },
     "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G.": {
       "extractionState": "manual",
       "localizations": {
@@ -63437,6 +66817,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Distancia total, %@"
+          }
+        }
+      }
+    },
+    "Touch and hold an empty area, tap Add a Control, and search for Cellular Data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold an empty area, tap Add a Control, and search for Cellular Data."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按控制中心空白处，轻点“添加控制”，搜索“蜂窝数据”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按控制中心空白處，點一下「加入控制項目」，搜尋「行動數據」。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גע והחזק באזור ריק, הקש על \"הוסף פקד\" וחפש \"נתונים סלולריים\"."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المس مطولًا مساحة فارغة، اضغط على \"إضافة عنصر تحكم\"، وابحث عن \"البيانات الخلوية\"."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空きスペースを長押しして「コントロールを追加」をタップし、「モバイルデータ通信」を検索します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm và giữ vùng trống, chạm Thêm điều khiển và tìm Dữ liệu di động."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez de manière prolongée une zone vide, touchez Ajouter une commande et recherchez Données cellulaires."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine freie Stelle gedrückt, tippe auf „Steuerelement hinzufügen“ und suche nach „Mobile Daten“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una zona vacía, pulsa «Añadir un control» y busca «Datos móviles»."
           }
         }
       }
@@ -68186,6 +71631,71 @@
         }
       }
     },
+    "When Wi-Fi is unavailable, iOS requires switching Mobile Data off briefly while the local VPN tunnel handshakes. You can automate this with an Apple Shortcut, or stay inside Control Center until Roam Control vibrates and notifies you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Wi-Fi is unavailable, iOS requires switching Mobile Data off briefly while the local VPN tunnel handshakes. You can automate this with an Apple Shortcut, or stay inside Control Center until Roam Control vibrates and notifies you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在无 Wi-Fi 的蜂窝环境下，iOS 需要在本地 VPN 隧道握手时短暂关闭蜂窝数据。你可以用 Apple 快捷指令一键自动完成，或在控制中心原地等待就绪震动与横幅提醒。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在無 Wi-Fi 的行動網路環境下，iOS 需要在本機 VPN 通道交握時短暫關閉行動數據。你可以用 Apple 捷徑一鍵自動完成，或在控制中心原地等待就緒震動與橫幅提醒。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשאין Wi-Fi זמין, iOS דורשת כיבוי קצר של הנתונים הסלולריים בזמן לחיצת היד של מנהרת ה-VPN המקומית. ניתן להפוך זאת לאוטומטי בעזרת קיצור של Apple או להישאר במרכז הבקרה עד לרטט וההתראה."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند عدم توفر Wi-Fi، يتطلب iOS إيقاف البيانات الخلوية لحظة أثناء مصافحة نفق VPN المحلي. يمكنك أتمتة ذلك عبر اختصار Apple أو البقاء في مركز التحكم حتى الاهتزاز والإشعار."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi が利用できない環境では、ローカル VPN トンネルのハンドシェイク時にモバイルデータ通信を一時オフにする必要があります。Apple ショートカットで自動化するか、コントロールセンターを開いたまま完了通知を待てます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi không có Wi-Fi, iOS yêu cầu tạm tắt Dữ liệu di động trong lúc đường hầm VPN cục bộ bắt tay. Bạn có thể tự động hóa bằng Phím tắt Apple hoặc ở nguyên trong Trung tâm điều khiển chờ rung và thông báo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans Wi-Fi, iOS exige de couper brièvement les données cellulaires pendant l’établissement du tunnel VPN local. Automatisez-le via Raccourcis Apple ou restez dans le Centre de contrôle jusqu’à la vibration et l’alerte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne WLAN erfordert iOS ein kurzes Ausschalten der mobilen Daten während des lokalen VPN-Handshakes. Automatisiere dies mit Apple Kurzbefehle oder bleibe im Kontrollzentrum, bis Roam Control vibriert und dich benachrichtigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Wi-Fi, iOS requiere desactivar brevemente los datos móviles durante la negociación del túnel VPN local. Puedes automatizarlo con Atajos de Apple o quedarte en el Centro de control hasta sentir la vibración y el aviso."
+          }
+        }
+      }
+    },
     "When connecting on mobile data, briefly toggle cellular data off if prompted. Roam Control advances automatically once the local tunnel responds and lets you know when mobile data can be turned back on.": {
       "extractionState": "manual",
       "localizations": {
@@ -68767,6 +72277,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estás usando una compilación local más reciente (%@)."
+          }
+        }
+      }
+    },
+    "You can switch mobile data back on right now. Location simulation will continue over 5G.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can switch mobile data back on right now. Location simulation will continue over 5G."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在可以直接重新打开蜂窝数据，模拟定位将在 5G 下持续运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在可以直接重新開啟行動數據，模擬定位將在 5G 下持續運作。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניתן להפעיל מחדש נתונים סלולריים ממש עכשיו. הדמיית המיקום תימשך ב-5G."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك إعادة تشغيل البيانات الخلوية الآن. ستستمر محاكاة الموقع عبر 5G."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐモバイルデータ通信をオンに戻せます。模擬位置は 5G のまま継続します。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thể bật lại dữ liệu di động ngay bây giờ. Mô phỏng vị trí sẽ tiếp tục qua 5G."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez réactiver les données cellulaires dès maintenant. La simulation continue en 5G."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst Mobile Daten sofort wieder einschalten. Die Standortsitzung läuft über 5G weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya puedes volver a activar los datos móviles ahora mismo. La simulación continuará en 5G."
           }
         }
       }

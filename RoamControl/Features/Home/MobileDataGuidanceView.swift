@@ -6,11 +6,17 @@ struct MobileDataGuidanceView: View {
     let guidance: MobileDataGuidance
     let sessionPhase: DeviceSessionPhase
     let tunnelProvider: TunnelProviderChoice
+    let cellularShortcut: CellularShortcutPreferences
+    let shortcutStatusMessage: String?
+    let isRestoringMobileDataViaShortcut: Bool
     let onRestartOrOpenTunnel: () -> Void
     let onSwitchToBuiltInVPN: () -> Void
     let onRetry: () -> Void
     let onUseMobileData: () -> Void
     let onMobileDataOff: () -> Void
+    let onTriggerTurnOffShortcut: () -> Void
+    let onTriggerTurnOnShortcut: () -> Void
+    let onOpenShortcutSetup: () -> Void
     let onCancel: () -> Void
     let onDone: () -> Void
 
@@ -145,19 +151,75 @@ struct MobileDataGuidanceView: View {
                 .padding(.vertical, 11)
                 .roamGlassSubcard(cornerRadius: 999)
 
-                Label(
-                    "Roam Control should continue automatically. If it doesn't, tap Continue.",
-                    systemImage: "checkmark.seal.fill"
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                if let shortcutStatusMessage {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(shortcutStatusMessage)
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+                }
 
-                Button("Continue", action: onMobileDataOff)
+                if cellularShortcut.isConfiguredAndEnabled {
+                    Button(action: onTriggerTurnOffShortcut) {
+                        Label("One-Tap Turn Off Mobile Data", systemImage: "bolt.fill")
+                            .frame(maxWidth: .infinity)
+                    }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .frame(maxWidth: .infinity)
+
+                    HStack(spacing: 10) {
+                        Button("Continue", action: onMobileDataOff)
+                            .buttonStyle(.bordered)
+                            .frame(maxWidth: .infinity)
+
+                        Button(action: onOpenShortcutSetup) {
+                            Label("Shortcut Settings", systemImage: "slider.horizontal.3")
+                                .lineLimit(1)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else {
+                    if cellularShortcut.readyFeedbackEnabled {
+                        Label(
+                            "Stay in Control Center for 1–2 seconds after toggling off — Roam Control vibrates and alerts you as soon as you can switch it back on.",
+                            systemImage: "bell.badge.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label(
+                            "Roam Control should continue automatically. If it doesn't, tap Continue.",
+                            systemImage: "checkmark.seal.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Button("Continue", action: onMobileDataOff)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
+
+                    Button(action: onOpenShortcutSetup) {
+                        Label("Speed Up with One-Tap Shortcut", systemImage: "wand.and.stars")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
 
                 Button("Restart Built-in VPN", action: onRestartOrOpenTunnel)
                     .buttonStyle(.bordered)
@@ -169,10 +231,63 @@ struct MobileDataGuidanceView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.green)
 
-                Button("Done", action: onDone)
+                if isRestoringMobileDataViaShortcut {
+                    HStack(spacing: 9) {
+                        ProgressView()
+                        Text("Restoring mobile data via Shortcut…")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .roamGlassSubcard(cornerRadius: 999)
+                }
+
+                if let shortcutStatusMessage {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(shortcutStatusMessage)
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .roamGlassSubcard(cornerRadius: 12, tint: .orange)
+                }
+
+                if cellularShortcut.isConfiguredAndEnabled {
+                    Button(action: onTriggerTurnOnShortcut) {
+                        Label("One-Tap Restore Mobile Data", systemImage: "bolt.fill")
+                            .frame(maxWidth: .infinity)
+                    }
                     .buttonStyle(.borderedProminent)
+                    .tint(.green)
                     .controlSize(.large)
-                    .frame(maxWidth: .infinity)
+
+                    Button("Done", action: onDone)
+                        .buttonStyle(.bordered)
+                        .controlSize(.regular)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Label(
+                        "Closes automatically as soon as 4G/5G reconnects.",
+                        systemImage: "checkmark.circle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    Button("Done", action: onDone)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
     }
@@ -232,12 +347,17 @@ struct MobileDataGuidanceView: View {
                 "No Wi-Fi or cellular data is connected, but built-in VPN simulation still works offline. Keep the system Wi-Fi switch on (no router needed), or restart the built-in VPN."
             )
         case .turnOff:
+            if cellularShortcut.isConfiguredAndEnabled {
+                return AppLocalization.string(
+                    "Tap the one-tap shortcut below to briefly switch mobile data off, or toggle Mobile Data off in Control Center."
+                )
+            }
             return AppLocalization.string(
-                "With the built-in VPN connected, switch mobile data off briefly, then return to Roam Control."
+                "Swipe down Control Center and switch mobile data off briefly. Roam Control will start the built-in VPN immediately without leaving Control Center."
             )
         case .turnBackOn:
             return AppLocalization.string(
-                "The secure location session is ready. You can restore mobile data now; location simulation will continue over 5G."
+                "The secure location session is ready. Restore mobile data now — location simulation will continue over 5G."
             )
         }
     }

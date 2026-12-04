@@ -4,6 +4,7 @@ import Network
 import Observation
 import RoamPairingFFI
 import UIKit
+import UserNotifications
 
 enum DeviceSessionPhase: Equatable {
     case idle
@@ -48,6 +49,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private static let serviceProbeTimeoutMilliseconds: UInt32 = 1200
     private static let maxActiveSessionReconnectAttempts = 2
     private static let recoveryDiscoveryTimeoutSeconds = 12
+    private static let cellularReadyNotificationIdentifier = "com.roamcontrol.cellular.ready"
 
     private(set) var phase: DeviceSessionPhase = .idle {
         didSet {
@@ -64,6 +66,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         }
     }
     private(set) var mobileDataGuidance: MobileDataGuidance?
+    private(set) var cellularShortcutStatusMessage: String?
+    private(set) var lastVerifiedShortcutDate: Date?
+    private(set) var isRestoringMobileDataViaShortcut = false
+    var cellularShortcutPreferences: CellularShortcutPreferences = .default
+    var onTurnBackOnAutoCompleted: (() -> Void)?
     let builtInTunnel: BuiltInTunnelManager
     let tunnelSelection: TunnelSelectionStore
     let backgroundKeepAlive = BackgroundLocationKeepAlive()
@@ -147,6 +154,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
     private var serviceProbeTask: Task<Void, Never>?
     private var serviceProbeRetryTask: Task<Void, Never>?
     private var serviceProbeAttemptCount = 0
+    private var shortcutSettleTask: Task<Void, Never>?
+    private var cellularGuidanceBackgroundTask = UIBackgroundTaskIdentifier.invalid
+    private var hasTriggeredAutoRestoreShortcutThisAttempt = false
 
     private var activeSession: OpaquePointer?
     private var activeRunIdentifier: UUID?
@@ -220,10 +230,18 @@ final class LocalDeviceSessionCoordinator: NSObject {
                         || wasSatisfied
                     if needsFreshTunnel {
                         self.needsFreshBuiltInTunnelAfterCellularOff = true
-                        if UIApplication.shared.applicationState == .active {
+                        if CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                            isBackground: UIApplication.shared.applicationState == .background,
+                            hasBackgroundAssertion: self.cellularGuidanceBackgroundTask != .invalid
+                        ) {
                             self.startFreshBuiltInTunnelAfterCellularOff()
                         }
                     }
+                } else if CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(
+                    isShowingTurnBackOn: self.mobileDataGuidance == .turnBackOn,
+                    isCellularSatisfied: isSatisfied
+                ) {
+                    self.completeTurnBackOnAfterCellularRestored()
                 }
             }
         }
@@ -267,6 +285,11 @@ final class LocalDeviceSessionCoordinator: NSObject {
         pendingFailureMessage = nil
         restorationDisplayStartDate = nil
         mobileDataGuidance = nil
+        cellularShortcutStatusMessage = nil
+        isRestoringMobileDataViaShortcut = false
+        hasTriggeredAutoRestoreShortcutThisAttempt = false
+        clearCellularReadyNotification()
+        endCellularGuidanceBackgroundTask()
         hasRetriedTunnelThisAttempt = false
         hasOpenedExternalAppThisAttempt = false
         needsFreshBuiltInTunnelAfterCellularOff = false
@@ -351,6 +374,119 @@ final class LocalDeviceSessionCoordinator: NSObject {
 
     func dismissMobileDataGuidance() {
         mobileDataGuidance = nil
+        cellularShortcutStatusMessage = nil
+        isRestoringMobileDataViaShortcut = false
+        clearCellularReadyNotification()
+        endCellularGuidanceBackgroundTask()
+    }
+
+    func clearCellularShortcutStatusMessage() {
+        cellularShortcutStatusMessage = nil
+    }
+
+    @discardableResult
+    func triggerCellularShortcut(_ action: CellularShortcutAction) -> Bool {
+#if targetEnvironment(simulator)
+        cellularShortcutStatusMessage = AppLocalization.string(
+            "Apple Shortcuts cellular actions require a physical iPhone."
+        )
+        return false
+#else
+        let shortcutName = cellularShortcutPreferences.effectiveShortcutName
+        guard let url = CellularShortcutURLBuilder.runURL(shortcutName: shortcutName, action: action) else {
+            cellularShortcutStatusMessage = AppLocalization.string(
+                "Enter a valid Shortcut name in Cellular Quick Toggle settings."
+            )
+            return false
+        }
+
+        cellularShortcutStatusMessage = nil
+        if action == .turnOff {
+            beginCellularGuidanceBackgroundTask()
+        } else if action == .turnOn && mobileDataGuidance == .turnBackOn {
+            isRestoringMobileDataViaShortcut = true
+        }
+
+        UIApplication.shared.open(url) { [weak self] opened in
+            guard !opened else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isRestoringMobileDataViaShortcut = false
+                self.cellularShortcutStatusMessage = AppLocalization.string(
+                    "Apple Shortcuts could not be opened. Make sure the Shortcuts app is installed, or toggle Mobile Data in Control Center."
+                )
+            }
+        }
+        return true
+#endif
+    }
+
+    func handleCellularShortcutCallback(_ callback: CellularShortcutCallback) {
+        shortcutSettleTask?.cancel()
+        shortcutSettleTask = nil
+
+        switch callback {
+        case .completed(let action):
+            lastVerifiedShortcutDate = .now
+            cellularShortcutStatusMessage = nil
+            switch action {
+            case .turnOff:
+                guard mobileDataGuidance == .turnOff,
+                      activeSessionUsesBuiltInVPN,
+                      pendingSession != nil,
+                      !workerIsRunning
+                else { return }
+                if !isCellularPathSatisfied {
+                    startFreshBuiltInTunnelAfterCellularOff()
+                } else {
+                    shortcutSettleTask = Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        guard
+                            !Task.isCancelled,
+                            let self,
+                            self.mobileDataGuidance == .turnOff,
+                            self.activeSessionUsesBuiltInVPN,
+                            self.pendingSession != nil,
+                            !self.workerIsRunning
+                        else { return }
+                        self.shortcutSettleTask = nil
+                        if !self.isCellularPathSatisfied {
+                            self.startFreshBuiltInTunnelAfterCellularOff()
+                        } else if self.phase != .startingTunnel && self.phase != .verifyingTunnel {
+                            self.startMobileDataDiscoveryLoop()
+                        }
+                    }
+                }
+            case .turnOn:
+                isRestoringMobileDataViaShortcut = false
+                if mobileDataGuidance == .turnBackOn, isCellularPathSatisfied {
+                    completeTurnBackOnAfterCellularRestored()
+                }
+            case .toggle:
+                isRestoringMobileDataViaShortcut = false
+            }
+
+        case .cancelled:
+            isRestoringMobileDataViaShortcut = false
+            cellularShortcutStatusMessage = AppLocalization.string(
+                "Shortcut was cancelled. Try again or toggle Mobile Data in Control Center."
+            )
+
+        case .failed(let errorMessage):
+            isRestoringMobileDataViaShortcut = false
+            if let errorMessage, !errorMessage.isEmpty {
+                cellularShortcutStatusMessage = AppLocalization.format(
+                    "Shortcut could not run (%@). Confirm \"%@\" is installed in Apple Shortcuts, or toggle Mobile Data in Control Center.",
+                    errorMessage,
+                    BiDiIsolation.isolateLTR(cellularShortcutPreferences.effectiveShortcutName)
+                )
+            } else {
+                cellularShortcutStatusMessage = AppLocalization.format(
+                    "Shortcut \"%@\" could not run. Install it from Cellular Quick Toggle settings, or toggle Mobile Data in Control Center.",
+                    BiDiIsolation.isolateLTR(cellularShortcutPreferences.effectiveShortcutName)
+                )
+            }
+        }
     }
 
     func confirmMobileDataIsOff() {
@@ -446,6 +582,27 @@ final class LocalDeviceSessionCoordinator: NSObject {
             return
         }
 
+        if mobileDataGuidance == .turnBackOn {
+            clearCellularReadyNotification()
+            if isCellularPathSatisfied {
+                completeTurnBackOnAfterCellularRestored()
+                return
+            }
+            if CellularFlowAccelerationPolicy.shouldAutoTriggerRestoreShortcut(
+                preferences: cellularShortcutPreferences,
+                isShowingTurnBackOn: true,
+                isCellularSatisfied: isCellularPathSatisfied,
+                isAppActive: UIApplication.shared.applicationState == .active,
+                alreadyTriggeredThisAttempt: hasTriggeredAutoRestoreShortcutThisAttempt
+            ) {
+                hasTriggeredAutoRestoreShortcutThisAttempt = true
+                triggerCellularShortcut(.turnOn)
+            }
+            return
+        }
+
+        clearCellularReadyNotification()
+
         guard mobileDataGuidance == .turnOff || mobileDataGuidance == .offlineNoWiFi else { return }
 
         if mobileDataGuidance == .turnOff,
@@ -478,6 +635,10 @@ final class LocalDeviceSessionCoordinator: NSObject {
         wasActiveBeforeUnexpectedEnd = false
         activeSessionReconnectAttempts = 0
         mobileDataGuidance = nil
+        cellularShortcutStatusMessage = nil
+        isRestoringMobileDataViaShortcut = false
+        clearCellularReadyNotification()
+        endCellularGuidanceBackgroundTask()
         switch phase {
         case .idle:
             return
@@ -1138,9 +1299,23 @@ final class LocalDeviceSessionCoordinator: NSObject {
         lastLocationWriteDate = .now
         lastLocationWriteError = nil
         backgroundKeepAlive.start()
+        endCellularGuidanceBackgroundTask()
+        let wasAwaitingCellularOff = (mobileDataGuidance == .turnOff)
         phase = .active(target)
-        if mobileDataGuidance == .turnOff {
+        if wasAwaitingCellularOff {
             mobileDataGuidance = .turnBackOn
+            cellularShortcutStatusMessage = nil
+            deliverCellularReadyFeedback()
+            if CellularFlowAccelerationPolicy.shouldAutoTriggerRestoreShortcut(
+                preferences: cellularShortcutPreferences,
+                isShowingTurnBackOn: true,
+                isCellularSatisfied: isCellularPathSatisfied,
+                isAppActive: UIApplication.shared.applicationState == .active,
+                alreadyTriggeredThisAttempt: hasTriggeredAutoRestoreShortcutThisAttempt
+            ) {
+                hasTriggeredAutoRestoreShortcutThisAttempt = true
+                triggerCellularShortcut(.turnOn)
+            }
         } else if mobileDataGuidance == .offlineNoWiFi {
             mobileDataGuidance = nil
         }
@@ -1268,6 +1443,10 @@ final class LocalDeviceSessionCoordinator: NSObject {
         wasActiveBeforeUnexpectedEnd = false
         activeSessionReconnectAttempts = 0
         mobileDataGuidance = nil
+        cellularShortcutStatusMessage = nil
+        isRestoringMobileDataViaShortcut = false
+        clearCellularReadyNotification()
+        endCellularGuidanceBackgroundTask()
         cleanupDiscovery()
 
         if workerIsRunning, let activeSession {
@@ -1326,6 +1505,9 @@ final class LocalDeviceSessionCoordinator: NSObject {
         networkDecisionTask = nil
         mobileDataDiscoveryLoopTask?.cancel()
         mobileDataDiscoveryLoopTask = nil
+        shortcutSettleTask?.cancel()
+        shortcutSettleTask = nil
+        endCellularGuidanceBackgroundTask()
         cleanupDiscovery()
         pendingSession = nil
         resolvedService = nil
@@ -1333,6 +1515,8 @@ final class LocalDeviceSessionCoordinator: NSObject {
         hasOpenedExternalAppThisAttempt = false
         needsFreshBuiltInTunnelAfterCellularOff = false
         isMobileDataStartupMode = false
+        hasTriggeredAutoRestoreShortcutThisAttempt = false
+        isRestoringMobileDataViaShortcut = false
     }
 
     private func scheduleActiveSessionReconnect(after message: String) {
@@ -1559,9 +1743,96 @@ final class LocalDeviceSessionCoordinator: NSObject {
         cleanupDiscovery()
         phase = .discovering
         mobileDataGuidance = .turnOff
+        cellularShortcutStatusMessage = nil
+        isRestoringMobileDataViaShortcut = false
+        beginCellularGuidanceBackgroundTask()
+        prepareCellularReadyNotificationAuthorizationIfNeeded()
         if startDiscoveryImmediately {
             startMobileDataDiscoveryLoop()
         }
+    }
+
+    private func completeTurnBackOnAfterCellularRestored() {
+        guard mobileDataGuidance == .turnBackOn else { return }
+        isRestoringMobileDataViaShortcut = false
+        cellularShortcutStatusMessage = nil
+        clearCellularReadyNotification()
+        endCellularGuidanceBackgroundTask()
+        if cellularShortcutPreferences.readyFeedbackEnabled {
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(.success)
+        }
+        if let onTurnBackOnAutoCompleted {
+            onTurnBackOnAutoCompleted()
+        } else {
+            mobileDataGuidance = nil
+        }
+    }
+
+    private func beginCellularGuidanceBackgroundTask() {
+        guard cellularGuidanceBackgroundTask == .invalid else { return }
+        cellularGuidanceBackgroundTask = UIApplication.shared.beginBackgroundTask(
+            withName: "Roam Control cellular startup"
+        ) { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.endCellularGuidanceBackgroundTask()
+            }
+        }
+    }
+
+    private func endCellularGuidanceBackgroundTask() {
+        guard cellularGuidanceBackgroundTask != .invalid else { return }
+        let taskID = cellularGuidanceBackgroundTask
+        cellularGuidanceBackgroundTask = .invalid
+        UIApplication.shared.endBackgroundTask(taskID)
+    }
+
+    private func prepareCellularReadyNotificationAuthorizationIfNeeded() {
+        guard cellularShortcutPreferences.readyFeedbackEnabled else { return }
+        Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            }
+        }
+    }
+
+    private func deliverCellularReadyFeedback() {
+        guard cellularShortcutPreferences.readyFeedbackEnabled else { return }
+
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        generator.notificationOccurred(.success)
+
+        guard CellularFlowAccelerationPolicy.shouldPostReadyBannerNotification(
+            wasAwaitingCellularOff: true,
+            isAppActive: UIApplication.shared.applicationState == .active,
+            readyFeedbackEnabled: cellularShortcutPreferences.readyFeedbackEnabled
+        ) else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = AppLocalization.string("Location Ready — Restore Mobile Data")
+        content.body = AppLocalization.string(
+            "You can switch mobile data back on right now. Location simulation will continue over 5G."
+        )
+        content.sound = .default
+        content.interruptionLevel = .active
+
+        let request = UNNotificationRequest(
+            identifier: Self.cellularReadyNotificationIdentifier,
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
+    private func clearCellularReadyNotification() {
+        let center = UNUserNotificationCenter.current()
+        let ids = [Self.cellularReadyNotificationIdentifier]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
     }
 
     private func startMobileDataDiscoveryLoop() {

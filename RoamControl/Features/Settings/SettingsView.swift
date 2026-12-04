@@ -364,6 +364,18 @@ struct SettingsView: View {
                 )
             }
 
+            NavigationLink {
+                CellularShortcutSettingsView()
+                    .environment(appModel)
+            } label: {
+                settingsDetailRow(
+                    title: AppLocalization.string("Cellular Quick Toggle"),
+                    detail: cellularQuickToggleSummary,
+                    symbol: "bolt.circle.fill",
+                    tint: .indigo
+                )
+            }
+
             Button {
                 isShowingDeviceSetup = true
             } label: {
@@ -832,6 +844,16 @@ struct SettingsView: View {
             store.selectedProvider.localizedShortTitle,
             store.verificationState.localizedStatusLabel
         )
+    }
+
+    private var cellularQuickToggleSummary: String {
+        let shortcut = appModel.cellularShortcut
+        if shortcut.isConfiguredAndEnabled {
+            return shortcut.autoRestoreWhenReady
+                ? AppLocalization.string("Auto-Restore")
+                : AppLocalization.string("One-Tap")
+        }
+        return AppLocalization.string("Control Center")
     }
 
     private var sessionBadgeLabel: String {

@@ -121,6 +121,32 @@ struct BuiltInTunnelSettingsView: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .roamGlassSubcard(cornerRadius: 12, tint: accent)
+
+            if scenario == .cellularOnly {
+                if appModel.cellularShortcut.isConfiguredAndEnabled {
+                    Button {
+                        appModel.deviceSession.triggerCellularShortcut(.turnOff)
+                    } label: {
+                        Label("One-Tap Turn Off Mobile Data", systemImage: "bolt.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.indigo)
+                    .controlSize(.small)
+                } else {
+                    NavigationLink {
+                        CellularShortcutSettingsView()
+                            .environment(appModel)
+                    } label: {
+                        Label("Speed Up with Cellular Quick Toggle", systemImage: "wand.and.stars")
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.indigo)
+                    .controlSize(.small)
+                }
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,15 +200,33 @@ struct BuiltInTunnelSettingsView: View {
 
             if let transientActionMessage {
                 let isPositiveNotice = selectionStore.verificationState.isVerified && !requiresPairingAction
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: isPositiveNotice ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(isPositiveNotice ? .green : .orange)
-                        .padding(.top, 1)
-                        .accessibilityHidden(true)
-                    Text(transientActionMessage)
-                        .font(.caption)
-                        .foregroundStyle(isPositiveNotice ? .green : .orange)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: isPositiveNotice ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(isPositiveNotice ? .green : .orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(transientActionMessage)
+                            .font(.caption)
+                            .foregroundStyle(isPositiveNotice ? .green : .orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if isPositiveNotice,
+                       appModel.cellularShortcut.isConfiguredAndEnabled,
+                       appModel.deviceSession.networkScenario == .offlineNoNetwork
+                    {
+                        Button {
+                            appModel.deviceSession.triggerCellularShortcut(.turnOn)
+                        } label: {
+                            Label("One-Tap Restore Mobile Data", systemImage: "bolt.fill")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.green)
+                        .controlSize(.small)
+                    }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -757,6 +801,13 @@ struct BuiltInTunnelSettingsView: View {
         switch result {
         case .passed:
             if triggeredAfterCellularOff {
+                #if canImport(UIKit)
+                if appModel.cellularShortcut.readyFeedbackEnabled {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.prepare()
+                    generator.notificationOccurred(.success)
+                }
+                #endif
                 transientActionMessage = AppLocalization.string(
                     "Built-in VPN verified! You can turn cellular data back on now."
                 )

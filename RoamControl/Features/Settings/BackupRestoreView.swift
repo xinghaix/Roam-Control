@@ -266,6 +266,13 @@ struct BackupRestoreView: View {
                 )
                 Divider()
                 checklistRow(
+                    symbol: "bolt.circle.fill",
+                    tint: .blue,
+                    title: AppLocalization.string("Cellular quick toggle"),
+                    detail: nil
+                )
+                Divider()
+                checklistRow(
                     symbol: "globe",
                     tint: .purple,
                     title: AppLocalization.string("App language"),
@@ -550,6 +557,7 @@ struct BackupRestoreView: View {
             locationCompatibilityMode: backup.resolvedLocationCompatibility,
             movementSpeeds: backup.resolvedMovementSpeeds,
             locationRandomization: backup.resolvedLocationRandomization,
+            cellularShortcut: backup.resolvedCellularShortcut,
             appLanguage: backup.resolvedLanguage
         )
     }
@@ -699,6 +707,8 @@ private struct BackupRestoreConfirmationSheet: View {
                         Divider()
                         summaryRow(AppLocalization.string("Random location range"), value: formattedRandomizationSummary)
                         Divider()
+                        summaryRow(AppLocalization.string("Cellular quick toggle"), value: formattedCellularShortcutSummary)
+                        Divider()
                         summaryRow(AppLocalization.string("Movement speeds"), value: formattedSpeedsSummary)
                     }
                     .padding(14)
@@ -736,6 +746,14 @@ private struct BackupRestoreConfirmationSheet: View {
             return AppLocalization.string("Off")
         }
         return AppLocalization.format("%lld m", randomization.wholeMetresRadius)
+    }
+
+    private var formattedCellularShortcutSummary: String {
+        let shortcut = pending.summary.cellularShortcut
+        guard shortcut.isConfiguredAndEnabled else {
+            return AppLocalization.string("Control Center")
+        }
+        return BiDiIsolation.isolateLTR(shortcut.effectiveShortcutName)
     }
 
     private var formattedSpeedsSummary: String {

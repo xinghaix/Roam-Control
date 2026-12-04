@@ -34,6 +34,9 @@ struct RoamControlApp: App {
                     guard phase == .active else { return }
                     appModel.appBecameActive()
                 }
+                .onOpenURL { url in
+                    appModel.handleIncomingURL(url)
+                }
         }
     }
 

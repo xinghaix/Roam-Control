@@ -38,6 +38,22 @@ assert "if self.phase == .verifyingTunnel || self.serviceProbeTask != nil" in se
 assert "NWPathMonitor(requiredInterfaceType: .cellular)" in session_src
 assert "BuiltInCellularStartupPolicy.decide(" in session_src
 assert "startFreshBuiltInTunnelAfterCellularOff()" in session_src
+assert "CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(" in session_src
+assert "CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(" in session_src
+assert "deliverCellularReadyFeedback()" in session_src
+assert "func triggerCellularShortcut(" in session_src
+assert "func handleCellularShortcutCallback(" in session_src
+
+app_entry_src = (ROOT / "RoamControl/App/RoamControlApp.swift").read_text()
+assert ".onOpenURL" in app_entry_src
+assert "handleIncomingURL" in app_entry_src
+
+pairing_src = (ROOT / "RoamControl/Services/Pairing/OnDevicePairingCoordinator.swift").read_text()
+assert 'identifier.hasPrefix("com.roamcontrol.cellular.")' in pairing_src
+
+signed_shortcut = ROOT / "RoamControl/Resources/Roam Cellular Toggle.shortcut"
+assert signed_shortcut.is_file(), "Bundled Apple-signed cellular shortcut missing"
+assert signed_shortcut.read_bytes().startswith(b"AEA1"), "Bundled shortcut must be Apple-signed (AEA1)"
 
 provider_src_check = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()
 assert "excludedRoutes = [.default()]" not in provider_src_check
