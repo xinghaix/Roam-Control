@@ -226,19 +226,30 @@ final class LocalDeviceSessionCoordinator: NSObject {
                    self.activeSessionUsesBuiltInVPN,
                    self.mobileDataGuidance == .turnOff
                 {
-                    let needsFreshTunnel = self.needsFreshBuiltInTunnelAfterCellularOff
-                        || self.builtInTunnelStartedWhileCellularActive
-                        || !self.builtInTunnel.isConnected
-                        || wasSatisfied
-                    if needsFreshTunnel {
-                        self.needsFreshBuiltInTunnelAfterCellularOff = true
-                        let appState = UIApplication.shared.applicationState
-                        if CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
-                            isAppActive: appState == .active,
-                            isAppInactive: appState == .inactive,
-                            needsVPNConfigurationSave: self.builtInTunnel.needsConfigurationUpdate
-                        ) {
-                            self.startFreshBuiltInTunnelAfterCellularOff()
+                    if self.builtInTunnel.isConnected && !self.builtInTunnel.needsConfigurationUpdate {
+                        // Reuse the already-connected built-in VPN immediately without calling
+                        // startVPNTunnel() offline — works seamlessly even while Control Center
+                        // is open (.inactive) or right as Apple Shortcuts finishes.
+                        self.needsFreshBuiltInTunnelAfterCellularOff = false
+                        self.isMobileDataStartupMode = true
+                        if self.phase != .verifyingTunnel && self.serviceProbeTask == nil {
+                            self.startMobileDataDiscoveryLoop()
+                        }
+                    } else {
+                        let needsFreshTunnel = self.needsFreshBuiltInTunnelAfterCellularOff
+                            || self.builtInTunnelStartedWhileCellularActive
+                            || !self.builtInTunnel.isConnected
+                            || wasSatisfied
+                        if needsFreshTunnel {
+                            self.needsFreshBuiltInTunnelAfterCellularOff = true
+                            let appState = UIApplication.shared.applicationState
+                            if CellularFlowAccelerationPolicy.shouldStartFreshTunnelOnCellularDrop(
+                                isAppActive: appState == .active,
+                                isAppInactive: appState == .inactive,
+                                needsVPNConfigurationSave: self.builtInTunnel.needsConfigurationUpdate
+                            ) {
+                                self.startFreshBuiltInTunnelAfterCellularOff()
+                            }
                         }
                     }
                 } else if CellularFlowAccelerationPolicy.shouldAutoDismissTurnBackOn(
@@ -490,16 +501,15 @@ final class LocalDeviceSessionCoordinator: NSObject {
         mobileDataDiscoveryLoopTask = nil
 
         if activeSessionUsesBuiltInVPN,
-           needsFreshBuiltInTunnelAfterCellularOff
-            || builtInTunnelStartedWhileCellularActive
-            || !builtInTunnel.isConnected
+           (!builtInTunnel.isConnected || builtInTunnel.needsConfigurationUpdate)
         {
             startFreshBuiltInTunnelAfterCellularOff()
             return
         }
 
+        isMobileDataStartupMode = true
         automaticDiscoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(750))
+            try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled, let self else { return }
             self.automaticDiscoveryTask = nil
             self.startMobileDataDiscoveryLoop()
@@ -609,13 +619,20 @@ final class LocalDeviceSessionCoordinator: NSObject {
            activeSessionUsesBuiltInVPN,
            pendingSession != nil,
            !workerIsRunning,
-           !isCellularPathSatisfied,
-           needsFreshBuiltInTunnelAfterCellularOff
-            || builtInTunnelStartedWhileCellularActive
-            || !builtInTunnel.isConnected
+           !isCellularPathSatisfied
         {
-            startFreshBuiltInTunnelAfterCellularOff()
-            return
+            if builtInTunnel.isConnected && !builtInTunnel.needsConfigurationUpdate {
+                needsFreshBuiltInTunnelAfterCellularOff = false
+                isMobileDataStartupMode = true
+                if phase != .startingTunnel && phase != .verifyingTunnel && serviceProbeTask == nil {
+                    startMobileDataDiscoveryLoop()
+                }
+                return
+            }
+            if needsFreshBuiltInTunnelAfterCellularOff || !builtInTunnel.isConnected {
+                startFreshBuiltInTunnelAfterCellularOff()
+                return
+            }
         }
 
         if !needsFreshBuiltInTunnelAfterCellularOff,
@@ -730,16 +747,25 @@ final class LocalDeviceSessionCoordinator: NSObject {
             isWiFiSatisfied: wifiPathStatusIsKnown ? isWiFiPathSatisfied : true,
             isCellularSatisfied: cellularPathStatusIsKnown ? isCellularPathSatisfied : false,
             tunnelStartedWhileCellularActive: builtInTunnelStartedWhileCellularActive,
-            tunnelCurrentlyConnected: builtInTunnel.isConnected
+            tunnelCurrentlyConnected: builtInTunnel.isConnected && !builtInTunnel.needsConfigurationUpdate
         )
         switch decision {
         case .startTunnelImmediately:
             startBuiltInTunnelForPendingSession(restart: false, preserveMobileDataGuidance: false)
-        case .restartStaleTunnelNow:
-            startBuiltInTunnelForPendingSession(restart: true, preserveMobileDataGuidance: false)
-        case .requireCellularOffBeforeStartingTunnel:
+        case .connectTunnelBeforeCellularOff:
+            // Connect built-in VPN FIRST while 4G/5G provides an active path so iOS
+            // `nesessionmanager` brings up `utun` cleanly (~0.3s), then prompt cellular off
+            // while keeping the connected tunnel alive.
             isMobileDataStartupMode = true
-            needsFreshBuiltInTunnelAfterCellularOff = true
+            needsFreshBuiltInTunnelAfterCellularOff = false
+            startBuiltInTunnelForPendingSession(
+                restart: false,
+                preserveMobileDataGuidance: false,
+                enterCellularOffImmediatelyAfterConnect: true
+            )
+        case .promptCellularOffReusingConnectedTunnel:
+            isMobileDataStartupMode = true
+            needsFreshBuiltInTunnelAfterCellularOff = false
             enterMobileDataGuidance(startDiscoveryImmediately: false)
         }
     }
@@ -748,7 +774,7 @@ final class LocalDeviceSessionCoordinator: NSObject {
         shortcutSettleTask?.cancel()
         shortcutSettleTask = Task { @MainActor [weak self] in
             // Give iOS a brief moment to finish foreground scene activation and flush the
-            // cellular interface teardown before launching the built-in Packet Tunnel.
+            // cellular interface teardown before probing or starting the tunnel.
             try? await Task.sleep(for: .milliseconds(350))
             guard
                 !Task.isCancelled,
@@ -780,24 +806,33 @@ final class LocalDeviceSessionCoordinator: NSObject {
         }
     }
 
-    /// Invoked automatically once cellular data switches OFF (or when the user taps Continue):
-    /// brings up a fresh built-in VPN `utun` in the offline state so iOS immediately publishes
-    /// `_remotepairing._tcp.` without requiring a manual VPN restart.
+    /// Invoked once cellular data switches OFF (or when the user taps Continue):
+    /// reuses the already-connected built-in VPN `utun` directly when offline (avoiding
+    /// iOS `nesessionmanager` stalling cold-starts with zero active physical paths), and
+    /// only invokes `startVPNTunnel()` if the tunnel is not currently connected.
     private func startFreshBuiltInTunnelAfterCellularOff() {
 #if !targetEnvironment(simulator)
         guard pendingSession != nil, !workerIsRunning, activeSessionUsesBuiltInVPN else { return }
         guard phase != .startingTunnel else { return }
         needsFreshBuiltInTunnelAfterCellularOff = false
         pendingShortcutTurnOffResume = false
+
+        if builtInTunnel.isConnected && !builtInTunnel.needsConfigurationUpdate {
+            isMobileDataStartupMode = true
+            phase = .discovering
+            startMobileDataDiscoveryLoop()
+            return
+        }
+
         startedTunnelWhileInactive = (UIApplication.shared.applicationState != .active)
-        let shouldRestart = builtInTunnel.isConnected || builtInTunnel.isTransitioning
-        startBuiltInTunnelForPendingSession(restart: shouldRestart, preserveMobileDataGuidance: true)
+        startBuiltInTunnelForPendingSession(restart: false, preserveMobileDataGuidance: true)
 #endif
     }
 
     private func startBuiltInTunnelForPendingSession(
         restart: Bool,
-        preserveMobileDataGuidance: Bool = false
+        preserveMobileDataGuidance: Bool = false,
+        enterCellularOffImmediatelyAfterConnect: Bool = false
     ) {
 #if !targetEnvironment(simulator)
         guard pendingSession != nil, !workerIsRunning else { return }
@@ -839,15 +874,26 @@ final class LocalDeviceSessionCoordinator: NSObject {
                     return
                 }
                 self.startedTunnelWhileInactive = false
-                let reason = self.builtInTunnel.lastError
-                    ?? "Roam Control could not start its built-in VPN tunnel."
+                let reason: String
+                if !self.isWiFiPathSatisfied && !self.isCellularPathSatisfied {
+                    reason = "iOS cannot start the built-in VPN while completely offline. Turn Mobile Data back on first, then tap Start — Roam Control will connect the VPN before switching data off."
+                } else {
+                    reason = self.builtInTunnel.lastError
+                        ?? "Roam Control could not start its built-in VPN tunnel."
+                }
                 self.tunnelSelection.markFailed(.builtIn, reason: reason)
                 self.fail(reason)
                 return
             }
             self.startedTunnelWhileInactive = false
             self.builtInTunnelStartedWhileCellularActive = !self.isWiFiPathSatisfied && self.isCellularPathSatisfied
-            if preserveMobileDataGuidance,
+            if enterCellularOffImmediatelyAfterConnect,
+               !self.isWiFiPathSatisfied,
+               self.isCellularPathSatisfied
+            {
+                self.isMobileDataStartupMode = true
+                self.enterMobileDataGuidance(startDiscoveryImmediately: false)
+            } else if preserveMobileDataGuidance,
                self.mobileDataGuidance == .turnOff || self.mobileDataGuidance == .offlineNoWiFi
             {
                 self.isMobileDataStartupMode = true

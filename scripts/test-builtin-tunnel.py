@@ -285,7 +285,8 @@ struct BuiltInTunnelTests {{
         precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: true) == true)
         precondition(TunnelStopPolicy.shouldCloseBuiltInVPNAfterSession(sessionUsedBuiltInVPN: false) == false)
 
-        // 3b. Cellular startup ordering policy: require cellular OFF before starting built-in VPN when Wi-Fi is off
+        // 3b. Cellular startup ordering policy: connect built-in VPN FIRST while cellular is active
+        // (iOS nesessionmanager stalls cold-starts when completely offline), then reuse it offline
         precondition(
             BuiltInCellularStartupPolicy.decide(
                 isWiFiSatisfied: true,
@@ -300,7 +301,15 @@ struct BuiltInTunnelTests {{
                 isCellularSatisfied: true,
                 tunnelStartedWhileCellularActive: false,
                 tunnelCurrentlyConnected: false
-            ) == .requireCellularOffBeforeStartingTunnel
+            ) == .connectTunnelBeforeCellularOff
+        )
+        precondition(
+            BuiltInCellularStartupPolicy.decide(
+                isWiFiSatisfied: false,
+                isCellularSatisfied: true,
+                tunnelStartedWhileCellularActive: true,
+                tunnelCurrentlyConnected: true
+            ) == .promptCellularOffReusingConnectedTunnel
         )
         precondition(
             BuiltInCellularStartupPolicy.decide(
@@ -308,7 +317,7 @@ struct BuiltInTunnelTests {{
                 isCellularSatisfied: false,
                 tunnelStartedWhileCellularActive: true,
                 tunnelCurrentlyConnected: true
-            ) == .restartStaleTunnelNow
+            ) == .startTunnelImmediately
         )
         precondition(
             BuiltInCellularStartupPolicy.decide(

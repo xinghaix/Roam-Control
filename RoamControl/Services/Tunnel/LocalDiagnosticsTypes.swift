@@ -90,6 +90,7 @@ enum FailureStage: String, CaseIterable, Sendable {
              "Roam Control could not start its built-in VPN tunnel.",
              "Roam Control could not start its built-in VPN tunnel. Check VPN permission and signing profiles, then try again.",
              "The built-in VPN tunnel did not connect in time. Check VPN permission and signing profiles, then try again.",
+             "iOS cannot start the built-in VPN while completely offline. Turn Mobile Data back on first, then tap Start — Roam Control will connect the VPN before switching data off.",
              "The built-in VPN tunnel disconnected while starting. Check VPN permission and signing profiles, then try again.",
              "iOS kept Roam Control's built-in VPN disabled. Enable it in Settings › General › VPN & Device Management › VPN, then try again.",
              "The built-in VPN configuration changed. Try starting again.",

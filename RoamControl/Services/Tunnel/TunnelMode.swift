@@ -91,14 +91,16 @@ enum TunnelStopPolicy {
 }
 
 /// Pure policy governing built-in VPN startup ordering relative to Wi-Fi and cellular data.
-/// When Wi-Fi is unavailable and cellular data is active, iOS often fails to publish a fresh
-/// `_remotepairing._tcp.` announcement on a `utun` created while cellular was active; turning
-/// off cellular first (or automatically restarting the built-in VPN once cellular drops)
-/// ensures the `utun` comes up cleanly in the offline state.
+/// iOS `nesessionmanager` refuses to cold-start a disconnected `NEPacketTunnelProvider` when
+/// the device has zero active physical interfaces (both Wi-Fi disconnected and Cellular off),
+/// stalling in "waiting for network" until timeout.
+/// Therefore, on cellular-only networks (no Wi-Fi), Roam Control MUST start and connect its
+/// built-in local VPN FIRST while 4G/5G is still active, then keep that connected tunnel alive
+/// while Mobile Data is briefly switched off for `_remotepairing._tcp.` + `10.7.0.1` handshake.
 enum BuiltInCellularStartupDecision: Equatable, Sendable {
     case startTunnelImmediately
-    case requireCellularOffBeforeStartingTunnel
-    case restartStaleTunnelNow
+    case connectTunnelBeforeCellularOff
+    case promptCellularOffReusingConnectedTunnel
 }
 
 enum BuiltInCellularStartupPolicy {
@@ -108,14 +110,14 @@ enum BuiltInCellularStartupPolicy {
         tunnelStartedWhileCellularActive: Bool,
         tunnelCurrentlyConnected: Bool
     ) -> BuiltInCellularStartupDecision {
+        _ = tunnelStartedWhileCellularActive
         if isWiFiSatisfied {
             return .startTunnelImmediately
         }
         if isCellularSatisfied {
-            return .requireCellularOffBeforeStartingTunnel
-        }
-        if tunnelCurrentlyConnected && tunnelStartedWhileCellularActive {
-            return .restartStaleTunnelNow
+            return tunnelCurrentlyConnected
+                ? .promptCellularOffReusingConnectedTunnel
+                : .connectTunnelBeforeCellularOff
         }
         return .startTunnelImmediately
     }

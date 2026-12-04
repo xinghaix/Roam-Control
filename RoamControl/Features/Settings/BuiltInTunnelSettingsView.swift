@@ -62,9 +62,12 @@ struct BuiltInTunnelSettingsView: View {
                 return
             }
             pendingVerifyAfterCellularOff = false
+            // Never tear down and cold-restart an already-connected built-in VPN while offline,
+            // as iOS `nesessionmanager` stalls offline cold-starts waiting for a physical network.
+            let shouldRestart = !(newScenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 await solidifyAndVerifySelection(
-                    restartBuiltInFirst: true,
+                    restartBuiltInFirst: shouldRestart,
                     triggeredAfterCellularOff: newScenario == .offlineNoNetwork
                 )
             }
@@ -80,10 +83,11 @@ struct BuiltInTunnelSettingsView: View {
             let scenario = appModel.deviceSession.networkScenario
             guard scenario != .cellularOnly, scenario != .checking else { return }
             pendingVerifyAfterCellularOff = false
+            let shouldRestart = !(scenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 await solidifyAndVerifySelection(
-                    restartBuiltInFirst: true,
+                    restartBuiltInFirst: shouldRestart,
                     triggeredAfterCellularOff: scenario == .offlineNoNetwork
                 )
             }

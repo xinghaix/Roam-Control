@@ -48,7 +48,8 @@ struct ConnectionHealthView: View {
                 return
             }
             pendingCheckAfterCellularOff = false
-            Task { await runConnectionCheck(restartBuiltInFirst: true) }
+            let shouldRestart = !(newScenario == .offlineNoNetwork && tunnel.isConnected)
+            Task { await runConnectionCheck(restartBuiltInFirst: shouldRestart) }
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard
@@ -61,9 +62,10 @@ struct ConnectionHealthView: View {
             let scenario = appModel.deviceSession.networkScenario
             guard scenario != .cellularOnly, scenario != .checking else { return }
             pendingCheckAfterCellularOff = false
+            let shouldRestart = !(scenario == .offlineNoNetwork && tunnel.isConnected)
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
-                await runConnectionCheck(restartBuiltInFirst: true)
+                await runConnectionCheck(restartBuiltInFirst: shouldRestart)
             }
         }
         .onDisappear {

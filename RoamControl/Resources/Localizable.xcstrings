@@ -74231,6 +74231,71 @@
         }
       }
     },
+    "iOS cannot start the built-in VPN while completely offline. Turn Mobile Data back on first, then tap Start — Roam Control will connect the VPN before switching data off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS cannot start the built-in VPN while completely offline. Turn Mobile Data back on first, then tap Start — Roam Control will connect the VPN before switching data off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 无法在完全离线时冷启动内置 VPN。请先重新打开蜂窝数据再点“开始”——Roam Control 会先在 5G 下连好 VPN，再引导关闭蜂窝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 無法在完全離線時冷啟動內建 VPN。請先重新開啟行動數據再點「開始」——Roam Control 會先在 5G 下連好 VPN，再引導關閉行動數據。"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS לא יכולה להפעיל את ה-VPN המובנה במצב לא מקוון לחלוטין. הפעל תחילה נתונים סלולריים והקש על התחל — Roam Control תחבר את ה-VPN לפני כיבוי הנתונים."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع iOS بدء تشغيل VPN المدمج أثناء عدم الاتصال بالكامل. أعد تشغيل البيانات الخلوية أولًا ثم اضغط على بدء — سيوصل Roam Control نفق VPN قبل إيقاف البيانات."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全なオフライン状態では iOS が内蔵 VPN を起動できません。先にモバイルデータ通信をオンにしてから開始をタップしてください。VPN 接続後にオフへ切り替えます。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS không thể khởi động VPN tích hợp khi hoàn toàn ngoại tuyến. Hãy bật lại dữ liệu di động trước rồi chạm Bắt đầu — Roam Control sẽ kết nối VPN trước khi tắt dữ liệu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ne peut pas démarrer le VPN intégré hors ligne. Réactivez d’abord les données cellulaires puis touchez Démarrer : Roam Control connectera le VPN avant de couper les données."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS kann das integrierte VPN nicht vollständig offline starten. Schalte zuerst Mobile Daten wieder ein und tippe auf Start — Roam Control verbindet zuerst das VPN."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS no puede iniciar la VPN integrada completamente sin conexión. Activa primero los datos móviles y pulsa Iniciar: Roam Control conectará la VPN antes de desactivar los datos."
+          }
+        }
+      }
+    },
     "iOS could not save the built-in VPN configuration. Allow VPN permission and verify that both the app and tunnel extension profiles include Packet Tunnel entitlement.": {
       "extractionState": "manual",
       "localizations": {
