@@ -1,22 +1,24 @@
-# Roam Control 0.9.13 (Build 112)
+# Roam Control 0.9.14 (Build 113)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.13 (Build 112)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.14 (Build 113)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.13` (Build 112)** was built on **1 December 2026** (`2026-12-01T10:53:34Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.13.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
+**Roam Control `0.9.14` (Build 113)** was built on **4 December 2026** (`2026-12-04T02:55:33Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.14.ipa`) containing both `RoamControl.app` and the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.13`
-- **Version / Build:** `0.9.13` (`CFBundleShortVersionString` `0.9.13`, `Build 112`)
-- **Package:** `RoamControl-0.9.13.ipa`
-- **Build timestamp:** `2026-12-01T10:53:34Z`
-- **SHA-256:** `52c8677e3a66305f30cac7d9ddc90690379eefbdcb140e73e1471c48ba5ad621`
-- **Download:** [GitHub Releases (`v0.9.13`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.13)
+- **Release tag:** `v0.9.14`
+- **Version / Build:** `0.9.14` (`CFBundleShortVersionString` `0.9.14`, `Build 113`)
+- **Package:** `RoamControl-0.9.14.ipa`
+- **Build timestamp:** `2026-12-04T02:55:33Z`
+- **SHA-256:** `d3b1ea720ee01b1716da98cb0c5c9a7696c1e9f39bb643fae98b97d4aedaabf9`
+- **Download:** [GitHub Releases (`v0.9.14`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.14)
 
 ## Highlights
 
+- **Active Effective Location Switcher & Persistent Active Beacon:** keeps a distinct green beacon at the currently effective simulated position while browsing or selecting other pins on the map, upgrades the floating location button (plus an inline **Current Location** action on `LocationSelectionCard`) to jump back and refocus onto the effective position at street/range zoom, and recovers comfortable follow zoom during route and joystick sessions.
+- **Random Location Range (m) & One-Tap Re-roll:** adds an opt-in **Random Location Range** switch in Settings (off by default, radius `1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`) that samples an area-uniform random coordinate inside the configured circle for each fixed-location start/update while preserving original POI names/addresses, favourites, history, and GCJ-02/WGS-84 alignment — complete with dashed map range circles, offset readouts, one-tap **Re-roll**, and Backup & Restore support (`1,085` Localizable keys × 10 languages).
 - **Multi-Stop Road Routing, Speed Tiers, High-Speed Unlock & GPX Timing:** supports queuing up to 10 stops along Apple Maps routes with brief intermediate-stop pauses, tunes default cycling pace to `4.2 m/s` (`~15.1 km/h`) with one-tap speed preset chips across all modes, adds **Natural Speed Variation** and **Unlock High-Speed Range** (up to `350 m/s` with Rail & Jet presets), and exports/imports ISO-8601 `<time>` GPX track pacing.
 - **HK/Macau CN-Provider Coordinate Accuracy, Real-Location Mapping & Inline Datum Controls:** corrects GCJ-02 offsets automatically in Hong Kong & Macau on Mainland China (`CN` / AutoNavi) devices while keeping international maps in WGS-84, eliminates double-offset on hardware GPS Joystick/camera centering, preserves `coordinateSource` across backups, and provides inline compatibility and manual-coordinate (`WGS-84` / `GCJ-02`) switching on `LocationSelectionCard`.
 - **First-Time Pairing Keep-Alive, Keypad Guidance & iOS 26.0+ Compatibility:** pre-checks Location & Notification permissions before starting on-device pairing so the 3-minute background keep-alive works on fresh installs, adds iOS Settings numeric-keypad troubleshooting tips, and lowers the minimum deployment target to **iOS 26.0** (with `RPPairing` file import on iOS 26.x and on-device pairing on iOS 27+).

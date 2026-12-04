@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.14 (Build 113)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.14`).
+
+- Created: 4 December 2026 (`2026-12-04T02:55:33Z`)
+- Package: `RoamControl-0.9.14.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex`)
+- Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `d3b1ea720ee01b1716da98cb0c5c9a7696c1e9f39bb643fae98b97d4aedaabf9`
+- Scope:
+  - Added a persistent green active effective location beacon on the map during fixed-location simulation, upgraded the floating location button (plus a quick **Current Location** action on `LocationSelectionCard`) to jump back and refocus onto the currently effective position at street/range zoom, and restored comfortable follow zoom for moving routes and joystick sessions.
+  - Added an opt-in **Random Location Range** setting (`LocationRandomizer`, off by default, configurable `1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`) using area-uniform disk sampling while separating anchor vs. effective coordinates so POI names/addresses, favourites, history, and Mainland China GCJ-02/WGS-84 alignment remain intact.
+  - Added dashed preview/active random range `MapCircle` overlays, active offset readouts with one-tap **Re-roll**, Backup & Restore serialization/validation, and `1,085` Localizable keys × 10 languages; packaged as `0.9.14` (`Build 113`).
+- Validation: `3,826/3,826` Swift 6 domain engine unit tests (`test-engines.swift` with `-warnings-as-errors`), all 8 Python verification scripts (including `--app-bundle`), clean iOS Simulator & iOS Device Release archive builds, ZIP/metadata/plist/Mach-O `arm64` IPA verification.
+
 ## 0.9.13 (Build 112)
 
 Source-available release from `xinghaix/Roam-Control` (`v0.9.13`).

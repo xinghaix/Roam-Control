@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.13 (Build 112)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.14 (Build 113)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.14 (Build 113)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.14`). Released 4 December 2026.
+
+### Active Effective Location Switcher & Random Location Range (m)
+
+- **Quick switch to currently effective location (`HomeView` + `MapViewModel` + `LocationSelectionCard`)**: keeps a persistent green active-location beacon on the map during fixed-location simulation even while panning or inspecting another candidate pin; upgrades the bottom-right floating location button to jump straight back to the currently effective position (green for active fixed simulation, blue follow-recovery for moving routes/joystick, blue GPS locate when idle) with sensible street/circle framing; and adds a one-tap **Current Location** shortcut in `LocationSelectionCard` whenever viewing an unapplied candidate pin while a session is active.
+- **Opt-in Random Location Range in Settings (`LocationRandomizer` + `SettingsView` + `AppModel`)**: adds a **Random Location Range** toggle (off by default) with configurable radius in metres (`1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`, numeric input & stepper) using area-uniform disk sampling ($r = R\sqrt{u}$) backed by `GeodesicMath.destination`.
+- **Anchor vs. effective separation, map circle visualization & one-tap Re-roll**: keeps user-selected POI names, street subtitles, favourites, and history intact without reverse-geocoding drift while sending the randomized effective coordinate (with full Mainland China `GCJ-02 → WGS-84` alignment); displays dashed preview and active radius circles on Apple Maps; adds an active offset readout with one-tap **Re-roll** on `LocationSelectionCard`; and preserves the setting across Backup & Restore (`1,085` Localizable keys × 10 languages).
+
+### Release Artifact (`v0.9.14`)
+
+- IPA: `RoamControl-0.9.14.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex`; supports iOS 26.0+)
+- Build timestamp: `2026-12-04T02:55:33Z`
+- SHA-256: `d3b1ea720ee01b1716da98cb0c5c9a7696c1e9f39bb643fae98b97d4aedaabf9`
+- [GitHub release (`v0.9.14`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.14)
 
 ## 0.9.13 (Build 112)
 

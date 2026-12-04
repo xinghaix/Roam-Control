@@ -2,6 +2,6 @@
 // Apple development team.
 DEVELOPMENT_TEAM =
 ROAMCONTROL_BUNDLE_IDENTIFIER = com.sean.roamcontrol
-ROAMCONTROL_RELEASE_VERSION = 0.9.13
+ROAMCONTROL_RELEASE_VERSION = 0.9.14
 
 #include? "Local.private.xcconfig"
