@@ -1,23 +1,23 @@
-# Roam Control 0.9.15-2 (Build 116)
+# Roam Control 0.9.16 (Build 117)
 
 > [!NOTE]
-> This page documents the current source-available release **`0.9.15-2 (Build 116)`** built directly from `xinghaix/Roam-Control`.
+> This page documents the current source-available release **`0.9.16 (Build 117)`** built directly from `xinghaix/Roam-Control`.
 > See [CHANGELOG.md](../CHANGELOG.md) and [Release History](ReleaseHistory.md) for full details and historical upstream records.
 
-**Roam Control `0.9.15-2` (Build 116)** was built on **4 December 2026** (`2026-12-04T10:45:06Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.15-2.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
+**Roam Control `0.9.16` (Build 117)** was built on **4 December 2026** (`2026-12-04T11:12:05Z`) as an optimized, unsigned arm64 Release IPA (`RoamControl-0.9.16.ipa`) containing `RoamControl.app`, the built-in `PlugIns/RoamControlTunnel.appex` Packet Tunnel extension, and the iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut`.
 
 ## Artifact & Checksum
 
-- **Release tag:** `v0.9.15-2`
-- **Version / Build:** `0.9.15-2` (`CFBundleShortVersionString` `0.9.15.2`, `Build 116`)
-- **Package:** `RoamControl-0.9.15-2.ipa`
-- **Build timestamp:** `2026-12-04T10:45:06Z`
-- **SHA-256:** `d8e14c65c757cc03a9bf88c898f430ee69034eb0857363f1005d503ec745fcba`
-- **Download:** [GitHub Releases (`v0.9.15-2`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.15-2)
+- **Release tag:** `v0.9.16`
+- **Version / Build:** `0.9.16` (`CFBundleShortVersionString` `0.9.16`, `Build 117`)
+- **Package:** `RoamControl-0.9.16.ipa`
+- **Build timestamp:** `2026-12-04T11:12:05Z`
+- **SHA-256:** `d7e94c71b271122062445f75a06a9a1e6afb560d9703e510ea0f8eaeb39c77b7`
+- **Download:** [GitHub Releases (`v0.9.16`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.16)
 
 ## Highlights
 
-- **Cellular Quick Toggle (VPN-First 5G Startup + Single-Swipe Control Center + Apple Shortcuts One-Tap + 3-Step Modal & Bottom-Card Pill):** connects the built-in local VPN first while 4G/5G is active and keeps that connected tunnel alive when Mobile Data switches off (avoiding iOS `nesessionmanager` offline cold-start timeouts), fires a ready haptic and banner notification (`com.roamcontrol.cellular.ready`), auto-dismisses once 4G/5G reconnects, provides a focused 3-step cellular modal (`Cellular Off → Start Session → Restore 5G`) with secondary actions tucked into a top-right `⋯` menu, adds a non-Wi-Fi cellular quick-toggle pill (`Turn Off` / `Turn On` / `Set Up`) directly inside `LocationSelectionCard`, and bundles an iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut` with opt-in **Auto-Restore Mobile Data When Ready** (for both simulation startup and VPN Tunnel verification), safe round-trip verification, Backup & Restore support, and `1,158` Localizable keys × 10 languages.
+- **Cellular Quick Toggle Parity Across Built-in & Third-Party Proxy VPNs (Surge, Loon, Shadowrocket, sing-box):** connects Built-in VPN first while 4G/5G is active (or keeps your third-party proxy VPN connected) and reuses that connected tunnel when Mobile Data switches off, drives a focused 3-step cellular modal (`Cellular Off → Start Session → Restore 5G`) with top-right `⋯` overflow actions, fires ready haptics and banners (`com.roamcontrol.cellular.ready`), auto-reverifies both Built-in and third-party VPNs in Settings & Connection Health once cellular turns off, adds a non-Wi-Fi cellular quick-toggle pill (`Turn Off` / `Turn On` / `Set Up`) directly inside `LocationSelectionCard`, and bundles an iOS 18+/26+ verified Apple-signed `Roam Cellular Toggle.shortcut` with opt-in **Auto-Restore Mobile Data When Ready**, safe round-trip verification, Backup & Restore support, and `1,168` Localizable keys × 10 languages.
 
 - **Active Effective Location Switcher & Persistent Active Beacon:** keeps a distinct green beacon at the currently effective simulated position while browsing or selecting other pins on the map, upgrades the floating location button (plus an inline **Current Location** action on `LocationSelectionCard`) to jump back and refocus onto the effective position at street/range zoom, and recovers comfortable follow zoom during route and joystick sessions.
 - **Random Location Range (m) & One-Tap Re-roll:** adds an opt-in **Random Location Range** switch in Settings (off by default, radius `1`–`1000 m`, default `5 m`, presets `3 / 5 / 10 / 20 / 50 / 100 / 500 m`) that samples an area-uniform random coordinate inside the configured circle for each fixed-location start/update while preserving original POI names/addresses, favourites, history, and GCJ-02/WGS-84 alignment — complete with dashed map range circles, offset readouts, one-tap **Re-roll**, and Backup & Restore support (`1,085` Localizable keys × 10 languages).

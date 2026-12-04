@@ -2,6 +2,23 @@
 
 This page records the public evolution of Roam Control, starting with our source-available `xinghaix/Roam-Control` releases followed by historical upstream release records.
 
+## 0.9.16 (Build 117)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.16`).
+
+- Created: 4 December 2026 (`2026-12-04T11:12:05Z`)
+- Package: `RoamControl-0.9.16.ipa`
+- Build: optimized unsigned Release (`arm64` iPhone app + `PlugIns/RoamControlTunnel.appex` + verified `Roam Cellular Toggle.shortcut`)
+- Requires: iOS 26.0 or later (iOS 27.0+ for on-device pairing; iOS 26.x via `RPPairing` import)
+- Xcode: 27.0 (`27A266a`)
+- Distribution: unsigned IPA for SideStore / LiveContainer / Xcode signing
+- SHA-256: `d7e94c71b271122062445f75a06a9a1e6afb560d9703e510ea0f8eaeb39c77b7`
+- Scope:
+  - Extended the 3-step cellular-only one-tap Shortcut & single-swipe Control Center flow (`LocalDeviceSessionCoordinator` + `MobileDataGuidanceView`) to all third-party proxy VPN modes (Surge, Loon, Shadowrocket, sing-box, Other): keeps the external VPN connected while briefly turning Mobile Data off, immediately runs `_remotepairing._tcp.` + `10.7.0.1` handshake over the active VIF, and automatically restores 5G once simulation activates.
+  - Generalized `ConnectionDiagnosticsCoordinator.isAwaitingCellularOffForCheck` so **Settings › VPN Tunnel** and **Connection Health** automatically re-verify Surge and other third-party VPNs the moment Mobile Data switches off (never restarting offline) and auto-restore 5G via Shortcut once verified.
+  - Updated `MobileDataGuidanceView` overflow actions & provider-aware cellular copy across all 10 languages (`1,168` Localizable keys × 10 languages) and packaged as `0.9.16` (`Build 117`).
+- Validation: `3,862/3,862` Swift 6 domain engine unit tests (`test-engines.swift` with `-warnings-as-errors`), all 8 Python verification scripts (including live `WorkflowKit` shortcut check and `--app-bundle`), clean iOS Device Release archive build, ZIP/metadata/plist/Mach-O `arm64`/signed-shortcut `AEA1` IPA verification.
+
 ## 0.9.15-2 (Build 116)
 
 Source-available revision release from `xinghaix/Roam-Control` (`v0.9.15-2`).

@@ -26,9 +26,9 @@ def function_body(source: str, signature: str) -> str:
 # 1. Xcode project: automated build timestamp phase, no hardcoded stale timestamp, built-in tunnel extension.
 project = (ROOT / "RoamControl.xcodeproj/project.pbxproj").read_text()
 assert len(re.findall(r"CURRENT_PROJECT_VERSION = \d+;", project)) == 4
-assert project.count("CURRENT_PROJECT_VERSION = 116;") == 4
+assert project.count("CURRENT_PROJECT_VERSION = 117;") == 4
 assert len(re.findall(r"MARKETING_VERSION = [0-9.]+;", project)) == 4
-assert project.count("MARKETING_VERSION = 0.9.15.2;") == 4
+assert project.count("MARKETING_VERSION = 0.9.16;") == 4
 assert 'ROAMCONTROL_BUILD_TIMESTAMP = "2026-09-14T20:11:19Z";' not in project
 assert "PBXShellScriptBuildPhase" in project
 assert "RoamControlBuildTimestamp" in project

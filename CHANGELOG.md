@@ -2,9 +2,26 @@
 
 Public-facing changes to Roam Control are recorded here.
 
-This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.15-2 (Build 116)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
+This source-available repository (`xinghaix/Roam-Control`) provides full SwiftUI & Rust source parity through **0.9.16 (Build 117)** with a built-in local PacketTunnel VPN, selectable third-party proxy VPN modes with two-stage verification, single-swipe & Apple Shortcuts cellular acceleration across both Built-in and third-party VPNs, pairing code notification banners, cryptographic pairing verification, 10 interface languages, and zero telemetry or private backends. Historical upstream binary release notes (`0.9.3`–`0.9.9`) are preserved below for reference.
 
 See [Current Release](Documentation/CurrentRelease.md), [Release History](Documentation/ReleaseHistory.md), and [Download History](Documentation/DownloadHistory.md) for additional release records.
+
+## 0.9.16 (Build 117)
+
+Source-available release from `xinghaix/Roam-Control` (`v0.9.16`). Released 4 December 2026.
+
+### Full 3-Step Cellular One-Tap & Auto-Reverify Parity for Surge & Third-Party VPNs
+
+- **Third-party VPN cellular-only 3-step flow (`LocalDeviceSessionCoordinator` + `MobileDataGuidanceView`)**: extends the focused 3-step cellular modal (`Cellular Off → Start Session → Restore 5G`), Apple Shortcuts one-tap turn-off/auto-restore loop, and single-swipe Control Center completion to **Surge, Loon, Shadowrocket, sing-box, and Other Compatible VPNs**. On 4G/5G without Wi-Fi, Roam Control keeps your third-party VPN connected, guides you through briefly toggling Mobile Data off (never disconnecting or restarting the external VPN), completes `_remotepairing._tcp.` + `10.7.0.1` handshake immediately over the active VIF, and automatically restores 5G once simulation activates.
+- **Automatic cellular-off re-verification & auto-restore in Settings (`ConnectionDiagnosticsCoordinator` + `BuiltInTunnelSettingsView` + `ConnectionHealthView`)**: generalizes `isAwaitingCellularOffForCheck` so **Settings › VPN Tunnel** and **Connection Health** automatically complete Surge/third-party verification the moment Mobile Data turns off (reusing the connected VPN without restarting) and auto-restore 5G via Shortcut once verified.
+- **Provider-aware UI copy & 10-language localizations**: updates `MobileDataGuidanceView`'s top-right `⋯` menu (`Open Surge` / `Use Built-in VPN Instead`), Connection Help cellular entry, and Surge/third-party cellular instructions across all 10 languages (`1,168` Localizable keys × 10 languages).
+
+### Release Artifact (`v0.9.16`)
+
+- IPA: `RoamControl-0.9.16.ipa` (unsigned arm64 Release IPA including `PlugIns/RoamControlTunnel.appex` and verified `Roam Cellular Toggle.shortcut`; supports iOS 26.0+)
+- Build timestamp: `2026-12-04T11:12:05Z`
+- SHA-256: `d7e94c71b271122062445f75a06a9a1e6afb560d9703e510ea0f8eaeb39c77b7`
+- [GitHub release (`v0.9.16`)](https://github.com/xinghaix/Roam-Control/releases/tag/v0.9.16)
 
 ## 0.9.15-2 (Build 116)
 
