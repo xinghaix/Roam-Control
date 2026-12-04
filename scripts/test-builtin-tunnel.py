@@ -55,6 +55,86 @@ signed_shortcut = ROOT / "RoamControl/Resources/Roam Cellular Toggle.shortcut"
 assert signed_shortcut.is_file(), "Bundled Apple-signed cellular shortcut missing"
 assert signed_shortcut.read_bytes().startswith(b"AEA1"), "Bundled shortcut must be Apple-signed (AEA1)"
 
+# Verify bundled shortcut generator produces modern coerced Text conditionals with valid WFTextInputParameter
+import importlib.util
+shortcut_spec = importlib.util.spec_from_file_location("build_cellular_shortcut", ROOT / "scripts/build-cellular-shortcut.py")
+shortcut_mod = importlib.util.module_from_spec(shortcut_spec)
+shortcut_spec.loader.exec_module(shortcut_mod)
+wf_plist = shortcut_mod.build_workflow_plist()
+wf_actions = wf_plist["WFWorkflowActions"]
+assert wf_actions[0]["WFWorkflowActionIdentifier"] == "is.workflow.actions.gettext"
+if_actions = [
+    a for a in wf_actions
+    if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.conditional"
+    and a["WFWorkflowActionParameters"].get("WFControlFlowMode") == 0
+]
+assert len(if_actions) == 2
+for expected_val, act in zip(("off", "on"), if_actions):
+    conds = act["WFWorkflowActionParameters"]["WFConditions"]
+    assert conds["WFSerializationType"] == "WFContentPredicateTableTemplate"
+    tmpl = conds["Value"]["WFActionParameterFilterTemplates"][0]
+    assert tmpl["WFCondition"] == 4
+    assert tmpl["WFConditionalActionString"] == expected_val
+    aggs = tmpl["WFInput"]["Variable"]["Value"]["Aggrandizements"]
+    assert any(
+        g.get("Type") == "WFCoercionVariableAggrandizement"
+        and g.get("CoercionItemClass") == "WFStringContentItem"
+        for g in aggs
+    ), "Conditional input must explicitly coerce to WFStringContentItem"
+
+# Also validate live with macOS WorkflowKit when available
+if Path("/System/Library/PrivateFrameworks/WorkflowKit.framework").exists():
+    import plistlib as _plistlib
+    with tempfile.NamedTemporaryFile(suffix=".shortcut", delete=False) as tmp_wf:
+        _plistlib.dump(wf_plist, tmp_wf, fmt=_plistlib.FMT_BINARY)
+        tmp_wf_path = tmp_wf.name
+    try:
+        wk_check = f'''
+import Foundation
+_ = Bundle(path: "/System/Library/PrivateFrameworks/WorkflowKit.framework")?.load()
+_ = Bundle(path: "/System/Library/PrivateFrameworks/ActionKit.framework")?.load()
+_ = Bundle(path: "/System/Library/PrivateFrameworks/ContentKit.framework")?.load()
+let data = try! Data(contentsOf: URL(fileURLWithPath: "{tmp_wf_path}"))
+let plist = try! PropertyListSerialization.propertyList(from: data, format: nil) as! NSDictionary
+let wfFileCls = NSClassFromString("WFWorkflowFile") as! NSObject.Type
+let wfFileAlloc = wfFileCls.perform(NSSelectorFromString("alloc"))!.takeUnretainedValue() as! NSObject
+typealias InitFileFn = @convention(c) (AnyObject, Selector, AnyObject, AnyObject, Bool) -> AnyObject?
+let initSel = NSSelectorFromString("initWithDictionary:name:performMigration:")
+let initFn = unsafeBitCast(class_getMethodImplementation(wfFileCls, initSel)!, to: InitFileFn.self)
+let wfFile = initFn(wfFileAlloc, initSel, plist, "Roam Cellular Toggle" as NSString, true) as! NSObject
+var err: NSError?
+typealias RecFn = @convention(c) (AnyObject, Selector, AutoreleasingUnsafeMutablePointer<NSError?>) -> AnyObject?
+let recSel = NSSelectorFromString("recordRepresentationWithError:")
+let recFn = unsafeBitCast(class_getMethodImplementation(wfFileCls, recSel)!, to: RecFn.self)
+let record = recFn(wfFile, recSel, &err) as! NSObject
+precondition(err == nil)
+let wfCls = NSClassFromString("WFWorkflow") as! NSObject.Type
+let wfAlloc = wfCls.perform(NSSelectorFromString("alloc"))!.takeUnretainedValue() as! NSObject
+typealias InitWFFn = @convention(c) (AnyObject, Selector, AnyObject, AnyObject?, AnyObject?, AutoreleasingUnsafeMutablePointer<NSError?>) -> AnyObject?
+let wfSel = NSSelectorFromString("initWithRecord:reference:storageProvider:error:")
+let wfFn = unsafeBitCast(class_getMethodImplementation(wfCls, wfSel)!, to: InitWFFn.self)
+let workflow = wfFn(wfAlloc, wfSel, record, nil, nil, &err) as! NSObject
+precondition(err == nil)
+let actions = workflow.perform(NSSelectorFromString("actions"))!.takeUnretainedValue() as! [NSObject]
+var matchedStrings: [String] = []
+for a in actions {{
+    let id = a.perform(NSSelectorFromString("identifier"))!.takeUnretainedValue() as! String
+    if id == "is.workflow.actions.conditional",
+       let ser = a.perform(NSSelectorFromString("serializedParameters"))?.takeUnretainedValue() as? NSDictionary,
+       (ser["WFControlFlowMode"] as? Int) == 0 {{
+        let vis = (a.perform(NSSelectorFromString("visibleParametersForParameterSummary"))?.takeUnretainedValue() as? [NSObject] ?? []).map {{ String(describing: type(of: $0)) }}
+        precondition(vis.contains("WFTextInputParameter"), "Conditional missing WFTextInputParameter: \\(vis)")
+        if let s = ser["WFConditionalActionString"] as? String {{
+            matchedStrings.append(s)
+        }}
+    }}
+}}
+precondition(matchedStrings == ["off", "on"], "Unexpected conditional match strings: \\(matchedStrings)")
+'''
+        subprocess.run(["swift", "-"], input=wk_check, text=True, check=True)
+    finally:
+        Path(tmp_wf_path).unlink(missing_ok=True)
+
 provider_src_check = (ROOT / "RoamControlTunnel/PacketTunnelProvider.swift").read_text()
 assert "excludedRoutes = [.default()]" not in provider_src_check
 assert 'static let tunnelRemoteAddress = "192.0.2.1"' in provider_src_check

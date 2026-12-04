@@ -2,21 +2,24 @@
 """Generate and Apple-sign the bundled 'Roam Cellular Toggle.shortcut' workflow.
 
 Actions:
-  1. If Shortcut Input is "off":
+  1. Text: coerce Shortcut Input (ExtensionInput) into a concrete Text (WFStringContentItem) value
+  2. If [Text] is "off":
        Set Cellular Data -> Turn Off (ShowWhenRun = False)
-  2. Otherwise:
-       If Shortcut Input is "on":
+  3. Otherwise:
+       If [Text] is "on":
          Set Cellular Data -> Turn On (ShowWhenRun = False)
        Otherwise:
          Set Cellular Data -> Toggle (ShowWhenRun = False)
        End If
-  3. End If
+  4. End If
 
-When invoked from Roam Control via `shortcuts://x-callback-url/run-shortcut`,
-passing `input=text&text=off` deterministically disables cellular data and
-`input=text&text=on` deterministically re-enables it; tapping the shortcut
-directly from Control Center, Home Screen, Action Button, or Back Tap toggles
-cellular data.
+Why the Text action + WFCoercionVariableAggrandizement + WFConditions template matter:
+  On iOS 18+/26+/27+, an un-coerced `ExtensionInput` in `is.workflow.actions.conditional`
+  has `effectiveContentClass == nil`, restricting supported operators to `(100, 101)`
+  ("has any value" / "does not have any value"). Using a `Text` (`is.workflow.actions.gettext`)
+  output with explicit `WFCoercionVariableAggrandizement` (`WFStringContentItem`) inside the
+  modern `WFConditions` (`WFContentPredicateTableTemplate`) guarantees `WFCondition = 4` ("is")
+  and its `WFTextInputParameter` ("off" / "on") validate cleanly on modern iOS Shortcuts.
 """
 
 from __future__ import annotations
@@ -24,21 +27,61 @@ from __future__ import annotations
 from pathlib import Path
 import plistlib
 import subprocess
-import sys
 import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_PATH = ROOT / "RoamControl/Resources/Roam Cellular Toggle.shortcut"
 
+TEXT_ACTION_UUID = "A1B2C3D4-E5F6-4789-A012-3456789ABCDE"
 GROUP_OUTER = "7B5A12E0-9C4D-4F8B-A1E2-3D4C5B6A7901"
 GROUP_INNER = "8C6B23F1-0D5E-4A9C-B2F3-4E5D6C7B8A02"
 
 
+def _make_text_conditional_action(group_id: str, match_string: str) -> dict:
+    return {
+        "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+        "WFWorkflowActionParameters": {
+            "GroupingIdentifier": group_id,
+            "WFControlFlowMode": 0,
+            "WFConditions": {
+                "WFSerializationType": "WFContentPredicateTableTemplate",
+                "Value": {
+                    "WFActionParameterFilterPrefix": 0,
+                    "WFContentPredicateBoundedDate": 0,
+                    "WFActionParameterFilterTemplates": [
+                        {
+                            "WFCondition": 4,
+                            "WFConditionalActionString": match_string,
+                            "WFInput": {
+                                "Type": "Variable",
+                                "Variable": {
+                                    "WFSerializationType": "WFTextTokenAttachment",
+                                    "Value": {
+                                        "Type": "ActionOutput",
+                                        "OutputName": "Text",
+                                        "OutputUUID": TEXT_ACTION_UUID,
+                                        "Aggrandizements": [
+                                            {
+                                                "Type": "WFCoercionVariableAggrandizement",
+                                                "CoercionItemClass": "WFStringContentItem",
+                                            }
+                                        ],
+                                    },
+                                },
+                            },
+                        }
+                    ],
+                },
+            },
+        },
+    }
+
+
 def build_workflow_plist() -> dict:
     return {
-        "WFWorkflowMinimumClientVersionString": "900",
-        "WFWorkflowMinimumClientVersion": 900,
+        "WFWorkflowMinimumClientVersionString": "1113",
+        "WFWorkflowMinimumClientVersion": 1113,
         "WFWorkflowClientVersion": "2605.0.5",
         "WFWorkflowHasOutputFallback": False,
         "WFWorkflowHasShortcutInputVariables": True,
@@ -47,27 +90,33 @@ def build_workflow_plist() -> dict:
             "WFWorkflowIconGlyphNumber": 59446,
         },
         "WFWorkflowImportQuestions": [],
-        "WFWorkflowTypes": ["NCWidget", "WatchKit"],
+        "WFWorkflowTypes": [],
         "WFWorkflowInputContentItemClasses": ["WFStringContentItem"],
         "WFWorkflowActions": [
             {
-                "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+                "WFWorkflowActionIdentifier": "is.workflow.actions.gettext",
                 "WFWorkflowActionParameters": {
-                    "GroupingIdentifier": GROUP_OUTER,
-                    "WFControlFlowMode": 0,
-                    "WFCondition": 4,
-                    "WFConditionalActionString": "off",
-                    "WFInput": {
-                        "Type": "Variable",
-                        "Variable": {
-                            "WFSerializationType": "WFTextTokenAttachment",
-                            "Value": {
-                                "Type": "ExtensionInput",
+                    "UUID": TEXT_ACTION_UUID,
+                    "WFTextActionText": {
+                        "WFSerializationType": "WFTextTokenString",
+                        "Value": {
+                            "string": "\ufffc",
+                            "attachmentsByRange": {
+                                "{0, 1}": {
+                                    "Type": "ExtensionInput",
+                                    "Aggrandizements": [
+                                        {
+                                            "Type": "WFCoercionVariableAggrandizement",
+                                            "CoercionItemClass": "WFStringContentItem",
+                                        }
+                                    ],
+                                }
                             },
                         },
                     },
                 },
             },
+            _make_text_conditional_action(GROUP_OUTER, "off"),
             {
                 "WFWorkflowActionIdentifier": "is.workflow.actions.cellulardata.set",
                 "WFWorkflowActionParameters": {
@@ -83,24 +132,7 @@ def build_workflow_plist() -> dict:
                     "WFControlFlowMode": 1,
                 },
             },
-            {
-                "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
-                "WFWorkflowActionParameters": {
-                    "GroupingIdentifier": GROUP_INNER,
-                    "WFControlFlowMode": 0,
-                    "WFCondition": 4,
-                    "WFConditionalActionString": "on",
-                    "WFInput": {
-                        "Type": "Variable",
-                        "Variable": {
-                            "WFSerializationType": "WFTextTokenAttachment",
-                            "Value": {
-                                "Type": "ExtensionInput",
-                            },
-                        },
-                    },
-                },
-            },
+            _make_text_conditional_action(GROUP_INNER, "on"),
             {
                 "WFWorkflowActionIdentifier": "is.workflow.actions.cellulardata.set",
                 "WFWorkflowActionParameters": {
@@ -165,7 +197,10 @@ def main() -> None:
     signed_bytes = OUTPUT_PATH.read_bytes()
     if not signed_bytes.startswith(b"AEA1"):
         raise SystemExit(f"Unexpected signed shortcut header: {signed_bytes[:8]!r}")
-    print(f"Signed shortcut written to {OUTPUT_PATH.relative_to(ROOT)} ({len(signed_bytes)} bytes, AEA1 header verified)")
+    print(
+        f"Signed shortcut written to {OUTPUT_PATH.relative_to(ROOT)} "
+        f"({len(signed_bytes)} bytes, AEA1 header verified)"
+    )
 
 
 if __name__ == "__main__":
